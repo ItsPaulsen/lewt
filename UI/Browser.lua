@@ -589,10 +589,8 @@ local function Build()
                 headerIndex = headerIndex + 1
                 local header = Header(headerIndex)
                 -- Section headers, as EllesmereUI's sidebar groups: a size larger
-                -- than the rows, at 86% white (EllesmereUI's hover value; it draws
-                -- these in its accent, which would make ours bronze).
-                ns.StyleText(header, "value", style, colors, style.fontSize + 1)
-                header:SetTextColor(1, 1, 1, NAV_HOVER_A)
+                -- than the rows, in the accent colour.
+                ns.StyleText(header, "title", style, colors, style.fontSize + 1)
                 header:SetText(section[1])
                 header:ClearAllPoints()
                 header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
@@ -896,7 +894,8 @@ local function Build()
         ApplyListFoot()
         divider:SetColorTexture(1, 1, 1, 0.07)
         divider:SetWidth(ns.Pixel(frame))
-        ns.StyleText(heading, "title", style, colors)
+        -- The breadcrumb matches the sidebar's section headers: accent, a size up.
+        ns.StyleText(heading, "title", style, colors, style.fontSize + 1)
         ns.StyleText(search, "value", style, colors)
         ns.StyleText(search.placeholder, "label", style, colors)
         ns.StyleText(emptyText, "label", style, colors)

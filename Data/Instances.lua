@@ -44,7 +44,7 @@ ns.INSTANCES = {
             { name = "The Abandoned", encounters = { 3357 }, display = 138667 },
             { name = "Bjork", encounters = { 3412 }, display = 144170 },
             { name = "Rath'mael", encounters = { 3354 }, display = 144175 },
-            { name = "Lordaeron Captain", encounters = { 3408 } },
+            { name = "Lordaeron Captain", encounters = { 3408 }, display = 139050 },
             { name = "Viktor the Vile", encounters = { 3411 }, display = 139455 },
             { name = "The Butcher", encounters = { 3355 } },
         },
