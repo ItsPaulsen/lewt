@@ -687,9 +687,21 @@ local function Build()
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
-        row.tag = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- "Rare", muted, at the end
+        -- Rares: the game's own rare marker (the silver dragon from nameplates,
+        -- as AtlasLoot uses) at the end of the row; the word "Rare" where the
+        -- client lacks that atlas.
+        row.tag = row:CreateTexture(nil, "OVERLAY")
+        row.tag:SetSize(14, 14)
         row.tag:SetPoint("RIGHT", -ROW_INSET, 0)
-        row.tag:SetText(L.RARE)
+        local ok, found = false, false
+        if row.tag.SetAtlas then ok, found = pcall(row.tag.SetAtlas, row.tag, "nameplates-icon-elite-silver") end
+        if not ok or found == false then -- SetAtlas returns false for an atlas it doesn't have
+            row.tag:Hide()
+            row.tag = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            row.tag:SetPoint("RIGHT", -ROW_INSET, 0)
+            row.tag:SetText(L.RARE)
+            row.tagIsText = true
+        end
         row:SetScript("OnClick", function(self)
             chosenBoss = self.index
             itemScroll:SetVerticalScroll(0)
@@ -736,7 +748,7 @@ local function Build()
             local boss, row = instance.bosses[index], BossRow(i)
             row.index = index
             ns.StyleText(row.name, "value", style, colors)
-            ns.StyleText(row.tag, "label", style, colors)
+            if row.tagIsText then ns.StyleText(row.tag, "label", style, colors) end
             ns.StyleText(row.avatar.initial, "label", style, colors)
             StyleNav(row)
 
