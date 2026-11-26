@@ -10,6 +10,8 @@ on:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the GitHub release and attach the zip
     steps:
       - uses: actions/checkout@v4
         with:
