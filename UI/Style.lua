@@ -218,13 +218,14 @@ function ns.CreateChrome(frame, kind, radius)
     return Apply
 end
 
--- A soft drop shadow around a window, matching EllesmereUI's panel shadow
--- (measured from its art): a third black at the edge, fading out over 48
--- units, centred. The straight sides are gradient strips, one per stretch of
+-- A soft drop shadow around a window: a short, light edge, 22% at the frame
+-- and gone by 16 units, centred, tuned by eye against EllesmereUI in game. The straight sides are gradient strips, one per stretch of
 -- the curve below, so they size exactly at any scale; the four corners are
 -- one small image (Media/Corners/shadow-corner), mirrored.
-local SHADOW_SPREAD, SHADOW_RADIUS = 48, 6
-local SHADOW_STOPS = { { 0, 85 }, { 12, 52 }, { 24, 36 }, { 34, 25 }, { 40, 20 }, { 44, 8 }, { 48, 0 } }
+-- Distance out (units) -> alpha (0-255). scripts/make-corners.py draws the
+-- corner image from the same stops: keep the two in step.
+local SHADOW_SPREAD, SHADOW_RADIUS = 16, 6
+local SHADOW_STOPS = { { 0, 56 }, { 4, 36 }, { 8, 20 }, { 12, 8 }, { 16, 0 } }
 
 function ns.CreateShadow(frame)
     local function Texture() return frame:CreateTexture(nil, "BACKGROUND", nil, -8) end

@@ -63,29 +63,23 @@ cov = [rounded_rect_coverage(x, y, SIZE, SIZE / 8) for y in range(SIZE) for x in
 write_tga(f"{OUT}/rounded-mask.tga", [round(c * 255) for c in cov])
 # shadow-corner.tga: a window shadow's top-left corner, 64x64, mirrored for
 # the other three. The window's rounded corner sits at the image's
-# bottom-right; the shadow fades out from there like EllesmereUI's panel
-# shadow, measured from its background art (drawn there at 1:1): distance
-# from the frame edge in px -> alpha (0-255). It covers 48px past the edge
-# plus the 6px corner radius, and eases to zero over its last 8px (where
-# theirs is already under 7%). The straight edges are drawn in game as
-# gradients with the same values (UI/Style.lua).
+# bottom-right; the shadow fades out from there: a short, light edge (22% at
+# the frame, gone by 16px), tuned by eye against EllesmereUI in game. The
+# straight edges are drawn in game as gradients with the same stops
+# (SHADOW_STOPS in UI/Style.lua): keep the two in step.
 import math
-EUI_SHADOW = [(0, 85), (4, 75), (9, 58), (14, 49), (19, 42), (24, 36), (29, 31), (34, 25),
-              (39, 21), (44, 17), (49, 13), (54, 10), (59, 7), (64, 5), (69, 3), (74, 2),
-              (79, 1), (84, 0)]
-SPREAD, CORNER_R = 48, 6
-def eui_alpha(d):
-    for (d0, a0), (d1, a1) in zip(EUI_SHADOW, EUI_SHADOW[1:]):
+SHADOW_STOPS = [(0, 56), (4, 36), (8, 20), (12, 8), (16, 0)]
+SPREAD, CORNER_R = 16, 6
+def stop_alpha(d):
+    for (d0, a0), (d1, a1) in zip(SHADOW_STOPS, SHADOW_STOPS[1:]):
         if d <= d1:
-            a = a0 + (a1 - a0) * (d - d0) / (d1 - d0)
-            return a * max(0.0, 1 - max(0.0, d - (SPREAD - 8)) / 8)
+            return a0 + (a1 - a0) * (d - d0) / (d1 - d0)
     return 0
 def corner_alpha(x, y):
-    extent = SPREAD + CORNER_R        # the image covers this many units
-    scale = extent / 64
-    ux, uy = (64 - x - 0.5) * scale, (64 - y - 0.5) * scale  # distance from the inner corner
+    scale = (SPREAD + CORNER_R) / 64          # units per texel
+    ux, uy = (64 - x - 0.5) * scale, (64 - y - 0.5) * scale
     r = math.hypot(ux, uy) - CORNER_R
-    return 85 if r <= 0 else eui_alpha(r)
+    return SHADOW_STOPS[0][1] if r <= 0 else stop_alpha(r)
 write_tga(f"{OUT}/shadow-corner.tga", [round(corner_alpha(x, y)) for y in range(64) for x in range(64)])
 
 print("Wrote", OUT)

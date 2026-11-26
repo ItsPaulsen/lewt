@@ -194,7 +194,9 @@ local function Build()
 
     -- Two checkbox rows sit at the bottom of the list column; the list stops
     -- above them.
-    local listScroll, list = CreateScrollArea(1, SIDEBAR_W - 1, PAD + 2 * CONTROL_H + GAP)
+    -- The list starts at the window's very edge, so a selected row's bar
+    -- covers the 1px window border instead of sitting beside it.
+    local listScroll, list = CreateScrollArea(0, SIDEBAR_W, PAD + 2 * CONTROL_H + GAP)
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
@@ -207,7 +209,7 @@ local function Build()
     divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
 
     -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
-    -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
+    -- a faint light wash fading right from 3%, and a 2px light bar at 25% on
     -- the left edge. Returns an object with Show and Hide.
     local HOVER_RGB = { 0.85, 0.95, 0.90 }
     local function AddHover(row)
@@ -220,7 +222,7 @@ local function Build()
         local bar = row:CreateTexture(nil, "ARTWORK")
         bar:SetPoint("TOPLEFT")
         bar:SetPoint("BOTTOMLEFT")
-        bar:SetWidth(3)
+        bar:SetWidth(2 * ns.Pixel(row)) -- 2 screen pixels
         bar:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.25)
         local hover = {}
         function hover.Show() glow:Show(); bar:Show() end
@@ -402,11 +404,12 @@ local function Build()
     -- Menu rows (instances and bosses) use EllesmereUI's menu values, so both
     -- columns select alike:
     --   text      white at 60%, 86% on hover, 100% when selected
-    --   selected  a 3px accent bar on the left edge, an accent wash fading
+    --   selected  a 2px accent bar on the left edge, an accent wash fading
     --             right from 15%, and 1px grey lines top and bottom fading
     --             right from 50%
-    --   hover     a faint light wash (3%) and a 3px light bar at 25%
-    local NAV_BAR_W = 3
+    --   hover     a faint light wash (3%) and a 2px light bar at 25%
+    -- Bars are 2 screen pixels: EllesmereUI's 3 at its panel's smaller scale.
+    local function BarWidth(row) return 2 * ns.Pixel(row) end
     local NAV_TEXT_A, NAV_HOVER_A, NAV_SELECTED_A = 0.6, 0.86, 1
     local NAV_HOVER_RGB = { 0.85, 0.95, 0.90 }
 
@@ -432,7 +435,7 @@ local function Build()
         local function Edge(texture, point)
             texture:SetPoint("TOP" .. point)
             texture:SetPoint("BOTTOM" .. point)
-            texture:SetWidth(NAV_BAR_W)
+            texture:SetWidth(BarWidth(row))
         end
         row.hoverGlow = row:CreateTexture(nil, "BACKGROUND")
         row.hoverGlow:SetAllPoints()
@@ -453,6 +456,8 @@ local function Build()
     end
 
     local function StyleNav(row)
+        row.bar:SetWidth(BarWidth(row))
+        row.hoverBar:SetWidth(BarWidth(row))
         local r, g, b = unpack(colors.title)
         row.bar:SetColorTexture(r, g, b, 1)
         Fade(row.glow, r, g, b, 0.15)
@@ -480,10 +485,10 @@ local function Build()
         local row = rows[i]
         if row then return row end
         row = CreateFrame("Button", nil, list)
-        row:SetSize(SIDEBAR_W - 1, ROW_H)
+        row:SetSize(SIDEBAR_W, ROW_H)
         AddNavStates(row)
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.name:SetPoint("LEFT", SIDE_TEXT_X - 1, 0)
+        row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
         row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -530,7 +535,7 @@ local function Build()
                 ns.StyleText(header, "label", style, colors)
                 header:SetText(section[1])
                 header:ClearAllPoints()
-                header:SetPoint("TOPLEFT", SIDE_TEXT_X - 1, -y)
+                header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
                 header:Show()
                 y = y + ROW_H
                 for _, id in ipairs(shown) do
