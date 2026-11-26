@@ -11,13 +11,19 @@
 --   Data/Loot.lua                    item IDs per boss
 --
 -- Run it through scripts/build-data.sh, which fetches the client tables.
--- Usage: lua scripts/build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build>
+-- Usage: lua scripts/build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build> [creaturecache.wdb ...]
+--
+-- Portraits for bosses AtlasLoot has no display ID for (Forever's new ones)
+-- come from game creature caches (Cache/WDB/<locale>/creaturecache.wdb:
+-- what Forever's server told that client about each creature it met), then
+-- from scripts/portrait-overrides.lua.
 --
 -- AtlasLoot's files are Lua, so they run here, in a sandbox: an environment
 -- with stubs for the WoW and AtlasLoot API they touch, and no io, os,
 -- require or load. They can only fill in tables.
 
 local addonsDir, encounterCsv, mapCsv, build = ...
+local cachePaths = { select(5, ...) }
 assert(addonsDir and encounterCsv and mapCsv, "usage: lua build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build>")
 build = build or "unknown"
 
@@ -322,6 +328,10 @@ for _, item in ipairs(entries) do
                         display = type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
                             and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
                         rare = bossEntry.specialType == "rare" or nil,
+                        -- AtlasLoot gives a number or a range { low, high };
+                        -- 999 means a skull boss ("??" in the game).
+                        level = type(bossEntry.Level) == "table" and tonumber(bossEntry.Level[1])
+                            or tonumber(bossEntry.Level),
                         encounters = {},
                         loot = loot,
                     })
@@ -422,6 +432,96 @@ if toc then
     toc:close()
 end
 
+-- Portraits ---------------------------------------------------------------------------
+-- A creature cache file: a 24-byte header ("BOMW", client build, locale),
+-- then records of NPC ID, size and data. The data holds the name and a
+-- display list: a count (1-8), the total probability, then per display its
+-- ID, scale and probability. The list is found by that shape: the
+-- probabilities must add up to the total.
+
+local function ReadCreatureCache(path)
+    local file = io.open(path, "rb")
+    if not file then return nil end
+    local data = file:read("a")
+    file:close()
+    if data:sub(1, 4) ~= "BOMW" then return nil end
+    local cache = { build = string.unpack("<I4", data, 5), byNpc = {}, byName = {}, count = 0 }
+    local pos = 25
+    while pos + 8 <= #data + 1 do
+        local npc, size = string.unpack("<I4I4", data, pos)
+        if npc == 0 and size == 0 then break end
+        local record = data:sub(pos + 8, pos + 7 + size)
+        pos = pos + 8 + size
+        local name = record:match("([\32-\126\192-\255][\32-\126\128-\255]+)\0")
+        local display
+        for k = 1, #record - 20 do
+            local n = string.unpack("<I4", record, k)
+            if n >= 1 and n <= 8 and k + 7 + 12 * n <= #record then
+                local total = string.unpack("<f", record, k + 4)
+                if total > 0 and total <= 1000 then
+                    local sum, ok, first = 0, true, nil
+                    for i = 0, n - 1 do
+                        local id, scale, chance = string.unpack("<I4ff", record, k + 8 + 12 * i)
+                        if id == 0 or id >= 1000000 or scale <= 0 or scale >= 100 or chance < 0 then ok = false; break end
+                        sum = sum + chance
+                        first = first or id
+                    end
+                    if ok and math.abs(sum - total) < 0.01 then display = first; break end
+                end
+            end
+        end
+        if name and display then
+            cache.byNpc[npc] = { name = name, display = display }
+            cache.byName[name] = cache.byName[name] or { npc = npc, display = display }
+            cache.count = cache.count + 1
+        end
+    end
+    return cache
+end
+
+local caches = {}
+for _, path in ipairs(cachePaths) do
+    local cache = ReadCreatureCache(path)
+    if cache then
+        table.insert(caches, cache)
+        print(("Creature cache %s: build %d, %d creatures with a display."):format(path, cache.build, cache.count))
+    else
+        print("Not a creature cache, skipped: " .. path)
+    end
+end
+
+local function FromCache(boss)
+    for _, cache in ipairs(caches) do
+        local hit = (boss.npc and cache.byNpc[boss.npc]) or cache.byName[boss.name]
+        if hit then return hit.display, hit.npc or boss.npc end
+    end
+end
+
+local overrides = dofile("scripts/portrait-overrides.lua")
+report.portraits = { cache = 0, override = 0, missing = {}, conflicts = {} }
+for _, instance in pairs(instances) do
+    local byBoss = overrides[instance.name] or {}
+    for _, boss in ipairs(instance.bosses) do
+        local cached, npc = FromCache(boss)
+        local override = byBoss[boss.name]
+        if override and cached and override.display ~= cached then
+            table.insert(report.portraits.conflicts, ("%s: %s: override %d, cache %d (%s)"):format(
+                instance.name, boss.name, override.display, cached, override.source or "no source"))
+        end
+        if not boss.display then
+            if cached then
+                boss.display, boss.npc = cached, boss.npc or npc
+                report.portraits.cache = report.portraits.cache + 1
+            elseif override then
+                boss.display = override.display
+                report.portraits.override = report.portraits.override + 1
+            else
+                table.insert(report.portraits.missing, instance.name .. ": " .. boss.name)
+            end
+        end
+    end
+end
+
 -- Write ------------------------------------------------------------------------------
 
 local function List(values)
@@ -469,6 +569,7 @@ for _, id in ipairs(ids) do
         if boss.npc then table.insert(fields, "npc = " .. boss.npc) end
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
+        if boss.level then table.insert(fields, "level = " .. boss.level) end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")
     end
     table.insert(out, "        },")
@@ -527,6 +628,9 @@ local function Section(title, list)
     for _, line in ipairs(list) do print("  " .. line) end
 end
 print(("Client build %s, AtlasLoot %s."):format(build, atlasLootVersion))
+print(("Portraits added: %d from creature caches, %d from overrides."):format(report.portraits.cache, report.portraits.override))
+Section("Bosses still without a portrait (learned in game until a cache or override has them)", report.portraits.missing)
+Section("Overrides a creature cache disagrees with (the cache wins; check the override)", report.portraits.conflicts)
 Section("Raids left out until they're out on Forever (no Forever loot yet)", report.unreleased)
 Section("AtlasLoot instances with no client instance", report.unmapped)
 Section("Bosses with no kill event (can't be ticked off)", report.noKill)

@@ -216,6 +216,9 @@ Check(withermaw.display == nil and ns.PortraitFor(2974, withermaw) == nil, "With
 units.nameplate1 = "Withermaw"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 Check(ns.PortraitFor(2974, withermaw) == 70001, "Withermaw's portrait is learned from its nameplate")
+Check(ns.LevelFor(2974, withermaw) == 60, "Withermaw's level is learned from its nameplate")
+Check(ns.LevelFor(36, ns.INSTANCES[36].bosses[1]) == 19, "Rhahk'Zor is level 19")
+Check(ns.LevelText(999) == "??", "skull bosses read ??")
 units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 instance.id, instance.name = 36, "Deadmines"

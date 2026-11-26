@@ -2,19 +2,21 @@
 -- one search across all of it. Nothing here runs until it's first opened:
 -- Build() creates the frames then, so the browser costs nothing before that.
 --
---   ┌──────────────────────────────────────────────────────────────┐
---   │ [Find an item or boss     ]  Deadmines         Level 17–26 × │
---   │ Dungeons                     ┌──┐ Rhahk'Zor                  │
---   │ ▌Deadmines           17–26   └──┘ [■][■][■][■]              │
---   │  Wailing Caverns     17–24   ┌──┐ Sneed                      │
---   │ Raids                        └──┘ [■][■][■]                  │
---   │  Molten Core         60–60                                   │
---   │ [✓] Show widget                                              │
---   └──────────────────────────────────────────────────────────────┘
+--   ┌───────────────────────────────────────────────────────────────────┐
+--   │ [Find an item or boss ]  Blackmaw Hold              Level 55–60 × │
+--   │ Dungeons                 [■] 58 Withermaw      [■] Flamebreak Tal… │
+--   │  Alcaz Prison   48–53    [■] 58 Bonesnout          Trinket         │
+--   │ ▌Blackmaw Hold  55–60  ▌ [■] 60 Unbound Spirit [■] Cowl of Dark A… │
+--   │ Raids                    [■] ?? Bloodmane          Head, Cloth     │
+--   │  Onyxia's Lair     60                                              │
+--   │ [ ] All levels                                                     │
+--   │ [✓] Show widget                                                    │
+--   └───────────────────────────────────────────────────────────────────┘
 --
--- Left: instances by type and level. Right: the selected instance's bosses,
--- each a portrait with its loot as item icons. Hover an icon for the item,
--- shift-click to link it, ctrl-click to try it on.
+-- Three columns: instances by type and level; the picked instance's bosses
+-- (portrait, level in your difficulty colour, name); the picked boss's loot
+-- (icon, name in its quality colour, slot). Each pick fills the next column.
+-- Hover an item for its tooltip, shift-click to link it, ctrl-click to try it on.
 --
 -- While the browser is open the widget shows too (a sample run when not in
 -- an instance) and can be dragged into place.
@@ -23,23 +25,30 @@ local L = ns.L
 
 local function Build()
 
-    local W, H = 640, 460
-    local PAD = 8          -- outer inset, same as the widget
+    local W, H = 680, 420
+    local PAD = 8          -- outer inset, same as the widget; also between columns
     local GAP = 6          -- between related elements
-    local LIST_W = 200     -- instance list width
     local CONTROL_H = 22   -- search box and header row height
-    local ROW_H = 20       -- instance list row
-    local ROW_INSET = 8    -- text inset inside a list row
-    local PORTRAIT = 32
-    local ITEM = 24
-    local ITEM_GAP = 4
-    local BOSS_GAP = 12    -- between boss blocks
+    local ROW_INSET = 8    -- content inset inside a row, in every column
+    local LIST_W = 170     -- column 1: instances
+    local BOSS_W = 190     -- column 2: bosses
+    local ROW_H = 20       -- instance row
+    local BOSS_ROW_H = 32
+    local PORTRAIT = 24
+    local LEVEL_W = 13     -- the boss level column: two digits, right-aligned
+    local LEVEL_GAP = 4    -- between a boss's level and its name
+    local ITEM_ROW_H = 36
+    local ITEM_ICON = 28
     local WHEEL_STEP = 48
+    local BOSS_X = PAD + LIST_W + PAD
+    local ITEM_X = BOSS_X + BOSS_W + PAD
+    local ITEM_W = W - ITEM_X - PAD
 
     local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark" -- an item icon the game hasn't sent yet
     local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local GetItemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
     local GetItemName = C_Item and C_Item.GetItemNameByID
+    local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 
     local style, colors -- the active Lewt style, refreshed on show
 
@@ -65,7 +74,6 @@ local function Build()
         ns.db.browserPoint = { point, relativePoint, x, y }
     end)
 
-    local CONTENT_X = PAD + LIST_W + PAD
     local BODY_TOP = PAD + CONTROL_H + GAP
 
     -- Close: a drawn ×, muted until hovered.
@@ -88,9 +96,9 @@ local function Build()
     close:SetScript("OnLeave", function() TintClose(false) end)
     close:SetScript("OnClick", function() frame:Hide() end)
 
-    -- Header (right column): instance name, and its level range by the close.
+    -- Header (over columns 2 and 3): instance name, its level range by the close.
     local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    heading:SetPoint("TOPLEFT", CONTENT_X, -PAD)
+    heading:SetPoint("TOPLEFT", BOSS_X + ROW_INSET, -PAD)
     heading:SetHeight(CONTROL_H)
     heading:SetJustifyH("LEFT")
     heading:SetWordWrap(false)
@@ -142,8 +150,8 @@ local function Build()
     -- Two checkbox rows sit at the bottom of the list column; the list stops
     -- above them.
     local listScroll, list = CreateScrollArea(PAD, LIST_W, PAD + 2 * CONTROL_H + GAP)
-    local CONTENT_W = W - CONTENT_X - PAD
-    local contentScroll, content = CreateScrollArea(CONTENT_X, CONTENT_W, PAD)
+    local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
+    local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
     -- A checkbox row the width of the list, its box lined up with the list's
     -- text inset. get() reads the setting; clicking flips it and calls
@@ -191,9 +199,14 @@ local function Build()
         function(on) ns.db.shown = on end)
     widgetToggle.onChange = function() ns.Fire("SETTINGS_CHANGED") end
 
-    local emptyText = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    emptyText:SetPoint("TOPLEFT")
+    local emptyText = bossList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    emptyText:SetPoint("TOPLEFT", ROW_INSET, 0)
+    emptyText:SetHeight(ROW_H)
     emptyText:SetText(L.NO_RESULTS)
+    local noLoot = itemList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    noLoot:SetPoint("TOPLEFT", ROW_INSET, 0)
+    noLoot:SetHeight(ROW_H)
+    noLoot:SetText(L.NO_LOOT)
 
     -- Data -----------------------------------------------------------------------------
 
@@ -223,13 +236,15 @@ local function Build()
     local function LevelText(instance)
         local level = instance.level
         if not level then return "" end
-        return ("%d–%d"):format(level[2] or level[1], level[3] or level[2] or level[1])
+        local low, high = level[2] or level[1], level[3] or level[2] or level[1]
+        return low == high and tostring(low) or ("%d–%d"):format(low, high)
     end
 
     local chosen   -- the instance the player picked
     local selected -- the one shown: chosen, or the first match while searching
-    local focus    -- a boss index to highlight (opened from the widget), or nil
-    local scrollToFocus -- scroll that boss to the top on the next render
+    local chosenBoss   -- the boss index the player picked (or the widget opened on)
+    local selectedBoss -- the one shown: chosenBoss, or the first visible boss
+    local scrollToBoss -- bring the selected boss into view on the next render
 
     -- Search ---------------------------------------------------------------------------
     -- Boss and instance names match at once. Item names match once the game has
@@ -313,15 +328,13 @@ local function Build()
 
     local function StyleListRow(row)
         ns.StyleText(row.name, "value", style, colors)
-        ns.StyleText(row.level, "label", style, colors)
+        ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
         row.bar:SetColorTexture(unpack(colors.title))
     end
 
-    local function ListRow(i)
-        local row = rows[i]
-        if row then return row end
-        row = CreateFrame("Button", nil, list)
-        row:SetSize(LIST_W, ROW_H)
+    -- Hover and selected backgrounds, and the accent bar, shared by the
+    -- instance and boss rows so selection looks the same in every column.
+    local function AddRowStates(row)
         row.hover = row:CreateTexture(nil, "BACKGROUND")
         row.hover:SetAllPoints()
         row.hover:SetColorTexture(1, 1, 1, 0.04)
@@ -333,6 +346,21 @@ local function Build()
         row.bar:SetPoint("TOPLEFT")
         row.bar:SetPoint("BOTTOMLEFT")
         row.bar:SetWidth(2)
+        row:SetScript("OnEnter", function(self) self.hover:Show() end)
+        row:SetScript("OnLeave", function(self) self.hover:Hide() end)
+    end
+
+    local function SetRowSelected(row, on)
+        row.selectedBg:SetShown(on)
+        row.bar:SetShown(on)
+    end
+
+    local function ListRow(i)
+        local row = rows[i]
+        if row then return row end
+        row = CreateFrame("Button", nil, list)
+        row:SetSize(LIST_W, ROW_H)
+        AddRowStates(row)
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetPoint("LEFT", ROW_INSET, 0)
         row.name:SetJustifyH("LEFT")
@@ -341,13 +369,12 @@ local function Build()
         row.level:SetPoint("RIGHT", -ROW_INSET, 0)
         row.level:SetJustifyH("RIGHT")
         row.name:SetPoint("RIGHT", row.level, "LEFT", -GAP, 0)
-        row:SetScript("OnEnter", function(self) self.hover:Show() end)
-        row:SetScript("OnLeave", function(self) self.hover:Hide() end)
         row:SetScript("OnClick", function(self)
             chosen = self.instanceID
             ns.db.browserInstance = chosen
-            focus = nil
-            contentScroll:SetVerticalScroll(0)
+            chosenBoss = nil
+            bossScroll:SetVerticalScroll(0)
+            itemScroll:SetVerticalScroll(0)
             ns.SetPreview(true, chosen) -- the sample widget shows this instance
             Render()
         end)
@@ -392,7 +419,11 @@ local function Build()
                     StyleListRow(row)
                     row.instanceID = id
                     row.name:SetText(ns.INSTANCES[id].name)
+                    local range = ns.INSTANCES[id].level
                     row.level:SetText(LevelText(ns.INSTANCES[id]))
+                    if range then
+                        row.level:SetTextColor(ns.RangeColor(range[2] or range[1], range[3] or range[2] or range[1]))
+                    end
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", 0, -y)
                     row:Show()
@@ -409,161 +440,239 @@ local function Build()
         -- Show the picked instance, or the first match while a search hides it.
         if chosen and InstanceMatches(chosen) then selected = chosen else selected = firstMatch end
         for i = 1, rowIndex do
-            local isSelected = rows[i].instanceID == selected
-            rows[i].selectedBg:SetShown(isSelected)
-            rows[i].bar:SetShown(isSelected)
+            SetRowSelected(rows[i], rows[i].instanceID == selected)
         end
     end
 
-    -- Boss blocks --------------------------------------------------------------------------
+    -- Bosses (column 2) ---------------------------------------------------------------------
 
-    local blocks = {}
+    local bossRows = {}
+    local RenderItems -- defined below
 
-    local function Item_OnEnter(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(self.itemID)
-        GameTooltip:Show()
-    end
-
-    local function Item_OnClick(self)
-        local link = select(2, GetItemInfo(self.itemID))
-        if link then HandleModifiedItemClick(link) end
-    end
-
-    local function ItemButton(block, i)
-        local button = block.items[i]
-        if button then return button end
-        button = CreateFrame("Button", nil, block)
-        button:SetSize(ITEM, ITEM)
-        button.icon = button:CreateTexture(nil, "ARTWORK")
-        button.icon:SetAllPoints()
-        button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        button.border = ns.CreatePixelBorder(button, "OVERLAY")
-        button:SetScript("OnEnter", Item_OnEnter)
-        button:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        button:SetScript("OnClick", Item_OnClick)
-        block.items[i] = button
-        return button
-    end
-
-    local function Block(i)
-        local block = blocks[i]
-        if block then return block end
-        block = CreateFrame("Frame", nil, content)
-        block:SetWidth(CONTENT_W)
-        block.portrait = block:CreateTexture(nil, "ARTWORK")
-        block.portrait:SetSize(PORTRAIT, PORTRAIT)
-        block.portrait:SetPoint("TOPLEFT")
-        local holder = CreateFrame("Frame", nil, block)
-        holder:SetAllPoints(block.portrait)
-        block.edge = ns.CreatePixelBorder(holder, "OVERLAY")
+    local function BossRow(i)
+        local row = bossRows[i]
+        if row then return row end
+        row = CreateFrame("Button", nil, bossList)
+        row:SetSize(BOSS_W, BOSS_ROW_H)
+        AddRowStates(row)
+        row.portrait = row:CreateTexture(nil, "ARTWORK")
+        row.portrait:SetSize(PORTRAIT, PORTRAIT)
+        row.portrait:SetPoint("LEFT", ROW_INSET, 0)
+        local holder = CreateFrame("Frame", nil, row)
+        holder:SetAllPoints(row.portrait)
+        row.edge = ns.CreatePixelBorder(holder, "OVERLAY")
         -- The boss's first letter, on a plain tile, when there's no portrait yet.
-        block.initial = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        block.initial:SetPoint("CENTER")
-        block.name = block:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        block.name:SetPoint("TOPLEFT", PORTRAIT + GAP, 0)
-        block.name:SetJustifyH("LEFT")
-        block.name:SetWordWrap(false)
-        block.tag = block:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- "Rare", muted, after the name
-        block.tag:SetPoint("LEFT", block.name, "RIGHT", GAP, 0)
-        block.tag:SetText(L.RARE)
-        block.empty = block:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        block.items = {}
-        -- The boss opened from the widget: a soft tile behind its block,
-        -- reaching a little past it so the portrait doesn't touch its edge.
-        block.highlight = block:CreateTexture(nil, "BACKGROUND")
-        block.highlight:SetPoint("TOPLEFT", -4, 4)
-        block.highlight:SetPoint("BOTTOMRIGHT", 4, -4)
-        block.highlight:SetColorTexture(1, 1, 1, 0.06)
-        blocks[i] = block
-        return block
+        row.initial = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.initial:SetPoint("CENTER")
+        -- The level, in the game's difficulty colour for your level, in a fixed
+        -- column so the names line up.
+        row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.level:SetPoint("LEFT", row.portrait, "RIGHT", GAP, 0)
+        row.level:SetWidth(LEVEL_W)
+        row.level:SetJustifyH("RIGHT")
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.name:SetJustifyH("LEFT")
+        row.name:SetWordWrap(false)
+        row.tag = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall") -- "Rare", muted, at the end
+        row.tag:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.tag:SetText(L.RARE)
+        row:SetScript("OnClick", function(self)
+            chosenBoss = self.index
+            itemScroll:SetVerticalScroll(0)
+            Render()
+        end)
+        bossRows[i] = row
+        return row
     end
 
-    local function RenderContent()
+    local function RenderBosses()
         local instance = selected and ns.INSTANCES[selected]
         heading:SetText(instance and instance.name or "")
         levels:SetText(instance and instance.level and L.LEVELS:format(instance.level[2] or instance.level[1], instance.level[3] or instance.level[2]) or "")
         emptyText:SetShown(not instance)
+        selectedBoss = nil
         if not instance then
-            for _, block in ipairs(blocks) do block:Hide() end
+            for _, row in ipairs(bossRows) do row:Hide() end
+            bossList:SetHeight(1)
             return
         end
 
-        local itemsWidth = CONTENT_W - PORTRAIT - GAP
-        local perRow = math.max(1, math.floor((itemsWidth + ITEM_GAP) / (ITEM + ITEM_GAP)))
-        local line = style.line
-        local y, count = 0, 0
-        -- Searching shows only the bosses that match. A match on the instance
-        -- name shows them all; a match on an item shows its boss's whole loot
-        -- row, the other items dimmed.
+        -- Searching shows only the bosses that match; a match on the
+        -- instance's name shows them all.
         local wholeInstance = query == "" or Matches(instance.name)
-        local focusY
+        -- A level column only when some boss here has a level; Forever's new
+        -- dungeons may have none until you've met their bosses.
+        local hasLevels = false
+        for _, boss in ipairs(instance.bosses) do
+            if ns.LevelFor(selected, boss) then hasLevels = true; break end
+        end
+        local nameX = ROW_INSET + PORTRAIT + GAP + (hasLevels and LEVEL_W + LEVEL_GAP or 0)
 
+        local shown = {}
         for index, boss in ipairs(instance.bosses) do
-            local bossName = wholeInstance or Matches(boss.name)
-            if bossName or BossMatches(selected, index, boss) then
-                count = count + 1
-                local block = Block(count)
-                local loot = Loot(selected, index)
-
-                ns.StyleText(block.name, "value", style, colors)
-                ns.StyleText(block.empty, "label", style, colors)
-                ns.StyleText(block.tag, "label", style, colors)
-                block.name:SetText(boss.name)
-                block.name:SetHeight(line)
-                block.tag:SetShown(boss.rare == true)
-
-                ns.StyleText(block.initial, "label", style, colors)
-                ns.DrawPortrait(block.portrait, block.initial, selected, boss)
-                block.edge:SetColor(0, 0, 0, 1)
-
-                for i, itemID in ipairs(loot) do
-                    local button = ItemButton(block, i)
-                    local row, col = math.floor((i - 1) / perRow), (i - 1) % perRow
-                    button:ClearAllPoints()
-                    button:SetPoint("TOPLEFT", PORTRAIT + GAP + col * (ITEM + ITEM_GAP), -(line + GAP + row * (ITEM + ITEM_GAP)))
-                    button.itemID = itemID
-                    button.icon:SetTexture(GetItemIcon(itemID) or FALLBACK_ICON)
-                    local quality = C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(itemID)
-                    local qc = quality and quality >= 2 and ITEM_QUALITY_COLORS[quality]
-                    if qc then button.border:SetColor(qc.r, qc.g, qc.b, 1) else button.border:SetColor(0, 0, 0, 1) end
-                    button:SetAlpha((bossName or ItemMatches(itemID)) and 1 or 0.3)
-                    button:Show()
-                end
-                for i = #loot + 1, #block.items do block.items[i]:Hide() end
-
-                block.empty:SetShown(#loot == 0)
-                block.empty:ClearAllPoints()
-                block.empty:SetPoint("TOPLEFT", PORTRAIT + GAP, -(line + GAP))
-                block.empty:SetText(L.NO_LOOT)
-
-                local itemRows = math.ceil(#loot / perRow)
-                local itemsHeight = #loot > 0 and (itemRows * ITEM + (itemRows - 1) * ITEM_GAP) or line
-                local height = math.max(PORTRAIT, line + GAP + itemsHeight)
-                block:SetHeight(height)
-                block:ClearAllPoints()
-                block:SetPoint("TOPLEFT", 0, -y)
-                block.highlight:SetShown(index == focus)
-                if index == focus then focusY = y end
-                block:Show()
-                y = y + height + BOSS_GAP
+            if wholeInstance or BossMatches(selected, index, boss) then
+                table.insert(shown, index)
+                if index == chosenBoss then selectedBoss = index end
             end
         end
-        for i = count + 1, #blocks do blocks[i]:Hide() end
-        content:SetHeight(math.max(1, y - BOSS_GAP))
+        selectedBoss = selectedBoss or shown[1]
 
-        -- Opened on a boss: bring it to the top, its highlight just in view.
-        if scrollToFocus and focusY then
-            scrollToFocus = false
-            if contentScroll.UpdateScrollChildRect then contentScroll:UpdateScrollChildRect() end
-            local max = math.max(0, content:GetHeight() - contentScroll:GetHeight())
-            contentScroll:SetVerticalScroll(math.min(max, math.max(0, focusY - 4)))
+        local y, selectedY = 0, nil
+        for i, index in ipairs(shown) do
+            local boss, row = instance.bosses[index], BossRow(i)
+            row.index = index
+            ns.StyleText(row.name, "value", style, colors)
+            ns.StyleText(row.tag, "label", style, colors)
+            ns.StyleText(row.level, "value", style, colors, style.fontSize - 1) -- numbers by text: one smaller
+            ns.StyleText(row.initial, "label", style, colors)
+            row.bar:SetColorTexture(unpack(colors.title))
+
+            ns.DrawPortrait(row.portrait, row.initial, selected, boss)
+            row.edge:SetColor(0, 0, 0, 1)
+            local level = ns.LevelFor(selected, boss)
+            row.level:SetShown(level ~= nil)
+            if level then
+                row.level:SetText(ns.LevelText(level))
+                row.level:SetTextColor(ns.LevelColor(level))
+            end
+            row.name:SetText(boss.name)
+            row.name:ClearAllPoints()
+            row.name:SetPoint("LEFT", nameX, 0)
+            row.tag:SetShown(boss.rare == true)
+            row.name:SetPoint("RIGHT", boss.rare and row.tag or row, boss.rare and "LEFT" or "RIGHT",
+                boss.rare and -GAP or -ROW_INSET, 0)
+
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -y)
+            SetRowSelected(row, index == selectedBoss)
+            if index == selectedBoss then selectedY = y end
+            row:Show()
+            y = y + BOSS_ROW_H
         end
+        for i = #shown + 1, #bossRows do bossRows[i]:Hide() end
+        bossList:SetHeight(math.max(1, y))
+
+        -- Opened on a boss from the widget: make sure its row is in view.
+        if scrollToBoss and selectedY then
+            scrollToBoss = false
+            if bossScroll.UpdateScrollChildRect then bossScroll:UpdateScrollChildRect() end
+            local top, height = bossScroll:GetVerticalScroll(), bossScroll:GetHeight()
+            if selectedY < top or selectedY + BOSS_ROW_H > top + height then
+                local max = math.max(0, y - height)
+                bossScroll:SetVerticalScroll(math.min(max, selectedY))
+            end
+        end
+    end
+
+    -- Items (column 3) ------------------------------------------------------------------------
+
+    local itemRows = {}
+
+    -- "Head, Cloth", "Trinket", "Main Hand, Daggers": the slot, and for armour
+    -- and weapons their type, in the game's own words. Known at once, even for
+    -- items the game hasn't sent yet.
+    local function SlotText(itemID)
+        if not GetItemInfoInstant then return "" end
+        local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
+        local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
+        local armour = classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
+        if (armour or classID == 2) and subType then
+            return slot and (slot .. ", " .. subType) or subType
+        end
+        return slot or subType or itemType or ""
+    end
+
+    local function ItemRow(i)
+        local row = itemRows[i]
+        if row then return row end
+        row = CreateFrame("Button", nil, itemList)
+        row:SetSize(ITEM_W, ITEM_ROW_H)
+        row.hover = row:CreateTexture(nil, "BACKGROUND")
+        row.hover:SetAllPoints()
+        row.hover:SetColorTexture(1, 1, 1, 0.04)
+        row.hover:Hide()
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(ITEM_ICON, ITEM_ICON)
+        row.icon:SetPoint("LEFT", ROW_INSET, 0)
+        row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local holder = CreateFrame("Frame", nil, row)
+        holder:SetAllPoints(row.icon)
+        row.border = ns.CreatePixelBorder(holder, "OVERLAY")
+        -- Name over slot, the pair centred on the icon.
+        row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.name:SetPoint("BOTTOMLEFT", row.icon, "RIGHT", GAP, 0)
+        row.name:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.name:SetJustifyH("LEFT")
+        row.name:SetWordWrap(false)
+        row.slot = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.slot:SetPoint("TOPLEFT", row.icon, "RIGHT", GAP, 0)
+        row.slot:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.slot:SetJustifyH("LEFT")
+        row.slot:SetWordWrap(false)
+        row:SetScript("OnEnter", function(self)
+            self.hover:Show()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetItemByID(self.itemID)
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", function(self)
+            self.hover:Hide()
+            GameTooltip:Hide()
+        end)
+        row:SetScript("OnClick", function(self)
+            local link = select(2, GetItemInfo(self.itemID))
+            if link then HandleModifiedItemClick(link) end
+        end)
+        itemRows[i] = row
+        return row
+    end
+
+    RenderItems = function()
+        local instance = selected and ns.INSTANCES[selected]
+        local boss = instance and selectedBoss and instance.bosses[selectedBoss]
+        local loot = boss and Loot(selected, selectedBoss) or {}
+        -- While searching, items that don't match dim, unless the instance or
+        -- boss itself is what matched.
+        local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
+        local line = style.line
+
+        for i, itemID in ipairs(loot) do
+            local row = ItemRow(i)
+            row.itemID = itemID
+            ns.StyleText(row.name, "value", style, colors)
+            ns.StyleText(row.slot, "label", style, colors)
+            row.name:SetHeight(line)
+            row.slot:SetHeight(line)
+            row.icon:SetTexture(GetItemIcon(itemID) or FALLBACK_ICON)
+
+            local name, _, quality = GetItemInfo(itemID)
+            if name then
+                local qc = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
+                row.name:SetText(name)
+                row.name:SetTextColor(qc.r, qc.g, qc.b)
+            else
+                C_Item.RequestLoadItemDataByID(itemID) -- fills in on GET_ITEM_INFO_RECEIVED
+                row.name:SetText(L.LOADING)
+                row.name:SetTextColor(unpack(colors.label))
+            end
+            row.slot:SetText(SlotText(itemID))
+            local qc = quality and quality >= 2 and ITEM_QUALITY_COLORS[quality]
+            if qc then row.border:SetColor(qc.r, qc.g, qc.b, 1) else row.border:SetColor(0, 0, 0, 1) end
+            row:SetAlpha((allLit or ItemMatches(itemID)) and 1 or 0.3)
+
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -(i - 1) * ITEM_ROW_H)
+            row:Show()
+        end
+        for i = #loot + 1, #itemRows do itemRows[i]:Hide() end
+        noLoot:SetShown(boss ~= nil and #loot == 0)
+        itemList:SetHeight(math.max(1, #loot * ITEM_ROW_H))
     end
 
     Render = function()
         RenderList()
-        RenderContent()
+        RenderBosses()
+        RenderItems()
     end
 
     -- Turning "All levels" on or off adds or removes rows around the
@@ -594,8 +703,8 @@ local function Build()
         search.placeholder:SetShown(self:GetText() == "")
         if query ~= "" then WarmItemNames() end
         listScroll:SetVerticalScroll(0)
-        contentScroll:SetVerticalScroll(0)
-        if query ~= "" then focus = nil end
+        bossScroll:SetVerticalScroll(0)
+        itemScroll:SetVerticalScroll(0)
         ScheduleRefilter()
     end)
 
@@ -614,6 +723,7 @@ local function Build()
         ns.StyleText(search, "value", style, colors)
         ns.StyleText(search.placeholder, "label", style, colors)
         ns.StyleText(emptyText, "label", style, colors)
+        ns.StyleText(noLoot, "label", style, colors)
         search.placeholder:SetText(L.SEARCH)
         for _, row in ipairs(checkboxes) do
             ns.StyleText(row.label, "value", style, colors)
@@ -660,14 +770,15 @@ local function Build()
             search:SetText(text or "")
         end,
         -- Show the browser on an instance (or the last one viewed), or hide it.
-        -- With a boss index, that boss is scrolled to and highlighted.
+        -- With a boss index, that boss is selected and its loot shown.
         Toggle = function(instanceID, bossIndex)
             if frame:IsShown() and not instanceID then
                 frame:Hide()
                 return
             end
             if bossIndex and search:GetText() ~= "" then search:SetText("") end -- a search could hide it
-            focus, scrollToFocus = bossIndex, bossIndex ~= nil
+            if instanceID and instanceID ~= chosen then chosenBoss = nil end
+            if bossIndex then chosenBoss, scrollToBoss = bossIndex, true end
             chosen = instanceID or chosen or ns.db.browserInstance
             if not (chosen and ns.INSTANCES[chosen]) then
                 chosen = Sections()[1][2][1]

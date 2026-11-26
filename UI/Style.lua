@@ -54,9 +54,10 @@ end
 -- Set a font string's font and colour for a role: "title", "value" or "label".
 -- A game font object goes on first: it carries the drop shadow, which only
 -- renders when it comes from a font object, and SetFont keeps it.
-function ns.StyleText(fs, role, style, colors)
+-- size overrides the style's font size (numbers next to text go one smaller).
+function ns.StyleText(fs, role, style, colors, size)
     fs:SetFontObject(GameFontHighlightSmall)
-    if style.font then fs:SetFont(style.font, style.fontSize, "") end
+    if style.font then fs:SetFont(style.font, size or style.fontSize, "") end
     if not fs:GetFont() then fs:SetFontObject(GameFontHighlightSmall) end
     fs:SetTextColor(unpack(colors[role]))
 end

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Regenerates Data/Instances.lua and Data/Loot.lua.
 #
-# Usage: scripts/build-data.sh <AddOns folder that holds AtlasLoot Forever>
+# Usage: scripts/build-data.sh <AddOns folder that holds AtlasLoot Forever> [creaturecache.wdb ...]
 # For example: scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns"
+#
+# Extra arguments are creature caches (Cache/WDB/<locale>/creaturecache.wdb,
+# from any computer that has played Forever), for Forever bosses' portraits.
+# This install's own cache is read too, if it has one.
 #
 # Needs curl and Lua 5.4 (brew install lua).
 set -euo pipefail
@@ -23,4 +27,8 @@ BUILD="$(curl -fsSL -A "Lewt data job" "https://wago.tools/api/builds" \
     | python3 -I -c "import json,sys; print(json.load(sys.stdin)['$BRANCH'][0]['version'])")"
 
 cd "$ROOT"
-lua scripts/build-data.lua "$ADDONS" "$TMP/DungeonEncounter.csv" "$TMP/Map.csv" "$BUILD"
+CACHES=("${@:2}")
+for local_cache in "$ADDONS"/../../Cache/WDB/*/creaturecache.wdb; do
+    [ -f "$local_cache" ] && CACHES+=("$local_cache")
+done
+lua scripts/build-data.lua "$ADDONS" "$TMP/DungeonEncounter.csv" "$TMP/Map.csv" "$BUILD" ${CACHES[@]+"${CACHES[@]}"}

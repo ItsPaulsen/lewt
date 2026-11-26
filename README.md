@@ -22,7 +22,11 @@ Shown only inside a dungeon or raid.
 
 ## The browser
 
-`/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Dungeons and raids, grouped and sorted by level, with each boss's loot as item icons. The list keeps to instances near your level (within 5 levels of their recommended range; at 60 it starts at Maraudon); "All levels" shows the rest, and a search always covers everything. Hover an icon for the item, shift-click to link it, ctrl-click to try it on.
+`/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Three columns, each pick filling the next:
+
+- **Instances:** dungeons and raids, grouped and sorted by level, each with its level range in the game's difficulty colour for your character (the colour of the level in the range closest to yours: yellow means you're in range). The list keeps to instances near your level (within 5 levels; at 60 it starts at Maraudon); "All levels" shows the rest.
+- **Bosses:** portrait, level and name. The level is in the game's difficulty colour against your character (grey, green, yellow, orange, red; "??" for skull bosses). Forever's new bosses get their level and portrait once you've seen them in game.
+- **Loot:** the picked boss's items, each with its icon, name in its quality colour and slot ("Head, Cloth", "Trinket"). Hover for the item's tooltip, shift-click to link it, ctrl-click to try it on.
 
 One search box finds instances, bosses and items, and shows only the bosses that match. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
 
@@ -91,6 +95,12 @@ scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOn
 ```
 
 It prints a report: raids left out because they aren't out on Forever yet, instances it couldn't place, bosses with no kill event, and client bosses AtlasLoot has no entry for. Names that don't line up between the two sources go in the `ALIASES` table in `scripts/build-data.lua`.
+
+**Portraits for Forever's new bosses:** AtlasLoot has no display IDs for them, so the job takes them from game creature caches: `Cache/WDB/<locale>/creaturecache.wdb`, which holds what Forever's server told that client about every creature it met. Pass caches from other computers as extra arguments; this install's own cache is read too. A cache only covers creatures met since the last game update (WoW clears it then), so copy it after running the dungeons you want. Bosses no cache has yet can be typed into `scripts/portrait-overrides.lua`, with a note of where each number came from; the report flags any override a cache disagrees with. Until then, Lewt learns portraits in game.
+
+```bash
+scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns" ~/Desktop/creaturecache.wdb
+```
 
 **Which raids are listed:** only raids that are out on Forever. A raid counts as out once AtlasLoot gives it Forever loot (item IDs from 250000 up) or lists it as Forever content; until then it's left out. Molten Core, Blackwing Lair and the rest appear by themselves the first time the job runs after AtlasLoot adds their Forever loot.
 
