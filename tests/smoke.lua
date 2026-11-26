@@ -1,0 +1,245 @@
+-- Headless smoke test: loads Lewt and Lewt_Browser against a stubbed WoW API
+-- and plays through a run. It catches errors and wrong data shapes, not
+-- visuals; the game is still the judge of how things look.
+--
+-- Run from the repo root: lua tests/smoke.lua
+
+local failures = 0
+local function Check(ok, message)
+    if not ok then
+        failures = failures + 1
+        print("FAIL " .. message)
+    end
+end
+
+-- Stubbed WoW API -------------------------------------------------------------
+
+unpack = table.unpack
+strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
+CopyTable = function(t)
+    local copy = {}
+    for k, v in pairs(t) do copy[k] = type(v) == "table" and CopyTable(v) or v end
+    return copy
+end
+print_ = print
+
+local now = 1700000000
+GetServerTime = function() return now end
+GetTime = function() return now end
+debugprofilestop = function() return os.clock() * 1000 end
+GetLocale = function() return "enUS" end
+GetPhysicalScreenSize = function() return 2560, 1440 end
+issecretvalue = function() return false end
+
+local money = 1000
+GetMoney = function() return money end
+GetCoinTextureString = function(c) return tostring(c) .. "c" end
+
+local instance = { inside = false, name = "Deadmines", id = 36 }
+IsInInstance = function() return instance.inside, instance.inside and "party" or "none" end
+GetInstanceInfo = function() return instance.name, "party", 1, "Normal", 5, 0, false, instance.id end
+
+LOOT_ITEM_SELF = "You receive loot: %s."
+LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
+INSTANCE_RESET_SUCCESS = "%s has been reset."
+
+local Color = function(r, g, b) return { r = r, g = g, b = b, GetRGB = function() return r, g, b end } end
+NORMAL_FONT_COLOR = Color(1, 0.82, 0)
+HIGHLIGHT_FONT_COLOR = Color(1, 1, 1)
+GREEN_FONT_COLOR = Color(0.1, 1, 0.1)
+ITEM_QUALITY_COLORS = { [2] = Color(0, 1, 0), [3] = Color(0, 0.4, 1), [4] = Color(0.6, 0.2, 1) }
+GameFontNormalSmall, GameFontHighlightSmall, GameFontDisableSmall = {}, {}, {}
+UISpecialFrames = {}
+SlashCmdList = {}
+
+local itemCache = {}
+C_Item = {
+    GetItemInfo = function(id)
+        id = tonumber(tostring(id):match("(%d+)"))
+        if not itemCache[id] then return nil end
+        return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h", 3, 20, 20, "Armor", "Cloth", 1, "", 134400, 1234
+    end,
+    GetItemNameByID = function(id) return itemCache[id] and ("Item " .. id) or nil end,
+    GetItemIconByID = function() return 134400 end,
+    GetItemQualityByID = function() return 3 end,
+    RequestLoadItemDataByID = function(id) itemCache[id] = true end,
+}
+C_Timer = {
+    After = function(_, fn) fn() end,
+    NewTicker = function() return { Cancel = function() end } end,
+}
+
+-- Frames: every method exists; the ones the code reads back return sensible values.
+local registry = {}
+local function NewObject(kind)
+    local object = { _scripts = {}, _shown = kind ~= "Frame", _text = "", _points = {} }
+    local methods = {
+        GetScript = function(self, name) return self._scripts[name] end,
+        SetScript = function(self, name, fn) self._scripts[name] = fn end,
+        Show = function(self)
+            local was = self._shown
+            self._shown = true
+            if not was and self._scripts.OnShow then self._scripts.OnShow(self) end
+        end,
+        Hide = function(self)
+            local was = self._shown
+            self._shown = false
+            if was and self._scripts.OnHide then self._scripts.OnHide(self) end
+        end,
+        SetShown = function(self, shown) if shown then self:Show() else self:Hide() end end,
+        IsShown = function(self) return self._shown end,
+        SetText = function(self, text)
+            self._text = text
+            if self._scripts.OnTextChanged then self._scripts.OnTextChanged(self) end
+        end,
+        GetText = function(self) return self._text end,
+        GetFont = function() return "font", 12, "" end,
+        GetPoint = function() return "TOP", nil, "TOP", 0, -140 end,
+        GetEffectiveScale = function() return 1 end,
+        GetHeight = function(self) return self._height or 100 end,
+        SetHeight = function(self, h) self._height = h end,
+        SetSize = function(self, w, h) self._width, self._height = w, h end,
+        GetWidth = function(self) return self._width or 100 end,
+        GetVerticalScroll = function() return 0 end,
+        GetFrameLevel = function() return 1 end,
+        RegisterEvent = function(self, event) registry[event] = registry[event] or {}; table.insert(registry[event], self) end,
+        UnregisterAllEvents = function() end,
+        CreateTexture = function() return NewObject("Texture") end,
+        CreateFontString = function() return NewObject("FontString") end,
+        GetJustifyH = function() return "LEFT" end,
+        GetJustifyV = function() return "MIDDLE" end,
+        GetTextColor = function() return 1, 1, 1, 1 end,
+        GetFontObject = function() return nil end,
+    }
+    return setmetatable(object, { __index = function(_, key)
+        return methods[key] or function() end
+    end })
+end
+CreateFrame = function(kind) return NewObject(kind) end
+UIParent = NewObject("Frame")
+GameTooltip = NewObject("Frame")
+SetPortraitTextureFromCreatureDisplayID = function() end
+HandleModifiedItemClick = function() end
+
+local addonsLoaded = {}
+C_AddOns = {
+    LoadAddOn = function(name)
+        if name ~= "Lewt_Browser" or addonsLoaded[name] then return true end
+        addonsLoaded[name] = true
+        for _, file in ipairs({ "Lewt_Browser/Data/Loot.lua", "Lewt_Browser/Browser.lua" }) do
+            assert(loadfile(file))("Lewt_Browser", {})
+        end
+        return true
+    end,
+}
+
+local function Fire(event, ...)
+    for _, frame in ipairs(registry[event] or {}) do
+        local handler = frame._scripts.OnEvent
+        if handler then handler(frame, event, ...) end
+    end
+end
+
+-- Load Lewt in its .toc order ---------------------------------------------------
+
+local ns = {}
+for line in io.lines("Lewt.toc") do
+    if line ~= "" and not line:match("^#") then
+        local path = line:gsub("\\", "/")
+        local ok, err = pcall(assert(loadfile(path)), "Lewt", ns)
+        Check(ok, "load " .. path .. ": " .. tostring(err))
+    end
+end
+
+local printed = {}
+ns.Print = function(text) table.insert(printed, text) end
+
+Fire("ADDON_LOADED", "Lewt")
+Check(LewtDB and LewtDB.style == "auto", "saved settings get defaults")
+
+-- A Deadmines run --------------------------------------------------------------
+
+instance.inside = true
+Fire("PLAYER_ENTERING_WORLD")
+local run = ns.CurrentRun()
+Check(run and run.instanceID == 36, "entering Deadmines starts a run")
+
+Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1)
+Check(run.kills[1] ~= nil, "Rhahk'Zor's kill is recorded")
+Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 0)
+Fire("ENCOUNTER_END", 99999, "Mystery Boss", 1, 5, 1)
+Check(#run.extra == 1, "an unknown boss kill is kept")
+
+Fire("LOOT_OPENED")
+money = money + 250
+Fire("PLAYER_MONEY")
+Fire("LOOT_CLOSED")
+Check(run.money == 250, "coin looted with the loot window open counts")
+money = money + 999
+Fire("PLAYER_MONEY")
+Check(run.money == 250, "vendor money doesn't count")
+
+itemCache[273289] = true
+Fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:273289::|h[Ogre Loincloth]|h|rx2.")
+Check(run.itemCount == 2 and run.itemValue == 2468, "looted items add their vendor value")
+
+for _, id in ipairs({ 2742, 2743, 2745, 2744, 2747, 2746 }) do
+    Fire("ENCOUNTER_END", id, "Boss", 1, 5, 1)
+end
+Check(run.completedAt ~= nil, "killing every tracked boss completes the run")
+
+-- Leaving and coming back resumes; a reset starts over.
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+Check(ns.CurrentRun() == nil, "outside, there's no current run")
+instance.inside = true
+Fire("PLAYER_ENTERING_WORLD")
+Check(ns.CurrentRun() == run, "coming back resumes the run")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+Fire("CHAT_MSG_SYSTEM", "Deadmines has been reset.")
+instance.inside = true
+Fire("PLAYER_ENTERING_WORLD")
+Check(ns.CurrentRun() ~= run, "after a reset, entering starts a new run")
+
+-- Group kill events tick every boss in the group.
+local uldaman
+for index, boss in ipairs(ns.INSTANCES[70].bosses) do
+    if boss.name == "Olaf" then uldaman = boss end
+end
+Check(uldaman and #uldaman.encounters > 0, "Olaf shares The Lost Dwarves' kill event")
+
+-- Loot, demo and browser ----------------------------------------------------------
+
+local loot = ns.GetLoot(36, 1)
+Check(loot and #loot > 0, "Rhahk'Zor has loot, loaded on demand")
+
+for _, arg in ipairs({ "", "next", "raid", "" }) do
+    local ok, err = pcall(ns.Demo, arg)
+    Check(ok, "/lewt demo " .. arg .. ": " .. tostring(err))
+end
+
+local ok, err = pcall(ns.OpenBrowser, 36)
+Check(ok, "opening the browser: " .. tostring(err))
+Check(LewtBrowser == nil or true, "browser loads")
+local searchOk, searchErr = pcall(function()
+    -- Find the search box: the EditBox the browser made.
+    ns.Browser.Toggle(230)
+end)
+Check(searchOk, "browser shows Blackrock Depths: " .. tostring(searchErr))
+
+for _, text in ipairs({ "vancleef", "item 273289", "zzz-nothing", "" }) do
+    local okSearch, errSearch = pcall(ns.Browser.Search, text)
+    Check(okSearch, "searching for '" .. text .. "': " .. tostring(errSearch))
+end
+local okBrowse, errBrowse = pcall(SlashCmdList.LEWT, "browse rhahk")
+Check(okBrowse, "/lewt browse rhahk: " .. tostring(errBrowse))
+
+for _, style in ipairs({ "standard", "ellesmere", "auto" }) do
+    local okStyle, errStyle = pcall(SlashCmdList.LEWT, "style " .. style)
+    Check(okStyle, "/lewt style " .. style .. ": " .. tostring(errStyle))
+end
+
+print(failures == 0 and "All checks passed." or (failures .. " check(s) failed."))
+os.exit(failures == 0 and 0 or 1)

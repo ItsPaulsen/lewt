@@ -29,11 +29,35 @@ local function NewRun(instanceID, name)
 end
 
 function ns.CurrentRun()
+    if ns.demoRun then return ns.demoRun end
     return ns.inside and ns.charDB.run or nil
 end
 
 function ns.InstanceData(run)
     return run and ns.INSTANCES[run.instanceID]
+end
+
+-- Item IDs for one boss. Loot lives in the Lewt_Browser addon, which the game
+-- loads only when first asked, so it costs nothing until someone looks.
+function ns.GetLoot(instanceID, bossIndex)
+    if not LewtLoot and C_AddOns.LoadAddOn then
+        C_AddOns.LoadAddOn("Lewt_Browser")
+    end
+    local instance = LewtLoot and LewtLoot[instanceID]
+    return instance and instance[bossIndex]
+end
+
+-- Open (or close) the loot browser, loading it first if needed.
+function ns.OpenBrowser(instanceID, searchText)
+    if not LewtLoot and C_AddOns.LoadAddOn then
+        C_AddOns.LoadAddOn("Lewt_Browser")
+    end
+    if ns.Browser then
+        ns.Browser.Toggle(instanceID)
+        if searchText and searchText ~= "" then ns.Browser.Search(searchText) end
+    else
+        ns.Print(ns.L.BROWSER_MISSING)
+    end
 end
 
 function ns.RunElapsed(run)
@@ -102,11 +126,19 @@ end)
 
 -- Boss kills ---------------------------------------------------------------
 
+-- A boss Lewt can tick off: the game reports its kill. Bosses without a
+-- kill event (chests, some rares, Ring of Law challengers) are browser-only.
+function ns.IsTracked(boss)
+    return boss.encounters ~= nil and #boss.encounters > 0
+end
+
+-- Complete when every tracked boss that isn't a rare is dead. Instances with
+-- wings (Scarlet Monastery, Dire Maul) never complete: no run clears them all.
 local function CheckComplete(run)
     local data = ns.InstanceData(run)
-    if not data or run.completedAt then return end
+    if not data or data.wings or run.completedAt then return end
     for index, boss in ipairs(data.bosses) do
-        if not boss.optional and not run.kills[index] then return end
+        if ns.IsTracked(boss) and not boss.rare and not run.kills[index] then return end
     end
     run.completedAt = Now()
 end
@@ -118,8 +150,13 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
 
     local hit = ns.ENCOUNTER_INDEX[encounterID]
     if hit and hit[1] == run.instanceID then
-        if not run.kills[hit[2]] then
-            run.kills[hit[2]] = { at = Now(), name = encounterName }
+        local indexes = hit[2]
+        for _, index in ipairs(indexes) do
+            if not run.kills[index] then
+                -- One event for a group (The Lost Dwarves) names the group, not
+                -- each boss, so the name is kept only for a single boss.
+                run.kills[index] = { at = Now(), name = #indexes == 1 and encounterName or nil }
+            end
         end
     else
         for _, kill in ipairs(run.extra) do

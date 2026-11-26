@@ -36,22 +36,7 @@ frame:RegisterForDrag("LeftButton")
 if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
 
 -- Chrome: a surface and a 1px border, coloured by the style.
-local bg = frame:CreateTexture(nil, "BACKGROUND")
-bg:SetAllPoints()
-
-local borders = {}
-for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-    local edge = frame:CreateTexture(nil, "BORDER")
-    if side == "TOP" or side == "BOTTOM" then
-        edge:SetPoint(side .. "LEFT")
-        edge:SetPoint(side .. "RIGHT")
-    else
-        edge:SetPoint("TOP" .. side)
-        edge:SetPoint("BOTTOM" .. side)
-    end
-    edge.horizontal = side == "TOP" or side == "BOTTOM"
-    borders[side] = edge
-end
+local ApplyChrome = ns.CreateChrome(frame)
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 local timer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -88,6 +73,7 @@ local portraits = {}
 
 local function Portrait_OnEnter(self)
     local boss, kill, run = self.boss, self.kill, self.run
+    local loot = self.index and ns.GetLoot(run.instanceID, self.index)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
     GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
     if kill then
@@ -95,10 +81,10 @@ local function Portrait_OnEnter(self)
     else
         GameTooltip:AddLine(L.ALIVE, 0.6, 0.6, 0.6)
     end
-    if boss.loot and #boss.loot > 0 then
+    if loot and #loot > 0 then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L.LOOT, NORMAL_FONT_COLOR:GetRGB())
-        for _, itemID in ipairs(boss.loot) do
+        for _, itemID in ipairs(loot) do
             local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
             if name then
                 local color = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
@@ -109,6 +95,8 @@ local function Portrait_OnEnter(self)
             end
         end
     end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.CLICK_TO_BROWSE, 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end
 
@@ -129,6 +117,13 @@ local function GetPortrait(index)
     p:RegisterForDrag("LeftButton")
     p:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
     p:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+    -- A click (not the end of a drag) opens the browser on this instance.
+    p:SetScript("OnMouseUp", function(self, button)
+        if button == "LeftButton" and not frame.dragging and self.run then
+            GameTooltip:Hide()
+            ns.OpenBrowser(self.run.instanceID)
+        end
+    end)
 
     -- Two art textures, one per shape, so switching style never has to
     -- undo a mask: round (game look) and square (EllesmereUI look).
@@ -138,20 +133,7 @@ local function GetPortrait(index)
     p.square:SetAllPoints()
 
     -- The square shape's 1px black edge, drawn inside the portrait.
-    p.edges = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local edge = p:CreateTexture(nil, "OVERLAY", nil, -1)
-        edge:SetColorTexture(0, 0, 0, 1)
-        if side == "TOP" or side == "BOTTOM" then
-            edge:SetPoint(side .. "LEFT")
-            edge:SetPoint(side .. "RIGHT")
-        else
-            edge:SetPoint("TOP" .. side)
-            edge:SetPoint("BOTTOM" .. side)
-        end
-        edge.horizontal = side == "TOP" or side == "BOTTOM"
-        p.edges[side] = edge
-    end
+    p.edge = ns.CreatePixelBorder(p, "OVERLAY", -1)
 
     p.check = p:CreateTexture(nil, "OVERLAY")
     p.check:SetSize(CHECK, CHECK)
@@ -169,10 +151,8 @@ local SQUARE_CROP = 0.1464  -- (1 - 1/sqrt(2)) / 2
 local function SetArt(p, boss, round)
     p.round:SetShown(round)
     p.square:SetShown(not round)
-    for _, edge in pairs(p.edges) do
-        edge:SetShown(not round)
-        if edge.horizontal then edge:SetHeight(ns.Pixel(p)) else edge:SetWidth(ns.Pixel(p)) end
-    end
+    p.edge:SetShown(not round)
+    p.edge:SetColor(0, 0, 0, 1)
     p.art = round and p.round or p.square
 
     local art = p.art
@@ -230,13 +210,17 @@ footer:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame)
 footer:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
 
 -- The list of portraits to show: the instance's bosses in order, then any
--- boss the data doesn't know, as it dies.
+-- boss the data doesn't know, as it dies. Only bosses the game reports kills
+-- for are listed; a rare shows up once it's killed, since it may not spawn.
 local function Entries(run)
     local list = {}
     local data = ns.InstanceData(run)
     if data then
         for index, boss in ipairs(data.bosses) do
-            table.insert(list, { boss = boss, kill = run.kills[index] })
+            local kill = run.kills[index]
+            if ns.IsTracked(boss) and (not boss.rare or kill) then
+                table.insert(list, { boss = boss, kill = kill, index = index })
+            end
         end
     end
     for _, kill in ipairs(run.extra) do
@@ -261,13 +245,7 @@ local function ApplyStyle()
     colors = style.Colors()
     LINE = style.line
 
-    bg:SetColorTexture(unpack(style.bg))
-
-    local px = ns.Pixel(frame)
-    for _, edge in pairs(borders) do
-        edge:SetColorTexture(unpack(style.borderColor))
-        if edge.horizontal then edge:SetHeight(px) else edge:SetWidth(px) end
-    end
+    ApplyChrome(style)
 
     ns.StyleText(title, "title", style, colors)
     ns.StyleText(timer, "value", style, colors)
@@ -285,7 +263,7 @@ end
 
 local function Layout()
     local run = ns.CurrentRun()
-    if not run or not ns.db.shown then
+    if not run or (not ns.db.shown and not run.demo) then
         frame:Hide()
         return
     end
@@ -301,7 +279,7 @@ local function Layout()
         local row, col = math.floor((i - 1) / PER_ROW), (i - 1) % PER_ROW
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
-        p.boss, p.kill, p.run = entry.boss, entry.kill, run
+        p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
         SetArt(p, entry.boss, style.roundPortraits)
         SetKilled(p, entry.kill ~= nil)
         p:Show()
@@ -338,11 +316,16 @@ function ns.ResetPosition()
 end
 
 frame:SetScript("OnDragStart", function(self)
-    if not ns.db.locked then self:StartMoving() end
+    if not ns.db.locked then
+        self.dragging = true
+        self:StartMoving()
+    end
 end)
 
 frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
+    -- The mouse-up that ends a drag arrives after this; it isn't a click.
+    C_Timer.After(0, function() self.dragging = false end)
     local point, _, relativePoint, x, y = self:GetPoint()
     ns.db.point = { point, relativePoint, x, y }
 end)

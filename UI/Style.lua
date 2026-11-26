@@ -112,9 +112,10 @@ function ns.StyleText(fs, role, style, colors)
     local path, flags, shadow = style.Font()
     fs:SetFontObject(GameFontHighlightSmall)
     local E = EUI()
-    if path and E and E.SetFontFamily and style == styles.ellesmere then
-        E.SetFontFamily(fs, path, style.fontSize, flags, shadow)
-    elseif path then
+    -- EllesmereUI sets it as a font family where it can; otherwise a plain SetFont.
+    local setByEllesmere = path and E and E.SetFontFamily and style == styles.ellesmere
+        and pcall(E.SetFontFamily, fs, path, style.fontSize, flags, shadow)
+    if path and not setByEllesmere then
         fs:SetFont(path, style.fontSize, flags)
     end
     if not fs:GetFont() then fs:SetFontObject(GameFontHighlightSmall) end
@@ -122,6 +123,46 @@ function ns.StyleText(fs, role, style, colors)
 end
 
 ns.Pixel = Pixel
+
+-- A 1px border drawn inside a frame's edges, sharp at any scale. Used for the
+-- panels, portraits and item icons.
+function ns.CreatePixelBorder(frame, layer, sublevel)
+    local border = { edges = {} }
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local edge = frame:CreateTexture(nil, layer or "BORDER", nil, sublevel or 0)
+        if side == "TOP" or side == "BOTTOM" then
+            edge:SetPoint(side .. "LEFT")
+            edge:SetPoint(side .. "RIGHT")
+        else
+            edge:SetPoint("TOP" .. side)
+            edge:SetPoint("BOTTOM" .. side)
+        end
+        edge.horizontal = side == "TOP" or side == "BOTTOM"
+        table.insert(border.edges, edge)
+    end
+    function border:SetColor(r, g, b, a)
+        local px = Pixel(frame)
+        for _, edge in ipairs(self.edges) do
+            edge:SetColorTexture(r, g, b, a or 1)
+            if edge.horizontal then edge:SetHeight(px) else edge:SetWidth(px) end
+        end
+    end
+    function border:SetShown(shown)
+        for _, edge in ipairs(self.edges) do edge:SetShown(shown) end
+    end
+    return border
+end
+
+-- A panel's surface and border, coloured by a style.
+function ns.CreateChrome(frame)
+    local bg = frame:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    local border = ns.CreatePixelBorder(frame, "BORDER")
+    return function(style)
+        bg:SetColorTexture(unpack(style.bg))
+        border:SetColor(unpack(style.borderColor))
+    end
+end
 
 -- Redraw when the screen or UI scale changes, so 1px lines stay 1px.
 ns.On("UI_SCALE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)

@@ -3,6 +3,10 @@ local addonName, ns = ...
 
 ns.name = addonName
 
+-- Lewt_Browser (the load-on-demand loot browser) reads Lewt's data through
+-- this one global. Nothing else should rely on it.
+Lewt = ns
+
 local DEFAULTS = {
     shown = true,
     locked = false,

@@ -23,6 +23,8 @@ local commands = {
         ns.ResetRun()
         ns.Print(L.CMD_RESET)
     end,
+    demo = function(value) ns.Demo(value) end,
+    browse = function(text) ns.OpenBrowser(nil, text) end,
     position = function()
         ns.ResetPosition()
         ns.Print(L.CMD_POSITION)
@@ -64,14 +66,20 @@ SlashCmdList.LEWT = function(input)
 end
 
 -- Addon compartment. These names are set in Lewt.toc and must stay global.
-function Lewt_OnAddonCompartmentClick()
-    SetShown(not ns.db.shown)
+-- Left-click opens the loot browser; right-click shows or hides the widget.
+function Lewt_OnAddonCompartmentClick(_, mouseButton)
+    if mouseButton == "RightButton" then
+        SetShown(not ns.db.shown)
+    else
+        ns.OpenBrowser(ns.CurrentRun() and ns.CurrentRun().instanceID)
+    end
 end
 
 function Lewt_OnAddonCompartmentEnter(_, button)
     GameTooltip:SetOwner(button, "ANCHOR_LEFT")
     GameTooltip:AddLine(addonName, 1, 1, 1)
     GameTooltip:AddLine(L.COMPARTMENT_HINT, 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(L.COMPARTMENT_HINT_RIGHT, 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end
 

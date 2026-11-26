@@ -1,37 +1,41 @@
 # Lewt
 
-A small widget for WoW Forever dungeons and raids. It shows the bosses, the run time and what you looted, and nothing else.
+A small widget for WoW Forever dungeons and raids, and a loot browser for planning before you go in. It shows bosses, run time and loot, and nothing else: no quests, maps, routes, drop rates, PvP or crafting.
 
 ```
 ┌──────────────────────────────────────┐
-│ The Deadmines                  12:34 │
-│ (●)(●)(●)(●)(●)(●)(●)                │
+│ Deadmines                      18:42 │
+│ [■][■][■][■][■][■][■][■]             │
 │ Loot value                    4g 24s │
 └──────────────────────────────────────┘
 ```
 
-- **Bosses:** one portrait each, in order. Killed bosses turn grey and get a tick. Hover a boss to see its name and loot.
-- **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead.
+## The widget
+
+Shown only inside a dungeon or raid.
+
+- **Bosses:** one portrait each, in order. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open the browser on that instance. Rares appear once killed, since they may not spawn.
+- **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead. Instances with wings, like Scarlet Monastery and Dire Maul, never complete, since no single run clears them.
 - **Loot value:** coin you looted plus what a vendor pays for the items you looted. Hover it to see the two parts. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
 
-It shows only inside a dungeon or raid.
+## The browser
 
-**Looks:** a near-black panel with a 1px black border, square portraits and the Expressway font. With EllesmereUI installed, Lewt follows it by default: its font setting and its accent colour on the title. `/lewt style standard` turns that off.
+`/lewt browse`, or click Lewt in the addons button by the minimap. Every dungeon and raid, grouped and sorted by level, with each boss's loot as item icons. Hover an icon for the item, shift-click to link it, ctrl-click to try it on.
 
-## Install (development)
+One search box finds instances, bosses and items: `/lewt browse vancleef` opens it already searching. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
 
-Link the repo into the game's addon folder, so edits show up after `/reload`:
+The browser is its own addon, `Lewt_Browser`, loaded on demand. Until you open it or hover a boss for loot, its code and loot data aren't loaded at all.
 
-```bash
-ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt"
-```
+## Looks
 
-Change the path to match your WoW install.
+A near-black panel with a 1px black border, square portraits and the Expressway font. With EllesmereUI installed, Lewt follows it by default: its font setting and its accent colour. `/lewt style standard` turns that off.
 
 ## Commands
 
 | | |
 |---|---|
+| `/lewt browse [text]` | Open the loot browser, optionally searching |
+| `/lewt demo` | Show the widget anywhere with a made-up run, and how long it took to draw. `demo next` cycles instances, `demo raid` shows a big raid, `demo` again stops |
 | `/lewt show` / `hide` | Show or hide the widget in instances |
 | `/lewt lock` / `unlock` | Stop or allow dragging |
 | `/lewt reset` | Start the current run over |
@@ -39,27 +43,62 @@ Change the path to match your WoW install.
 | `/lewt style auto` | `auto` (EllesmereUI's look when it's loaded), `ellesmere` or `standard` |
 | `/lewt scale 1.2` | Size, 0.5 to 2 |
 
-Clicking Lewt in the addons button by the minimap shows or hides it too.
+In the addons button by the minimap: click for the browser, right-click to show or hide the widget.
+
+## Install (development)
+
+Link both addons into the game's AddOns folder, so edits show up after `/reload`:
+
+```bash
+ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt"
+```
+
+```bash
+ln -s "$PWD/Lewt_Browser" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt_Browser"
+```
 
 ## Where things are
 
 | | |
 |---|---|
-| `Lewt.toc` | The manifest: game version, saved variables, load order |
+| `Lewt.toc` | The widget addon's manifest: game version, saved variables, load order |
 | `Core/Init.lua` | Namespace, saved settings, event hub |
-| `Core/Run.lua` | The current run: kills, time, coin, items |
+| `Core/Run.lua` | The current run: kills, time, coin, items; opening the browser |
+| `Core/Demo.lua` | `/lewt demo` |
 | `Core/Slash.lua` | `/lewt` and the addon compartment |
-| `UI/Style.lua` | The two looks: EllesmereUI and standard |
-| `Media/Fonts/` | Expressway, with its licence (SIL Open Font License) |
+| `UI/Style.lua` | The two looks, and the shared panel and border helpers |
 | `UI/Widget.lua` | The widget |
-| `Data/Instances.lua` | Instances, bosses, encounter IDs, portraits, loot IDs |
+| `Data/Instances.lua` | Instances and bosses. Generated |
+| `Lewt_Browser/` | The browser addon: `Browser.lua`, and `Data/Loot.lua` (generated) |
+| `Media/Fonts/` | Expressway, with its licence (SIL Open Font License) |
 | `Locales/` | Text. Add `deDE.lua` etc. that only override what they translate |
+| `scripts/` | The data job |
+| `tests/smoke.lua` | Headless test: loads both addons against a stubbed WoW API and plays a run |
 
 ## Data
 
-`Data/Instances.lua` stores only IDs: encounter, creature, display and item IDs. The game supplies names, icons, quality and vendor prices at runtime, in the player's language. That keeps the file small and means a new item only needs its ID.
+The two data files store only IDs: encounter, creature, display and item IDs. The game supplies names, icons, quality and vendor prices at runtime, in the player's language.
 
-Addons can't go online, so new data reaches players in a new release. The plan is a scheduled job that regenerates `Data/Instances.lua` and tags a release. The release workflow then publishes it, and addon managers update it.
+They're generated by `scripts/build-data.sh` from:
+
+- **The WoW Forever client's own tables** (DungeonEncounter and Map, from [wago.tools](https://wago.tools)): which bosses each instance has, in order, and the IDs the game reports when one dies.
+- **AtlasLoot Forever's loot tables:** bosses' creature and portrait IDs, level ranges and loot.
+
+To update, install or unpack the latest AtlasLoot Forever, then:
+
+```bash
+scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns"
+```
+
+It prints a report: instances it couldn't place, bosses with no kill event, and client bosses AtlasLoot has no entry for. Names that don't line up between the two sources go in the `ALIASES` table in `scripts/build-data.lua`.
+
+## Testing
+
+```bash
+lua tests/smoke.lua
+```
+
+It catches errors and wrong data shapes, not visuals; check those in the game with `/lewt demo`. CI runs it and luacheck on every push.
 
 ## Rules it follows
 
@@ -68,14 +107,18 @@ Lewt follows Blizzard's UI Add-On Development Policy and the WoW API's limits:
 - **Free and open:** no payments, ads or donation requests in game, and no obfuscated code.
 - **Uses only what the game gives addons:** boss kills from `ENCOUNTER_END`, money from `PLAYER_MONEY`, loot from loot chat lines. It doesn't read the combat log, which WoW Forever closes to addons, and it skips any value the client marks as secret.
 - **Automates nothing:** it never acts for the player, sends no chat or addon messages, and has no network access.
-- **Data:** only game IDs, gathered from the client's own tables and community-documented sources. Nothing is scraped from Wowhead or other sites.
+- **Points the game at its own art:** portraits and icons are drawn by the game; Lewt ships no Blizzard images.
 
 ## Release
 
-Tag a version and push it. The packager fills in the version and builds the zip:
+Tag a version and push it. The packager builds one zip with both addons:
 
 ```bash
 git tag v0.1.0 && git push --tags
 ```
 
 Publishing to CurseForge or Wago needs a project ID in `Lewt.toc` and the API key as a repo secret (see `.github/workflows/release.yml`).
+
+## Licence
+
+GPL-2.0-or-later (see `LICENSE`), because the loot data comes in part from AtlasLoot Forever (GPL-2.0). The Expressway font is under the SIL Open Font License.

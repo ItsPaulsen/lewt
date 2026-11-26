@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Lewt Browser
+## Notes: Lewt's loot browser. Loaded only when you open it.
+## Author: Kristian Paulsen
+## Version: @project-version@
+## IconTexture: Interface\Icons\INV_Misc_Bag_10
+## Dependencies: Lewt
+## LoadOnDemand: 1
+
+Data\Loot.lua
+Browser.lua

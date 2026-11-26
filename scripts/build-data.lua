@@ -1,0 +1,498 @@
+-- Builds Lewt's data files from two sources:
+--
+--   1. The WoW Forever client's own tables, from wago.tools: DungeonEncounter
+--      (boss-kill encounter IDs, per instance, in order) and Map (instance
+--      names and types).
+--   2. AtlasLoot Forever's loot tables (GPL-2.0): bosses, creature and
+--      display IDs, level ranges, and item IDs.
+--
+-- Writes:
+--   Data/Instances.lua               instances and bosses, loaded at login
+--   Lewt_Browser/Data/Loot.lua       item IDs per boss, loaded on demand
+--
+-- Run it through scripts/build-data.sh, which fetches the client tables.
+-- Usage: lua scripts/build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build>
+--
+-- AtlasLoot's files are Lua, so they run here, in a sandbox: an environment
+-- with stubs for the WoW and AtlasLoot API they touch, and no io, os,
+-- require or load. They can only fill in tables.
+
+local addonsDir, encounterCsv, mapCsv, build = ...
+assert(addonsDir and encounterCsv and mapCsv, "usage: lua build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build>")
+build = build or "unknown"
+
+-- CSV ------------------------------------------------------------------------
+
+-- Parses the whole file at once: quoted fields can hold commas, quotes ("")
+-- and line breaks.
+local function ReadCsv(path)
+    local file = assert(io.open(path, "r"), "can't open " .. path)
+    local text = file:read("a"):gsub("\r\n", "\n")
+    file:close()
+
+    local records, record, field, quoted = {}, {}, {}, false
+    local i, n = 1, #text
+    while i <= n do
+        local c = text:sub(i, i)
+        if quoted then
+            if c == '"' and text:sub(i + 1, i + 1) == '"' then
+                table.insert(field, '"'); i = i + 1
+            elseif c == '"' then
+                quoted = false
+            else
+                table.insert(field, c)
+            end
+        elseif c == '"' then
+            quoted = true
+        elseif c == "," then
+            table.insert(record, table.concat(field)); field = {}
+        elseif c == "\n" then
+            table.insert(record, table.concat(field)); field = {}
+            table.insert(records, record); record = {}
+        else
+            table.insert(field, c)
+        end
+        i = i + 1
+    end
+    if #field > 0 or #record > 0 then
+        table.insert(record, table.concat(field))
+        table.insert(records, record)
+    end
+
+    local header, rows = records[1], {}
+    for r = 2, #records do
+        local row = {}
+        for k, name in ipairs(header) do row[name] = records[r][k] end
+        table.insert(rows, row)
+    end
+    return rows
+end
+
+-- Names are matched loosely: "The Hall of Thanes" = "Hall of Thanes".
+local function Key(name)
+    name = (name or ""):lower():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|t.-|t", ""):gsub("|T.-|t", "")
+    name = name:gsub("^the ", ""):gsub("[^%w]", "")
+    return name
+end
+
+-- Edit distance, for names that differ by a typo ("Geilhast" / "Gelihast").
+local function Distance(a, b)
+    local previous = {}
+    for j = 0, #b do previous[j] = j end
+    for i = 1, #a do
+        local current = { [0] = i }
+        for j = 1, #b do
+            local cost = a:sub(i, i) == b:sub(j, j) and 0 or 1
+            current[j] = math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+        end
+        previous = current
+    end
+    return previous[#b]
+end
+
+-- Same boss? Exact key, one name containing the other, or a small typo.
+local function SameName(a, b)
+    a, b = Key(a), Key(b)
+    if a == "" or b == "" then return false end
+    if a == b then return true end
+    if #a >= 6 and #b >= 6 and (a:find(b, 1, true) or b:find(a, 1, true)) then return true end
+    return #a >= 6 and #b >= 6 and Distance(a, b) <= 2
+end
+
+-- Client tables ----------------------------------------------------------------
+
+local maps = {}
+for _, row in ipairs(ReadCsv(mapCsv)) do
+    maps[tonumber(row.ID)] = { name = row.MapName_lang, instanceType = tonumber(row.InstanceType) }
+end
+
+local mapByName = {}
+for id, map in pairs(maps) do
+    if map.instanceType == 1 or map.instanceType == 2 then
+        mapByName[Key(map.name)] = mapByName[Key(map.name)] or id
+    end
+end
+
+local function FindMapByName(...)
+    for i = 1, select("#", ...) do
+        local key = Key(select(i, ...))
+        if mapByName[key] then return mapByName[key] end
+    end
+    -- "Dire Maul East" -> "Dire Maul": the longest instance name the key starts with.
+    local best, bestLength = nil, 0
+    for i = 1, select("#", ...) do
+        local key = Key(select(i, ...))
+        for mapKey, id in pairs(mapByName) do
+            if #mapKey >= 6 and #mapKey > bestLength and key:sub(1, #mapKey) == mapKey then
+                best, bestLength = id, #mapKey
+            end
+        end
+    end
+    return best
+end
+
+local encountersByMap = {}
+for _, row in ipairs(ReadCsv(encounterCsv)) do
+    local mapID = tonumber(row.MapID)
+    encountersByMap[mapID] = encountersByMap[mapID] or {}
+    table.insert(encountersByMap[mapID], {
+        id = tonumber(row.ID),
+        name = row.Name_lang,
+        order = tonumber(row.OrderIndex) or 0,
+    })
+end
+for _, list in pairs(encountersByMap) do
+    table.sort(list, function(a, b) return a.order < b.order or (a.order == b.order and a.id < b.id) end)
+end
+
+-- AtlasLoot sandbox --------------------------------------------------------------
+
+-- A stand-in for any API the files touch that we don't care about: it can be
+-- called, indexed and joined to strings, and always gives itself back.
+local stub = setmetatable({}, {
+    __call = function(self) return self end,
+    __index = function(self) return self end,
+    __concat = function(a, b)
+        return (type(a) == "string" and a or "") .. (type(b) == "string" and b or "")
+    end,
+    __tostring = function() return "" end,
+})
+
+local collected = {} -- AtlasLoot module name -> its data table
+
+local function NewDataObject()
+    local object = {}
+    local methods = {
+        AddDifficulty = function(_, name) return "DIFF:" .. tostring(name) end,
+        AddContentType = function(_, name) return tostring(name) end,
+        AddItemTableType = function(_, name) return tostring(name) end,
+        AddExtraItemTableType = function(_, name) return tostring(name) end,
+    }
+    return setmetatable(object, { __index = methods })
+end
+
+local AtlasLoot = {
+    CLASSIC_VERSION_NUM = 1,
+    Locales = setmetatable({}, { __index = function(_, key) return key end }),
+    ReturnForGameVersion = function(classic) return classic end,
+    GameVersion_EQ = function() return true end,
+    GameVersion_GE = function() return true end,
+    GameVersion_LT = function() return false end,
+    -- Forever runs every Classic phase's content.
+    Data = { ContentPhase = { GetActivePhase = function() return 6 end } },
+    ItemDB = {
+        Add = function(_, moduleName)
+            collected[moduleName] = collected[moduleName] or NewDataObject()
+            return collected[moduleName]
+        end,
+    },
+}
+setmetatable(AtlasLoot, { __index = stub })
+
+local function Sandbox()
+    local env = {
+        AtlasLoot = AtlasLoot,
+        string = string, table = table, math = math,
+        pairs = pairs, ipairs = ipairs, next = next, select = select, type = type,
+        tostring = tostring, tonumber = tonumber, unpack = table.unpack,
+        setmetatable = setmetatable, getmetatable = getmetatable,
+        format = string.format, strsplit = stub, wipe = stub,
+        UnitFactionGroup = function() return "Alliance" end,
+        FACTION_ALLIANCE = "Alliance", FACTION_HORDE = "Horde",
+        C_Map = { GetAreaInfo = function(id) return "AREA:" .. tostring(id) end },
+        C_Seasons = nil,
+    }
+    env.getfenv = function() return env end
+    env._G = env
+    return setmetatable(env, { __index = function(_, key)
+        if key == "C_Seasons" then return nil end
+        return stub
+    end })
+end
+
+local function RunAtlasLootFile(moduleName, file)
+    local path = addonsDir .. "/" .. moduleName .. "/" .. file
+    local handle = io.open(path, "r")
+    if not handle then return false end
+    local source = handle:read("a")
+    handle:close()
+    local chunk = assert(load(source, "@" .. path, "t", Sandbox()))
+    local ok, err = pcall(chunk, moduleName)
+    if not ok then error(path .. ": " .. tostring(err)) end
+    return true
+end
+
+local MODULE = "AtlasLootClassic_DungeonsAndRaids"
+assert(RunAtlasLootFile(MODULE, "data.lua"), "no " .. MODULE .. "/data.lua under " .. addonsDir)
+RunAtlasLootFile(MODULE, "forever.lua")
+
+-- Merge ----------------------------------------------------------------------------
+
+local LOOT_DIFFICULTIES = { "DIFF:NORMAL", "DIFF:40RAID", "DIFF:20RAID" }
+
+local function ItemIDs(boss)
+    local list
+    for _, diff in ipairs(LOOT_DIFFICULTIES) do
+        if type(boss[diff]) == "table" then list = boss[diff]; break end
+    end
+    if not list then return {} end
+    local ids, seen = {}, {}
+    for _, entry in ipairs(list) do
+        local id = type(entry) == "table" and entry[2]
+        if type(id) == "number" and id > 0 and not seen[id] then
+            seen[id] = true
+            table.insert(ids, id)
+        end
+    end
+    return ids
+end
+
+local function IsBoss(entry)
+    if type(entry) ~= "table" or type(entry.name) ~= "string" then return false end
+    if entry.ExtraList or entry.IgnoreAsSource then return false end
+    local key = Key(entry.name)
+    -- Trash lists and AtlasLoot's "loot coming soon" placeholders aren't bosses.
+    return not key:find("trash") and not key:find("lootwillbeupdated")
+end
+
+-- Several AtlasLoot entries can be one game instance: Scarlet Monastery's
+-- wings, Lower and Upper Blackrock Spire, Dire Maul's wings, and Forever
+-- dungeons listed twice. They merge into one instance. Entries with an
+-- InstanceID go first, so their names and level ranges win.
+local entries = {}
+for key, entry in pairs(collected[MODULE] or {}) do
+    if type(entry) == "table" and type(entry.items) == "table" then
+        table.insert(entries, { key = key, entry = entry })
+    end
+end
+table.sort(entries, function(a, b)
+    local ia, ib = a.entry.InstanceID and 0 or 1, b.entry.InstanceID and 0 or 1
+    if ia ~= ib then return ia < ib end
+    return a.key < b.key
+end)
+
+local instances, report = {}, { unmapped = {}, noKill = {}, unmatched = {} }
+
+for _, item in ipairs(entries) do
+    local key, entry = item.key, item.entry
+    local name = tostring(entry.name or key):gsub("|c.-|r", ""):gsub("|T.-|t", "")
+    local instanceID = tonumber(entry.InstanceID)
+    if not instanceID or not maps[instanceID] then
+        instanceID = FindMapByName(name, key)
+    end
+    if not instanceID then
+        table.insert(report.unmapped, key)
+    else
+        local map = maps[instanceID]
+        local instance = instances[instanceID]
+        if not instance then
+            instance = {
+                id = instanceID,
+                name = map.name ~= "" and map.name or name,
+                raid = map.instanceType == 2,
+                level = type(entry.LevelRange) == "table" and entry.LevelRange or nil,
+                bosses = {},
+                parts = 0,
+            }
+            instances[instanceID] = instance
+        end
+        instance.parts = instance.parts + 1
+        if entry.ContentType and tostring(entry.ContentType):find("Forever") then instance.forever = true end
+        instance.level = instance.level or (type(entry.LevelRange) == "table" and entry.LevelRange or nil)
+
+        for _, bossEntry in ipairs(entry.items) do
+            if IsBoss(bossEntry) then
+                local existing
+                for _, boss in ipairs(instance.bosses) do
+                    if SameName(boss.name, bossEntry.name) then existing = boss; break end
+                end
+                local loot = ItemIDs(bossEntry)
+                if existing then
+                    -- Same boss listed twice: keep one, with every item.
+                    local seen = {}
+                    for _, id in ipairs(existing.loot) do seen[id] = true end
+                    for _, id in ipairs(loot) do
+                        if not seen[id] then table.insert(existing.loot, id) end
+                    end
+                else
+                    local npc = bossEntry.npcID
+                    table.insert(instance.bosses, {
+                        name = (bossEntry.name:gsub("%s+$", "")),
+                        npc = tonumber(npc) or (type(npc) == "table" and tonumber(npc[1])) or nil,
+                        display = type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
+                            and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
+                        rare = bossEntry.specialType == "rare" or nil,
+                        encounters = {},
+                        loot = loot,
+                    })
+                end
+            end
+        end
+    end
+end
+
+-- Client encounter name -> AtlasLoot boss names, where names don't line up:
+-- one kill event for a group of bosses, or the two sources naming a boss
+-- differently. Checked by hand; extend when the report lists a new mismatch.
+local ALIASES = {
+    ["The Lost Dwarves"] = { "Baelog", 'Eric "The Swift"', "Olaf" },
+    ["Edge of Madness"] = { "Gri'lek", "Hazza'rah", "Renataki", "Wushoolay" },
+    ["Silithid Royalty"] = { "Bug Trio" },
+    ["Jammal'an and Ogom"] = { "Jammal'an the Prophet", "Ogom the Wretched" },
+    ["Overseer Mugg"] = { "Overlord Mugg" },
+    ["Infurnus"] = { "Magmatus" }, -- The Hall of Thanes: the client's name for AtlasLoot's Magmatus
+}
+
+-- Attach the client's encounter IDs to bosses by name. A client boss with no
+-- AtlasLoot entry is added too (no loot), so its kill still counts.
+for id, instance in pairs(instances) do
+    for _, encounter in ipairs(encountersByMap[id] or {}) do
+        -- "The Molten Core": an event for the whole raid, not a boss.
+        if Key(encounter.name) ~= Key(instance.name) then
+            local matches = {}
+            for _, boss in ipairs(instance.bosses) do
+                if SameName(boss.name, encounter.name) then matches = { boss }; break end
+            end
+            if #matches == 0 and ALIASES[encounter.name] then
+                for _, alias in ipairs(ALIASES[encounter.name]) do
+                    for _, boss in ipairs(instance.bosses) do
+                        if Key(boss.name) == Key(alias) then table.insert(matches, boss) end
+                    end
+                end
+            end
+            if #matches > 0 then
+                for _, match in ipairs(matches) do
+                    local known = false
+                    for _, e in ipairs(match.encounters) do known = known or e == encounter.id end
+                    if not known then table.insert(match.encounters, encounter.id) end
+                end
+            else
+                local added = false
+                for _, boss in ipairs(instance.bosses) do
+                    if boss.clientOnly and Key(boss.name) == Key(encounter.name) then
+                        table.insert(boss.encounters, encounter.id); added = true
+                    end
+                end
+                if not added then
+                    table.insert(instance.bosses, { name = encounter.name, encounters = { encounter.id }, loot = {}, clientOnly = true })
+                    table.insert(report.unmatched, ("%s: %s (%d)"):format(instance.name, encounter.name, encounter.id))
+                end
+            end
+        end
+    end
+    for _, boss in ipairs(instance.bosses) do
+        if #boss.encounters == 0 and not boss.rare then
+            table.insert(report.noKill, instance.name .. ": " .. boss.name)
+        end
+    end
+end
+
+for id, instance in pairs(instances) do
+    if #instance.bosses == 0 then instances[id] = nil end
+end
+
+-- Write ------------------------------------------------------------------------------
+
+local function List(values)
+    local parts = {}
+    for _, v in ipairs(values) do table.insert(parts, tostring(v)) end
+    return "{ " .. table.concat(parts, ", ") .. " }"
+end
+
+local function Quote(s)
+    return ("%q"):format(s):gsub("\\\n", "\\n")
+end
+
+local ids = {}
+for id in pairs(instances) do table.insert(ids, id) end
+table.sort(ids, function(a, b)
+    local la, lb = instances[a].level and instances[a].level[1] or 99, instances[b].level and instances[b].level[1] or 99
+    if la ~= lb then return la < lb end
+    return instances[a].name < instances[b].name
+end)
+
+local HEADER = [[
+-- GENERATED by scripts/build-data.sh. Don't edit by hand: change the script
+-- and run it again.
+--
+-- Sources: the WoW Forever client's DungeonEncounter and Map tables (build
+-- %s, via wago.tools) and AtlasLoot Forever's loot tables (GPL-2.0).
+]]
+
+local out = { HEADER:format(build), "local _, ns = ...", "", "ns.INSTANCES = {" }
+for _, id in ipairs(ids) do
+    local inst = instances[id]
+    table.insert(out, ("    [%d] = {"):format(id))
+    table.insert(out, ("        name = %s,"):format(Quote(inst.name)))
+    if inst.raid then table.insert(out, "        raid = true,") end
+    if inst.forever then table.insert(out, "        forever = true,") end
+    -- Several wings or parts in one instance: no single run kills every boss.
+    if inst.parts > 1 and not inst.forever then table.insert(out, "        wings = true,") end
+    if inst.level then table.insert(out, ("        level = %s,"):format(List(inst.level))) end
+    table.insert(out, "        bosses = {")
+    for _, boss in ipairs(inst.bosses) do
+        local fields = { ("name = %s"):format(Quote(boss.name)) }
+        if #boss.encounters > 0 then table.insert(fields, "encounters = " .. List(boss.encounters)) end
+        if boss.npc then table.insert(fields, "npc = " .. boss.npc) end
+        if boss.display then table.insert(fields, "display = " .. boss.display) end
+        if boss.rare then table.insert(fields, "rare = true") end
+        table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")
+    end
+    table.insert(out, "        },")
+    table.insert(out, "    },")
+end
+table.insert(out, "}")
+table.insert(out, [[
+
+-- Encounter ID -> { instanceID, { boss indexes } }, built once at load. One
+-- kill event can cover several bosses (The Lost Dwarves).
+ns.ENCOUNTER_INDEX = {}
+for instanceID, instance in pairs(ns.INSTANCES) do
+    for index, boss in ipairs(instance.bosses) do
+        for _, encounterID in ipairs(boss.encounters or {}) do
+            local hit = ns.ENCOUNTER_INDEX[encounterID] or { instanceID, {} }
+            table.insert(hit[2], index)
+            ns.ENCOUNTER_INDEX[encounterID] = hit
+        end
+    end
+end
+]])
+
+local loot = { HEADER:format(build), "-- [instanceID] = { [boss index] = { item IDs } }, in Data/Instances.lua's order.", "LewtLoot = {" }
+for _, id in ipairs(ids) do
+    table.insert(loot, ("    [%d] = { -- %s"):format(id, instances[id].name))
+    for _, boss in ipairs(instances[id].bosses) do
+        table.insert(loot, "        " .. List(boss.loot) .. ",")
+    end
+    table.insert(loot, "    },")
+end
+table.insert(loot, "}")
+
+local function Write(path, lines)
+    local file = assert(io.open(path, "w"))
+    file:write(table.concat(lines, "\n"), "\n")
+    file:close()
+end
+
+Write("Data/Instances.lua", out)
+Write("Lewt_Browser/Data/Loot.lua", loot)
+
+-- Report -------------------------------------------------------------------------------
+
+local bossCount, itemCount = 0, 0
+for _, id in ipairs(ids) do
+    for _, boss in ipairs(instances[id].bosses) do
+        bossCount = bossCount + 1
+        itemCount = itemCount + #boss.loot
+    end
+end
+print(("Wrote %d instances, %d bosses, %d loot entries."):format(#ids, bossCount, itemCount))
+local function Section(title, list)
+    if #list == 0 then return end
+    table.sort(list)
+    print(("\n%s (%d):"):format(title, #list))
+    for _, line in ipairs(list) do print("  " .. line) end
+end
+Section("AtlasLoot instances with no client instance", report.unmapped)
+Section("Bosses with no kill event (can't be ticked off)", report.noKill)
+Section("Client bosses AtlasLoot has no entry for (added without loot)", report.unmatched)

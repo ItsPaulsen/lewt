@@ -1,9 +1,11 @@
 std = "lua51"
 max_line_length = false
-exclude_files = { ".release" }
+exclude_files = { ".release", "tests", "scripts" }
 
 -- Globals Lewt creates.
 globals = {
+    "Lewt",
+    "LewtLoot",
     "LewtDB",
     "LewtCharDB",
     "SLASH_LEWT1",
@@ -22,5 +24,6 @@ read_globals = {
     "EllesmereUI", "EUI_CLIENT_BLOCKED",
     "GameFontNormalSmall", "GameFontHighlightSmall", "GameFontDisableSmall",
     "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "NORMAL_FONT_COLOR", "ITEM_QUALITY_COLORS",
+    "C_AddOns", "debugprofilestop", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",
     "INSTANCE_RESET_SUCCESS", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE",
 }
