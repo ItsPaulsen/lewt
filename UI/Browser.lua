@@ -209,7 +209,7 @@ local function Build()
     divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
 
     -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
-    -- a faint light wash fading right from 3%, and a 2px light bar at 25% on
+    -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
     -- the left edge. Returns an object with Show and Hide.
     local HOVER_RGB = { 0.85, 0.95, 0.90 }
     local function AddHover(row)
@@ -222,7 +222,7 @@ local function Build()
         local bar = row:CreateTexture(nil, "ARTWORK")
         bar:SetPoint("TOPLEFT")
         bar:SetPoint("BOTTOMLEFT")
-        bar:SetWidth(2 * ns.Pixel(row)) -- 2 screen pixels
+        bar:SetWidth(3 * ns.Pixel(row)) -- 3 screen pixels, as the menu bars
         bar:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.25)
         local hover = {}
         function hover.Show() glow:Show(); bar:Show() end
@@ -404,12 +404,13 @@ local function Build()
     -- Menu rows (instances and bosses) use EllesmereUI's menu values, so both
     -- columns select alike:
     --   text      white at 60%, 86% on hover, 100% when selected
-    --   selected  a 2px accent bar on the left edge, an accent wash fading
+    --   selected  a 3px accent bar on the left edge, an accent wash fading
     --             right from 15%, and 1px grey lines top and bottom fading
     --             right from 50%
-    --   hover     a faint light wash (3%) and a 2px light bar at 25%
-    -- Bars are 2 screen pixels: EllesmereUI's 3 at its panel's smaller scale.
-    local function BarWidth(row) return 2 * ns.Pixel(row) end
+    --   hover     a faint light wash (3%) and a 3px light bar at 25%
+    -- Bars are 3 whole screen pixels, sharp at any UI scale (2 read too thin;
+    -- a half pixel would blur).
+    local function BarWidth(row) return 3 * ns.Pixel(row) end
     local NAV_TEXT_A, NAV_HOVER_A, NAV_SELECTED_A = 0.6, 0.86, 1
     local NAV_HOVER_RGB = { 0.85, 0.95, 0.90 }
 
@@ -532,7 +533,11 @@ local function Build()
             if #shown > 0 then
                 headerIndex = headerIndex + 1
                 local header = Header(headerIndex)
-                ns.StyleText(header, "label", style, colors)
+                -- Section headers, as EllesmereUI's sidebar groups: a size larger
+                -- than the rows, at 86% white (EllesmereUI's hover value; it draws
+                -- these in its accent, which would make ours bronze).
+                ns.StyleText(header, "value", style, colors, style.fontSize + 1)
+                header:SetTextColor(1, 1, 1, NAV_HOVER_A)
                 header:SetText(section[1])
                 header:ClearAllPoints()
                 header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
