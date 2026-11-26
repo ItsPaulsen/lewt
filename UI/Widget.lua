@@ -76,12 +76,11 @@ local portraits = {}
 local function Portrait_OnEnter(self)
     local boss, kill, run = self.boss, self.kill, self.run
     local loot = self.index and ns.GetLoot(ns.DataID(run), self.index)
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside the portrait, as DungeonJournal's tracker
     GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
+    -- Killed: when. Alive needs no line: the full-colour portrait says it.
     if kill then
         GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - run.startedAt)), 0.6, 0.6, 0.6)
-    else
-        GameTooltip:AddLine(L.ALIVE, 0.6, 0.6, 0.6)
     end
     if loot and #loot > 0 then
         GameTooltip:AddLine(" ")
@@ -97,8 +96,7 @@ local function Portrait_OnEnter(self)
             end
         end
     end
-    GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L.CLICK_TO_BROWSE, 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(L.CLICK_TO_BROWSE, 0.6, 0.6, 0.6) -- one short, muted line
     GameTooltip:Show()
 end
 
