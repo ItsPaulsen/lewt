@@ -85,21 +85,17 @@ local function Build()
 
     local BODY_TOP = PAD + CONTROL_H + GAP
 
-    -- Close: a drawn ×, muted until hovered.
+    -- Close: a ×, muted until hovered. One image (Media/Corners/cross), so a
+    -- muted tint never doubles up where the strokes cross.
     local close = CreateFrame("Button", nil, frame)
     close:SetSize(CONTROL_H, CONTROL_H)
     close:SetPoint("TOPRIGHT", -PAD, -PAD)
-    close.lines = {}
-    for _, angle in ipairs({ 45, -45 }) do
-        local line = close:CreateTexture(nil, "ARTWORK")
-        line:SetSize(12, 1.5)
-        line:SetPoint("CENTER")
-        line:SetRotation(math.rad(angle))
-        table.insert(close.lines, line)
-    end
+    close.icon = close:CreateTexture(nil, "ARTWORK")
+    close.icon:SetSize(12, 12)
+    close.icon:SetPoint("CENTER")
+    close.icon:SetTexture(ns.CROSS)
     local function TintClose(hover)
-        local c = hover and colors.value or colors.label
-        for _, line in ipairs(close.lines) do line:SetColorTexture(unpack(c)) end
+        close.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
     end
     close:SetScript("OnEnter", function() TintClose(true) end)
     close:SetScript("OnLeave", function() TintClose(false) end)
@@ -144,16 +140,12 @@ local function Build()
     clear:SetSize(CONTROL_H, CONTROL_H)
     clear:SetPoint("RIGHT")
     clear:Hide()
-    clear.lines = {}
-    for _, angle in ipairs({ 45, -45 }) do
-        local line = clear:CreateTexture(nil, "ARTWORK")
-        line:SetSize(9, 1.5)
-        line:SetPoint("CENTER")
-        line:SetRotation(math.rad(angle))
-        table.insert(clear.lines, line)
-    end
+    clear.icon = clear:CreateTexture(nil, "ARTWORK")
+    clear.icon:SetSize(9, 9)
+    clear.icon:SetPoint("CENTER")
+    clear.icon:SetTexture(ns.CROSS)
     local function TintClear(hover)
-        for _, line in ipairs(clear.lines) do line:SetColorTexture(1, 1, 1, hover and 1 or 0.35) end
+        clear.icon:SetVertexColor(1, 1, 1, hover and 1 or 0.35)
     end
     clear:SetScript("OnEnter", function() TintClear(true) end)
     clear:SetScript("OnLeave", function() TintClear(false) end)
@@ -196,7 +188,12 @@ local function Build()
     -- above them.
     -- The list starts at the window's very edge, so a selected row's bar
     -- covers the 1px window border instead of sitting beside it.
-    local listScroll, list = CreateScrollArea(0, SIDEBAR_W, PAD + 2 * CONTROL_H + GAP)
+    -- Above the two setting rows: a hairline, then the list. The list runs
+    -- down to the line, under an 8px fade, so scrolling text melts away
+    -- before it reaches it.
+    local LINE_Y = PAD + 2 * CONTROL_H + GAP
+    local FADE_H = 8
+    local listScroll, list = CreateScrollArea(0, SIDEBAR_W, LINE_Y + 1)
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
@@ -204,6 +201,69 @@ local function Build()
     -- across the gap to the bosses. Bosses and loot are split by one 1px
     -- line, inset to the content's top and bottom.
     local ApplySidebar = ns.CreateSidebar(frame, SIDEBAR_W)
+
+    -- The hairline: 0% to 12% white at its middle and back, across the sidebar.
+    -- The fade over the list's foot: the sidebar's own colour, solid at the
+    -- line, clear 8px up. Both sit above the list in a frame of their own.
+    local listFoot = CreateFrame("Frame", nil, frame)
+    listFoot:SetFrameLevel(listScroll:GetFrameLevel() + 5)
+    listFoot:SetPoint("BOTTOMLEFT", 0, LINE_Y)
+    listFoot:SetSize(SIDEBAR_W, FADE_H + 1)
+    local lineLeft = listFoot:CreateTexture(nil, "ARTWORK")
+    lineLeft:SetPoint("BOTTOMLEFT")
+    lineLeft:SetPoint("BOTTOMRIGHT", listFoot, "BOTTOM")
+    local lineRight = listFoot:CreateTexture(nil, "ARTWORK")
+    lineRight:SetPoint("BOTTOMLEFT", listFoot, "BOTTOM")
+    lineRight:SetPoint("BOTTOMRIGHT")
+    local fade = listFoot:CreateTexture(nil, "BACKGROUND")
+    fade:SetPoint("BOTTOMLEFT", 0, 1)
+    fade:SetPoint("TOPRIGHT")
+    local function Gradient(texture, orientation, from, to)
+        texture:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(texture.SetGradient, texture, orientation,
+            CreateColor(unpack(from)), CreateColor(unpack(to)))
+        if not ok then texture:SetColorTexture(to[1], to[2], to[3], (from[4] + to[4]) / 2) end
+    end
+    -- The same fade at the list's top, under the search box.
+    local listHead = CreateFrame("Frame", nil, frame)
+    listHead:SetFrameLevel(listScroll:GetFrameLevel() + 5)
+    listHead:SetPoint("TOPLEFT", 0, -BODY_TOP)
+    listHead:SetSize(SIDEBAR_W, FADE_H)
+    local fadeTop = listHead:CreateTexture(nil, "BACKGROUND")
+    fadeTop:SetAllPoints()
+
+    -- Each fade shows only when there's list to fade: the top one once you've
+    -- scrolled down, the bottom one while there's more below.
+    local function UpdateListFades()
+        local scroll = listScroll:GetVerticalScroll() or 0
+        local max = math.max(0, (list:GetHeight() or 0) - (listScroll:GetHeight() or 0))
+        fadeTop:SetShown(scroll > 0.5)
+        fade:SetShown(scroll < max - 0.5)
+    end
+    listScroll:HookScript("OnVerticalScroll", UpdateListFades)
+
+    local function ApplyListFoot()
+        local px = ns.Pixel(frame)
+        lineLeft:SetHeight(px)
+        lineRight:SetHeight(px)
+        Gradient(lineLeft, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
+        Gradient(lineRight, "HORIZONTAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
+        -- The sidebar's colour at a height: the window's gradient there, under
+        -- the sidebar's black wash.
+        local wash = style.sidebarBg[4]
+        local function SidebarColour(fromBottom)
+            local t = fromBottom / H
+            local c = {}
+            for k = 1, 3 do
+                c[k] = (style.windowBg[k] + (style.windowBgTop[k] - style.windowBg[k]) * t) * (1 - wash)
+            end
+            return c
+        end
+        local foot, head = SidebarColour(LINE_Y), SidebarColour(H - BODY_TOP)
+        Gradient(fade, "VERTICAL", { foot[1], foot[2], foot[3], 1 }, { foot[1], foot[2], foot[3], 0 })
+        Gradient(fadeTop, "VERTICAL", { head[1], head[2], head[3], 0 }, { head[1], head[2], head[3], 1 })
+        UpdateListFades()
+    end
     local divider = frame:CreateTexture(nil, "ARTWORK")
     divider:SetPoint("TOP", frame, "TOPLEFT", ITEM_X - PAD / 2, -BODY_TOP)
     divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
@@ -234,33 +294,25 @@ local function Build()
         return hover
     end
 
-    -- A checkbox row the width of the list, its box lined up with the list's
-    -- text inset. get() reads the setting; clicking flips it and calls
-    -- row.onChange (set later, where the renderers exist).
-    local BOX = 12
+    -- A setting row: its label on the left, an EllesmereUI-style switch on the
+    -- right (lined up with the list's level numbers). The whole row toggles
+    -- it; no hover surface. get() reads the setting; a click flips it and
+    -- calls row.onChange (set later, where the renderers exist).
     local checkboxes = {}
     local function Checkbox(bottom, labelKey, get, set)
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(SIDE_INNER_W, CONTROL_H)
         row:SetPoint("BOTTOMLEFT", PAD, bottom)
-        row.hover = AddHover(row)
-        row.box = CreateFrame("Frame", nil, row)
-        row.box:SetSize(BOX, BOX)
-        row.box:SetPoint("LEFT", ROW_INSET, 0)
-        row.boxBg = row.box:CreateTexture(nil, "BACKGROUND")
-        row.boxBg:SetAllPoints()
-        row.boxBorder = ns.CreatePixelBorder(row.box, "BORDER")
-        row.fill = row.box:CreateTexture(nil, "ARTWORK")
-        row.fill:SetPoint("TOPLEFT", 3, -3)
-        row.fill:SetPoint("BOTTOMRIGHT", -3, 3)
+        row.switch = ns.CreateSwitch(row)
+        row.switch.frame:SetPoint("RIGHT", -ROW_INSET, 0)
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.label:SetPoint("LEFT", row.box, "RIGHT", GAP, 0)
+        row.label:SetPoint("LEFT", ROW_INSET, 0)
+        row.label:SetPoint("RIGHT", row.switch.frame, "LEFT", -GAP, 0)
+        row.label:SetJustifyH("LEFT")
         row.labelKey, row.get = labelKey, get
-        row:SetScript("OnEnter", function(self) self.hover:Show() end)
-        row:SetScript("OnLeave", function(self) self.hover:Hide() end)
         row:SetScript("OnClick", function(self)
             set(not get())
-            self.fill:SetShown(get())
+            self.switch:SetOn(get(), true)
             if self.onChange then self.onChange() end
         end)
         table.insert(checkboxes, row)
@@ -564,6 +616,7 @@ local function Build()
             end
         end
         for i = rowIndex + 1, #rows do rows[i]:Hide() end
+        C_Timer.After(0, UpdateListFades) -- once the new height has settled
         for i = headerIndex + 1, #headers do headers[i]:Hide() end
         list:SetHeight(math.max(1, y))
 
@@ -629,6 +682,13 @@ local function Build()
             end
         end
         selectedBoss = selectedBoss or shown[1]
+
+        -- The title as a breadcrumb: the dungeon (accent), a muted ›, the boss
+        -- (white), so it's clear what the loot column shows.
+        local current = selectedBoss and instance.bosses[selectedBoss]
+        if current then
+            heading:SetText(instance.name .. "  |cff8c8c8c›|r  |cffffffff" .. current.name .. "|r")
+        end
 
         local y, selectedY = 0, nil
         for i, index in ipairs(shown) do
@@ -833,6 +893,7 @@ local function Build()
         colors = style.Colors()
         ApplyChrome(style)
         ApplySidebar(style.sidebarBg)
+        ApplyListFoot()
         divider:SetColorTexture(1, 1, 1, 0.07)
         divider:SetWidth(ns.Pixel(frame))
         ns.StyleText(heading, "title", style, colors)
@@ -844,9 +905,7 @@ local function Build()
         for _, row in ipairs(checkboxes) do
             ns.StyleText(row.label, "value", style, colors)
             row.label:SetText(L[row.labelKey])
-            row.boxBg:SetColorTexture(1, 1, 1, 0.04)
-            row.boxBorder:SetColor(0, 0, 0, 1)
-            row.fill:SetColorTexture(unpack(colors.title))
+            row.switch:SetAccent(unpack(colors.title))
         end
         UpdateSearchBorder()
         TintClear(false)
@@ -855,7 +914,7 @@ local function Build()
 
     frame:SetScript("OnShow", function()
         ApplyStyle()
-        for _, row in ipairs(checkboxes) do row.fill:SetShown(row.get()) end
+        for _, row in ipairs(checkboxes) do row.switch:SetOn(row.get()) end
         ns.SetPreview(true, chosen)
         pcall(itemEvents.RegisterEvent, itemEvents, "GET_ITEM_INFO_RECEIVED")
         Render()

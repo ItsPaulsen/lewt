@@ -82,4 +82,22 @@ def corner_alpha(x, y):
     return SHADOW_STOPS[0][1] if r <= 0 else stop_alpha(r)
 write_tga(f"{OUT}/shadow-corner.tga", [round(corner_alpha(x, y)) for y in range(64) for x in range(64)])
 
+# cross.tga: a white ×, 32x32, both strokes in one image so a translucent
+# tint never doubles up where they cross. Stroke 3 texels wide, 4 texels in
+# from the corners (at 12px: about 1.1px strokes).
+def cross_alpha(x, y):
+    inside = 0
+    for sy in range(SAMPLES):
+        for sx in range(SAMPLES):
+            px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
+            if not (4 <= px <= 28 and 4 <= py <= 28):
+                continue
+            # distance to either diagonal
+            d1 = abs(px - py) / math.sqrt(2)
+            d2 = abs(px + py - 32) / math.sqrt(2)
+            if min(d1, d2) <= 1.5:
+                inside += 1
+    return inside / (SAMPLES * SAMPLES)
+write_tga(f"{OUT}/cross.tga", [round(cross_alpha(x, y) * 255) for y in range(32) for x in range(32)])
+
 print("Wrote", OUT)
