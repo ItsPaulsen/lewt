@@ -73,6 +73,24 @@ footer:EnableMouse(true)
 
 local portraits = {}
 
+-- A small gap in a tooltip. A blank line is a whole text line tall, so its
+-- font is shrunk to the gap's height for this tooltip only, and put back when
+-- the tooltip is cleared, so other tooltips are untouched.
+local shrunk = {}
+local function TooltipGap(height)
+    GameTooltip:AddLine(" ")
+    local line = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
+    if not line then return end
+    local font, size, flags = line:GetFont()
+    if not font then return end
+    if not shrunk[line] then shrunk[line] = { font, size, flags } end
+    line:SetFont(font, height, flags)
+end
+GameTooltip:HookScript("OnTooltipCleared", function()
+    for line, f in pairs(shrunk) do line:SetFont(f[1], f[2], f[3]) end
+    wipe(shrunk)
+end)
+
 local function Portrait_OnEnter(self)
     local boss, kill, run = self.boss, self.kill, self.run
     local loot = self.index and ns.GetLoot(ns.DataID(run), self.index)
@@ -83,7 +101,7 @@ local function Portrait_OnEnter(self)
         GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - run.startedAt)), 0.6, 0.6, 0.6)
     end
     if loot and #loot > 0 then
-        GameTooltip:AddLine(" ")
+        TooltipGap(6)
         GameTooltip:AddLine(L.LOOT, NORMAL_FONT_COLOR:GetRGB())
         for _, itemID in ipairs(loot) do
             local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
@@ -96,6 +114,7 @@ local function Portrait_OnEnter(self)
             end
         end
     end
+    TooltipGap(6)
     GameTooltip:AddLine(L.CLICK_TO_BROWSE, 0.6, 0.6, 0.6) -- one short, muted line
     GameTooltip:Show()
 end

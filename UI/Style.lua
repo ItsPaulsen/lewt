@@ -308,6 +308,7 @@ ns.ICON_MASK = CORNERS .. "rounded-mask"
 
 -- A × (close, clear search) as one white image, tinted where it's used.
 ns.CROSS = CORNERS .. "cross"
+ns.CHEVRON = CORNERS .. "chevron" -- ‹, flipped with SetTexCoord for ›
 
 -- A sidebar: a darker, full-height strip down a window's left side, inside its
 -- border, its outer corners rounded to fit the window's. Pieces, so nothing
@@ -321,7 +322,9 @@ function ns.CreateSidebar(frame, width)
         corners[key] = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
         corners[key]:SetTexture(CORNERS .. "fill-" .. key)
     end
-    return function(color)
+    -- Apply(color[, newWidth]): a new width for a sidebar that collapses.
+    return function(color, newWidth)
+        width = newWidth or width
         local px = Pixel(frame)
         local r = Snap(RADIUS, px)
         band:ClearAllPoints()

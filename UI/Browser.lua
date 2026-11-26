@@ -23,6 +23,25 @@
 local _, ns = ...
 local L = ns.L
 
+-- The compact sidebar's names: the common short forms players write. Forever's
+-- own dungeons have none yet, so they keep a short word of their name.
+local SHORT = {
+    [389] = "RFC", [43] = "WC", [36] = "DM", [33] = "SFK", [34] = "Stocks",
+    [48] = "BFD", [90] = "Gnomer", [47] = "RFK", [129] = "RFD", [70] = "Ulda",
+    [209] = "ZF", [349] = "Mara", [109] = "ST", [230] = "BRD", [289] = "Scholo",
+    [189003] = "SM:GY", [189004] = "SM:Lib", [189001] = "SM:Arm", [189002] = "SM:Cath",
+    [429001] = "DM:E", [429002] = "DM:N", [429003] = "DM:W",
+    [329001] = "Strat:L", [329002] = "Strat:UD",
+    [229001] = "LBRS", [229002] = "UBRS",
+    [249] = "Ony", [409] = "MC", [469] = "BWL", [509] = "AQ20", [531] = "AQ40", [309] = "ZG",
+    [2999] = "Ruins", [3065] = "Thanes", [2998] = "Wetlands", [2959] = "Dalaran",
+    [2970] = "Drowned", [3039] = "Krol'dok", [2994] = "Alcaz", [2974] = "Blackmaw",
+    [3001] = "Shaper's",
+}
+local function ShortName(id, instance)
+    return SHORT[id] or (instance.name:match("^[^%s:]+") or instance.name)
+end
+
 local function Build()
 
     local W, H = 680, 420
@@ -64,6 +83,11 @@ local function Build()
     local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 
     local style, colors -- the active Lewt style, refreshed on show
+
+    -- The compact sidebar's width: the widest short name with the expanded
+    -- sidebar's text inset on both sides. Measured when the style is applied.
+    local compactW = SIDEBAR_W
+    local function SideWidth() return ns.db.compact and compactW or SIDEBAR_W end
 
     -- Frame ----------------------------------------------------------------------
 
@@ -112,6 +136,22 @@ local function Build()
     close:SetScript("OnLeave", function() TintClose(false) end)
     close:SetScript("OnClick", function() frame:Hide() end)
 
+    -- Collapse: a ‹ that folds the sidebar to short names, › to unfold it.
+    -- Boxed exactly like the close button. Clicked in Layout's section below.
+    local collapse = CreateFrame("Button", nil, frame)
+    collapse:SetSize(CONTROL_H, CONTROL_H)
+    collapse.icon = collapse:CreateTexture(nil, "ARTWORK")
+    collapse.icon:SetSize(12, 12)
+    collapse.icon:SetPoint("CENTER")
+    collapse.icon:SetTexture(ns.CHEVRON)
+    local ApplyCollapseBox = ns.CreateChrome(collapse, nil, 3)
+    local function TintCollapse(hover)
+        collapse.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
+        ApplyCollapseBox(style, hover and BORDER_HOVER or BORDER_REST, SEARCH_BG)
+    end
+    collapse:SetScript("OnEnter", function() TintCollapse(true) end)
+    collapse:SetScript("OnLeave", function() TintCollapse(false) end)
+
     -- Header (over columns 2 and 3): instance name, its level range by the close.
     local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     heading:SetPoint("TOPLEFT", BOSS_X + ROW_INSET, -PAD)
@@ -123,7 +163,8 @@ local function Build()
     -- Search -----------------------------------------------------------------------
 
     local search = CreateFrame("EditBox", nil, frame)
-    search:SetSize(SIDE_INNER_W, CONTROL_H)
+    -- The search shares its row with the collapse button, at the row's end.
+    search:SetSize(SIDE_INNER_W - CONTROL_H - GAP, CONTROL_H)
     search:SetPoint("TOPLEFT", PAD, -PAD)
     search:SetAutoFocus(false)
     search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
@@ -257,7 +298,7 @@ local function Build()
     end
     listScroll:HookScript("OnVerticalScroll", UpdateListFades)
 
-    local function ApplyListFoot()
+    local function ApplyListFoot(footY)
         local px = ns.Pixel(frame)
         lineLeft:SetHeight(px)
         lineRight:SetHeight(px)
@@ -274,7 +315,7 @@ local function Build()
             end
             return c
         end
-        local foot, head = SidebarColour(LINE_Y), SidebarColour(H - BODY_TOP)
+        local foot, head = SidebarColour(footY), SidebarColour(H - BODY_TOP)
         Gradient(fade, "VERTICAL", { foot[1], foot[2], foot[3], 1 }, { foot[1], foot[2], foot[3], 0 })
         Gradient(fadeTop, "VERTICAL", { head[1], head[2], head[3], 0 }, { head[1], head[2], head[3], 1 })
         UpdateListFades()
@@ -579,10 +620,24 @@ local function Build()
         UpdateNav(row)
     end
 
+    -- Compact: the sidebar shrinks to short names, centred, without level
+    -- ranges; the full name and range show on hover.
     local function StyleListRow(row)
         ns.StyleText(row.name, "value", style, colors)
         ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
         StyleNav(row)
+        local compact = ns.db.compact
+        row:SetWidth(SideWidth())
+        row.level:SetShown(not compact)
+        row.name:ClearAllPoints()
+        row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
+        if compact then
+            row.name:SetPoint("RIGHT", -SIDE_TEXT_X, 0)
+            row.name:SetJustifyH("CENTER")
+        else
+            row.name:SetPoint("RIGHT", row.level, "LEFT", -GAP, 0)
+            row.name:SetJustifyH("LEFT")
+        end
     end
 
     local function ListRow(i)
@@ -598,7 +653,18 @@ local function Build()
         row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.level:SetPoint("RIGHT", -SIDE_TEXT_RIGHT, 0)
         row.level:SetJustifyH("RIGHT")
-        row.name:SetPoint("RIGHT", row.level, "LEFT", -GAP, 0)
+        row:HookScript("OnEnter", function(self)
+            if not ns.db.compact then return end
+            local instance = ns.INSTANCES[self.instanceID]
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(instance.name, 1, 1, 1)
+            local level = LevelText(instance)
+            if level ~= "" then GameTooltip:AddLine(level, 0.6, 0.6, 0.6) end
+            GameTooltip:Show()
+        end)
+        row:HookScript("OnLeave", function(self)
+            if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+        end)
         row:SetScript("OnClick", function(self)
             chosen = self.instanceID
             ns.db.browserInstance = chosen
@@ -622,12 +688,27 @@ local function Build()
         return header
     end
 
+    -- Compact has no room for section titles: a hairline between sections
+    -- instead, the same 0-12-0% line as above the settings, inset to the text.
+    local separators = {}
+    local function Separator(i)
+        local sep = separators[i]
+        if sep then return sep end
+        sep = { left = list:CreateTexture(nil, "ARTWORK"), right = list:CreateTexture(nil, "ARTWORK") }
+        Gradient(sep.left, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
+        Gradient(sep.right, "HORIZONTAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
+        separators[i] = sep
+        return sep
+    end
+
     local rowY = {} -- instance ID -> its row's offset in the list, from the last render
 
     local function RenderList()
         wipe(rowY)
         local y, rowIndex, headerIndex = 0, 0, 0
         local firstMatch
+        local compact, sideW = ns.db.compact, SideWidth()
+        local sepIndex = 0
         for _, section in ipairs(Sections()) do
             local shown = {}
             for _, id in ipairs(section[2]) do
@@ -642,15 +723,33 @@ local function Build()
                 header:SetText(section[1])
                 header:ClearAllPoints()
                 header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
-                header:Show()
-                y = y + ROW_H
+                header:SetShown(not compact)
+                if not compact then
+                    y = y + ROW_H
+                elseif headerIndex > 1 then
+                    -- Centred in a doubled gap: the one after the last section and one more.
+                    sepIndex = sepIndex + 1
+                    local sep, px = Separator(sepIndex), ns.Pixel(list)
+                    local lineY = ns.Snap(y, px)
+                    sep.left:ClearAllPoints()
+                    sep.left:SetPoint("TOPLEFT", SIDE_TEXT_X, -lineY)
+                    sep.left:SetPoint("TOPRIGHT", list, "TOPLEFT", sideW / 2, -lineY)
+                    sep.right:ClearAllPoints()
+                    sep.right:SetPoint("TOPLEFT", list, "TOPLEFT", sideW / 2, -lineY)
+                    sep.right:SetPoint("TOPRIGHT", list, "TOPLEFT", sideW - SIDE_TEXT_X, -lineY)
+                    sep.left:SetHeight(px)
+                    sep.right:SetHeight(px)
+                    sep.left:Show()
+                    sep.right:Show()
+                    y = y + GAP
+                end
                 for _, id in ipairs(shown) do
                     firstMatch = firstMatch or id
                     rowIndex = rowIndex + 1
                     local row = ListRow(rowIndex)
                     StyleListRow(row)
                     row.instanceID = id
-                    row.name:SetText(ns.INSTANCES[id].name)
+                    row.name:SetText(compact and ShortName(id, ns.INSTANCES[id]) or ns.INSTANCES[id].name)
                     row.level:SetText(LevelText(ns.INSTANCES[id]))
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", 0, -y)
@@ -664,6 +763,10 @@ local function Build()
         for i = rowIndex + 1, #rows do rows[i]:Hide() end
         C_Timer.After(0, UpdateListFades) -- once the new height has settled
         for i = headerIndex + 1, #headers do headers[i]:Hide() end
+        for i = sepIndex + 1, #separators do
+            separators[i].left:Hide()
+            separators[i].right:Hide()
+        end
         list:SetHeight(math.max(1, y))
 
         -- Show the picked instance, or the first match while a search hides it.
@@ -860,8 +963,41 @@ local function Build()
             local link = select(2, GetItemInfo(self.itemID))
             if link then HandleModifiedItemClick(link) end
         end)
+        row.isLewtItem = true
         itemRows[i] = row
         return row
+    end
+
+    -- Comparison tooltips ("Equipped", from Shift or an addon that always
+    -- compares) open on the item tooltip's left by default. Ours sits inside
+    -- the window, so on the left they'd cover the lists: put them on its
+    -- right instead, outside the window, when there's room on screen.
+    local function CompareToRight()
+        local owner = GameTooltip:IsShown() and GameTooltip:GetOwner()
+        if not (owner and owner.isLewtItem) then return end
+        local prev, room = GameTooltip, UIParent:GetRight() - (GameTooltip:GetRight() or 0)
+        for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
+            if tip and tip:IsShown() then
+                room = room - tip:GetWidth()
+                if room < 0 then return end
+            end
+        end
+        for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
+            if tip and tip:IsShown() then
+                tip:ClearAllPoints()
+                tip:SetPoint("TOPLEFT", prev, "TOPRIGHT", 0, 0)
+                prev = tip
+            end
+        end
+    end
+    for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
+        if tip then tip:HookScript("OnShow", CompareToRight) end
+    end
+    if TooltipComparisonManager and TooltipComparisonManager.AnchorShoppingTooltips then
+        hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", CompareToRight)
+    end
+    if GameTooltip_AnchorComparisonTooltips then
+        hooksecurefunc("GameTooltip_AnchorComparisonTooltips", CompareToRight)
     end
 
     RenderItems = function()
@@ -962,12 +1098,83 @@ local function Build()
 
     -- Style and showing -------------------------------------------------------------------------
 
+    -- Layout: expanded or compact. Compact hides the search and settings and
+    -- narrows the sidebar; the bosses and loot keep their widths, moving left,
+    -- and the window narrows by the same amount.
+    local measure = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    measure:Hide()
+    local function Layout()
+        local compact = ns.db.compact
+        local sideW = SideWidth()
+        local dx = SIDEBAR_W - sideW
+        local px = ns.Pixel(frame)
+        frame:SetWidth(W - dx)
+        ApplySidebar(style.sidebarBg, sideW)
+
+        search:SetShown(not compact)
+        for _, row in ipairs(checkboxes) do row:SetShown(not compact) end
+        collapse:ClearAllPoints()
+        if compact then
+            collapse:SetPoint("TOPLEFT", ns.Snap((sideW - CONTROL_H) / 2, px), -PAD) -- centred over the names
+        else
+            collapse:SetPoint("TOPLEFT", PAD + SIDE_INNER_W - CONTROL_H, -PAD) -- ends where the settings end
+        end
+        collapse.icon:SetTexCoord(compact and 1 or 0, compact and 0 or 1, 0, 1) -- › when compact
+
+        -- The list runs down to the hairline above the settings, or, without
+        -- them, to the window's bottom inset.
+        local listBottom = compact and PAD or LINE_Y + 1
+        listScroll:ClearAllPoints()
+        listScroll:SetPoint("TOPLEFT", 0, -BODY_TOP)
+        listScroll:SetPoint("BOTTOMLEFT", 0, listBottom)
+        listScroll:SetWidth(sideW)
+        list:SetWidth(sideW)
+        listHead:SetWidth(sideW)
+        listFoot:ClearAllPoints()
+        listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - 1)
+        listFoot:SetWidth(sideW)
+        lineLeft:SetShown(not compact)
+        lineRight:SetShown(not compact)
+        ApplyListFoot(listBottom - 1)
+
+        heading:ClearAllPoints()
+        heading:SetPoint("TOPLEFT", BOSS_X - dx + ROW_INSET, -PAD)
+        heading:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
+        for _, area in ipairs({ { bossScroll, BOSS_X }, { itemScroll, ITEM_X } }) do
+            area[1]:ClearAllPoints()
+            area[1]:SetPoint("TOPLEFT", area[2] - dx, -BODY_TOP)
+            area[1]:SetPoint("BOTTOMLEFT", area[2] - dx, PAD)
+        end
+        local x = DIVIDER_X - dx
+        dividerTop:ClearAllPoints()
+        dividerTop:SetPoint("TOP", frame, "TOPLEFT", x, -BODY_TOP)
+        dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, MID_Y)
+        dividerBottom:ClearAllPoints()
+        dividerBottom:SetPoint("TOP", frame, "BOTTOMLEFT", x, MID_Y)
+        dividerBottom:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, PAD)
+    end
+
+    -- Folding keeps the window's left edge in place; its right edge moves.
+    collapse:SetScript("OnClick", function()
+        local left, top = frame:GetLeft(), frame:GetTop()
+        ns.db.compact = not ns.db.compact
+        -- A search can't stay hidden while it filters the list.
+        if ns.db.compact and search:GetText() ~= "" then search:SetText("") end
+        search:ClearFocus()
+        if left and top then
+            frame:ClearAllPoints()
+            frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+            ns.db.browserPoint = { "TOPLEFT", "BOTTOMLEFT", left, top }
+        end
+        Layout()
+        Render()
+        TintCollapse(collapse:IsMouseOver())
+    end)
+
     local function ApplyStyle()
         style = ns.ActiveStyle()
         colors = style.Colors()
         ApplyChrome(style)
-        ApplySidebar(style.sidebarBg)
-        ApplyListFoot()
         -- VERTICAL gradients run bottom to top.
         Gradient(dividerTop, "VERTICAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
         Gradient(dividerBottom, "VERTICAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
@@ -989,6 +1196,15 @@ local function Build()
         UpdateSearchBorder()
         TintClear(false)
         TintClose(false)
+        TintCollapse(false)
+        local widest = 0
+        ns.StyleText(measure, "value", style, colors)
+        for id, instance in pairs(ns.INSTANCES) do
+            measure:SetText(ShortName(id, instance))
+            widest = math.max(widest, measure:GetStringWidth() or 0)
+        end
+        compactW = ns.Snap(math.max(CONTROL_H + 2 * PAD, math.ceil(widest) + 2 * SIDE_TEXT_X), ns.Pixel(frame))
+        Layout()
     end
 
     frame:SetScript("OnShow", function()

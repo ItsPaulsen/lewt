@@ -16,6 +16,8 @@ globals = {
 -- WoW API Lewt reads.
 read_globals = {
     "C_Item", "C_Timer", "CopyTable", "CreateFrame", "GameTooltip",
+    "GameTooltip_AnchorComparisonTooltips", "ShoppingTooltip1", "ShoppingTooltip2",
+    "TooltipComparisonManager", "hooksecurefunc",
     "C_CurrencyInfo", "GetCoinTextureString", "GetInstanceInfo", "GetItemInfo", "GetMoney",
     "GetServerTime", "GetTime", "GetLocale", "GetPhysicalScreenSize", "IsInInstance", "Item", "issecretvalue",
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",

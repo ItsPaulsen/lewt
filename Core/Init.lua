@@ -7,6 +7,7 @@ local DEFAULTS = {
     shown = true,
     scale = 1,
     point = { "TOP", "TOP", 0, -140 },
+    compact = false, -- the browser's sidebar collapsed to short names
     portraits = {}, -- display IDs learned in game, see Core/Portraits.lua
 }
 

@@ -299,6 +299,16 @@ Check(Listed(249), "a search covers every level")
 ns.Browser.Search("")
 playerLevel = 60
 
+-- Compact: the sidebar folds to short names, and back.
+for _, compact in ipairs({ true, false }) do
+    LewtDB.compact = compact
+    local okCompact, errCompact = pcall(function()
+        ns.Browser.Toggle() -- close
+        ns.Browser.Toggle(229001) -- reopen, laid out for the new mode
+    end)
+    Check(okCompact, (compact and "compact" or "expanded") .. " browser: " .. tostring(errCompact))
+end
+
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
 for _, command in ipairs({ "scale 1.2", "help", "reset" }) do
