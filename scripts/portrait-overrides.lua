@@ -10,8 +10,7 @@
 -- its NPC ID); other display IDs on the page belong to its loot.
 -- Not yet read: Krol'dok Stronghold and Shaper's Terrace (no Wowhead guides
 -- yet). Left out, as their pages showed only loot displays: Mana Devourer,
--- Blazeroar, Kormok, Lord Valthalak. Not on Wowhead at all: The Butcher (Ruins
--- of Lordaeron; the game knows it only as a kill event).
+-- Blazeroar, Kormok, Lord Valthalak.
 return {
     ["The Hall of Thanes"] = {
         ["Faldrim Anvilmar"] = { display = 142826, npc = 261306, source = "wowhead.com/forever/npc=261306" },

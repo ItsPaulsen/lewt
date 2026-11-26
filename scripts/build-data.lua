@@ -351,6 +351,7 @@ local ALIASES = {
     ["Jammal'an and Ogom"] = { "Jammal'an the Prophet", "Ogom the Wretched" },
     ["Overseer Mugg"] = { "Overlord Mugg" },
     ["Infurnus"] = { "Magmatus" }, -- The Hall of Thanes: the client's name for AtlasLoot's Magmatus
+    ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
 }
 
 -- Attach the client's encounter IDs to bosses by name. A client boss with no
