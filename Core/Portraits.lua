@@ -38,15 +38,6 @@ function ns.LevelColor(level)
     return 1, 0.82, 0
 end
 
--- One colour for a level range: the colour of the level in the range closest
--- to yours. Below it, its lowest level (how far above you it is); inside it,
--- your own level (yellow); above it, its highest level (how far below you).
-function ns.RangeColor(low, high)
-    local mine = UnitLevel("player")
-    if type(mine) ~= "number" or mine <= 0 then return ns.LevelColor(low) end
-    return ns.LevelColor(math.min(high, math.max(low, mine)))
-end
-
 -- Learning --------------------------------------------------------------------
 
 local model -- a hidden model frame, made on first use

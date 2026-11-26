@@ -419,11 +419,7 @@ local function Build()
                     StyleListRow(row)
                     row.instanceID = id
                     row.name:SetText(ns.INSTANCES[id].name)
-                    local range = ns.INSTANCES[id].level
                     row.level:SetText(LevelText(ns.INSTANCES[id]))
-                    if range then
-                        row.level:SetTextColor(ns.RangeColor(range[2] or range[1], range[3] or range[2] or range[1]))
-                    end
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", 0, -y)
                     row:Show()

@@ -24,7 +24,7 @@ Shown only inside a dungeon or raid.
 
 `/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Three columns, each pick filling the next:
 
-- **Instances:** dungeons and raids, grouped and sorted by level, each with its level range in the game's difficulty colour for your character (the colour of the level in the range closest to yours: yellow means you're in range). The list keeps to instances near your level (within 5 levels; at 60 it starts at Maraudon); "All levels" shows the rest.
+- **Instances:** dungeons and raids, grouped and sorted by level, each with its level range. The list keeps to instances near your level (within 5 levels; at 60 it starts at Maraudon); "All levels" shows the rest.
 - **Bosses:** portrait, level and name. The level is in the game's difficulty colour against your character (grey, green, yellow, orange, red; "??" for skull bosses). Forever's new bosses get their level and portrait once you've seen them in game.
 - **Loot:** the picked boss's items, each with its icon, name in its quality colour and slot ("Head, Cloth", "Trinket"). Hover for the item's tooltip, shift-click to link it, ctrl-click to try it on.
 
