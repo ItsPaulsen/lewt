@@ -34,7 +34,19 @@ L.ALL_LEVELS = "All levels"
 L.DUNGEONS = "Dungeons"
 L.RAIDS = "Raids"
 L.NO_LOOT = "No loot listed"
--- A Forever dungeon whose loot isn't in the data yet.
-L.LOOT_NOT_READY = "This dungeon's loot isn't in Lewt yet. It will come in an update."
+L.REAGENT = "Reagent" -- an item's sub-line for crafting materials
+-- Weapon types by the game's weapon subclass ID, singular as AtlasLoot
+-- writes them.
+L.WEAPONS = {
+    [0] = "Axe", [1] = "Axe", [2] = "Bow", [3] = "Gun", [4] = "Mace", [5] = "Mace",
+    [6] = "Polearm", [7] = "Sword", [8] = "Sword", [10] = "Staff", [13] = "Fist Weapon",
+    [15] = "Dagger", [16] = "Thrown", [18] = "Crossbow", [19] = "Wand", [20] = "Fishing Pole",
+}
+L.WEAPON_ALONE = { [2] = true, [3] = true, [6] = true, [10] = true, [16] = true, [18] = true, [19] = true, [20] = true }
+L.WEAPON_TWO_HAND = { [1] = true, [5] = true, [8] = true }
+L.TWO_HAND = "Two-Hand %s"
+L.SHIELD = "Shield"
+-- Loot not known yet (Forever remade the instance, or nothing's listed yet).
+L.LOOT_PENDING = "Loot will be updated soon"
 L.NO_RESULTS = "Nothing matches"
 L.RARE = "Rare"

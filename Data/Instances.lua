@@ -532,14 +532,14 @@ ns.INSTANCES = {
             { name = "Vitrix", encounters = { 3600 }, display = 147098 },
             { name = "Izha'Rel and Tor'Rel", display = 143039 },
             { name = "Nanaya", encounters = { 3502 }, display = 143832 },
-            { name = "Ravasaur Hunters", encounters = { 3499 }, display = 4442 },
-            { name = "King Op", encounters = { 3504 }, display = 143129 },
+            { name = "King Op", encounters = { 3504 }, display = 143129, rare = true },
         },
     },
     [249] = {
         name = "Onyxia's Lair",
         raid = true,
         forever = true,
+        lootPending = true, -- Forever's loot not known yet
         level = { 60, 60, 60 },
         bosses = {
             { name = "Onyxia", encounters = { 1084 }, display = 8570 },

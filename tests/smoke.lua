@@ -294,6 +294,10 @@ end
 -- Only raids that are out on Forever; the list keeps to your level.
 Check(ns.INSTANCES[409] == nil, "Molten Core isn't listed until it's out on Forever")
 Check(ns.INSTANCES[249] ~= nil, "Onyxia's Lair is listed")
+Check(ns.INSTANCES[249].lootPending and #ns.GetLoot(249, 1) == 0, "Onyxia's remade loot shows as not known yet")
+local okOny, errOny = pcall(ns.OpenBrowser, 249, 1)
+Check(okOny, "Lewt on Onyxia's Lair: " .. tostring(errOny))
+ns.OpenBrowser(230) -- back to Blackrock Depths for the checks below
 ns.Browser.Search("")
 local function Listed(id)
     for _, listed in ipairs(ns.Browser.Listed()) do

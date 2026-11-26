@@ -101,7 +101,6 @@ return {
     },
     ["The Shaper's Terrace"] = {
         ["Titanosaur"] = { display = 142989, npc = 253201, source = "wowhead.com/forever/npc=253201" },
-        ["Ravasaur Hunters"] = { display = 4442, npc = 253214, source = "wowhead.com/forever/npc=253214" }, -- a group of these
         ["Thunderhoof"] = { display = 144514, npc = 261812, source = "wowhead.com/forever/npc=261812" },
         ["Venomridge"] = { display = 144511, npc = 261813, source = "wowhead.com/forever/npc=261813" },
         ["Direhorn Matriarch"] = { display = 144515, npc = 262127, source = "wowhead.com/forever/npc=262127" },

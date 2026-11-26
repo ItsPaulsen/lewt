@@ -349,6 +349,18 @@ for _, item in ipairs(entries) do
         end
         instance.parts = instance.parts + 1
         if entry.ContentType and tostring(entry.ContentType):find("Forever") then instance.forever = true end
+        -- AtlasLoot Forever's "Loot will be updated asap!" rows: Forever has
+        -- remade this instance and its loot isn't known yet, so its old
+        -- Classic loot is left out and Lewt says so.
+        for _, bossEntry in ipairs(entry.items) do
+            for _, diff in ipairs(LOOT_DIFFICULTIES) do
+                for _, row in ipairs(type(bossEntry) == "table" and type(bossEntry[diff]) == "table" and bossEntry[diff] or {}) do
+                    if type(row) == "table" and type(row[4]) == "string" and row[4]:lower():find("loot will be updated") then
+                        instance.lootPending = true
+                    end
+                end
+            end
+        end
         instance.level = instance.level or (type(entry.LevelRange) == "table" and entry.LevelRange or nil)
 
         -- A wing: an AtlasLoot entry with its own subzones (Dire Maul East,
@@ -444,6 +456,9 @@ local EXTRA_BOSSES = {
     [3039] = { -- Krol'dok Stronghold
         { name = "Kroog", npc = 262716, rare = true }, -- a rare elite there
     },
+    [3001] = { -- The Shaper's Terrace: a rare elite with a kill event, not a boss
+        { name = "King Op", rare = true },
+    },
     [2970] = { -- The Drowned City: its rare elites (AtlasLoot has Gill, not as a rare)
         { name = '"Pyromancer" Braxton', npc = 260468, rare = true },
         { name = "Umbra", npc = 264172, rare = true },
@@ -451,14 +466,42 @@ local EXTRA_BOSSES = {
     },
 }
 
--- Loot AtlasLoot Forever doesn't list, by boss, from the instance's Wowhead
--- zone page ("Drops", and each item's page where it has several sources).
--- Used only while AtlasLoot has nothing for the boss.
+-- Drops Wowhead records that AtlasLoot Forever doesn't list, by boss, from
+-- each instance's Wowhead zone page ("Drops", and each item's own page where
+-- it has several sources). Added to AtlasLoot's loot, never in place of it:
+-- items already listed are skipped, so these merge away as AtlasLoot catches
+-- up. Trash and zone-wide drops are left out. Checked 2026-11-26 against
+-- every Forever dungeon but Blackmaw Hold (Wowhead asked for verification).
 local EXTRA_LOOT = {
     [3001] = { -- The Shaper's Terrace, wowhead.com/forever/zone=16667
-        ["King Op"] = { 280026, 280027 }, -- shared with Snowtalon and Vitrix
+        ["Titanosaur"] = { 280009, 280010, 280011 },
+        ["Venomridge"] = { 280015, 280016, 280017 },
+        ["Thunderhoof"] = { 280018, 280019, 280020 },
+        ["Direhorn Matriarch"] = { 280021, 280022, 280045 },
+        ["Cinder"] = { 280028, 280029 },
+        ["Bolt"] = { 280031, 280032 },
+        ["Snowtalon"] = { 280026, 280027 },
+        ["King Op"] = { 280026, 280027 },
+        -- Vitrix drops from Cinder's, Bolt's, King Op's and Snowtalon's loot.
+        ["Vitrix"] = { 280026, 280027, 280028, 280029, 280031, 280032 },
+        ["Izha'Rel and Tor'Rel"] = { 280012, 280013, 280014 },
+        ["Nanaya"] = { 280023, 280024, 280025, 272028, 273116, 273128 },
+    },
+    [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
+        ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
+        ["Kroog"] = { 279857, 279863 },
+    },
+    [2994] = { -- Alcaz Prison, wowhead.com/forever/zone=16620
+        ["Blazeroar"] = { 276744, 276745, 276746 }, -- AtlasLoot lists the first two under Zarla Ober
     },
     [2970] = { -- The Drowned City, wowhead.com/forever/zone=16550
+        ["Zul'Alai"] = { 274598, 274599, 274600 },
+        ["Var'Taka"] = { 274601, 274602, 274613 },
+        ["Captain Dreadrise"] = { 274603, 274604, 274605 },
+        ["Deathless Guardians"] = { 274606, 274607, 274614 }, -- Deathless Marrow's
+        ["Primeval Elemental"] = { 274611, 274612, 274615 },
+        ["Min'loth the Serpent"] = { 274608, 274609, 274610 },
+        ["Gill"] = { 286646, 286649 },
         ['"Pyromancer" Braxton'] = { 286650, 286651 },
         ["Umbra"] = { 286658, 286662 },
     },
@@ -487,6 +530,8 @@ local SKIP = {
     -- among them); kept, they'd stop the run from ever completing.
     [3301] = true, -- Mana Elemental
     [3312] = true, -- Mana Wraith
+    -- The Shaper's Terrace: not among the guides' ten bosses.
+    [3499] = true, -- Ravasaur Hunters
 }
 
 -- Attach the client's encounter IDs to bosses by name. A client boss with no
@@ -543,6 +588,11 @@ end
 -- isn't open, so it's left out; rerun this job when AtlasLoot updates.
 -- Dungeons are all open.
 local FOREVER_ITEM_MIN = 250000
+for _, instance in pairs(instances) do
+    if instance.lootPending then
+        for _, boss in ipairs(instance.bosses) do boss.loot = {} end
+    end
+end
 report.unreleased = {}
 for id, instance in pairs(instances) do
     if instance.raid then
@@ -655,7 +705,14 @@ end
 for id, byBoss in pairs(EXTRA_LOOT) do
     local instance = instances[id]
     for _, boss in ipairs(instance and instance.bosses or {}) do
-        if #boss.loot == 0 and byBoss[boss.name] then boss.loot = byBoss[boss.name] end
+        local seen = {}
+        for _, itemID in ipairs(boss.loot) do seen[itemID] = true end
+        for _, itemID in ipairs(byBoss[boss.name] or {}) do
+            if not seen[itemID] then
+                table.insert(boss.loot, itemID)
+                seen[itemID] = true
+            end
+        end
     end
 end
 
@@ -791,6 +848,7 @@ for _, inst in ipairs(entries) do
     if inst.areas then table.insert(out, ("        areas = %s, -- its subzones"):format(List(inst.areas))) end
     if inst.raid then table.insert(out, "        raid = true,") end
     if inst.forever then table.insert(out, "        forever = true,") end
+    if inst.lootPending then table.insert(out, "        lootPending = true, -- Forever's loot not known yet") end
     if inst.level then table.insert(out, ("        level = %s,"):format(List(inst.level))) end
     table.insert(out, "        bosses = {")
     for _, boss in ipairs(inst.bosses) do

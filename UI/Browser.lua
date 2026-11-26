@@ -54,8 +54,8 @@ local function Build()
     local ROW_H = 20       -- instance row
     local BOSS_ROW_H = 34
     local PORTRAIT = 28    -- boss avatars, a little larger than item icons
-    local ITEM_ROW_H = 34
-    local ITEM_ICON = 26
+    local ITEM_ROW_H = 32
+    local ITEM_ICON = 24 -- inset 4 in its row, as before
     -- The sidebar: column 1, full height from the window's left edge to
     -- halfway across the gap to the bosses. Its rows run the full width,
     -- their text kept where the column's content starts.
@@ -308,20 +308,23 @@ local function Build()
         -- fade ends. Fades start 1px in, inside the window's border.
         local solid, fadeH = ns.Snap(FADE_SOLID, px), ns.Snap(FADE_H, px)
         listFoot:SetHeight(px + solid + fadeH)
+        -- The band reaches 1px past the list's edge and the gradient overlaps
+        -- the band by 1px: while the window is dragged it sits between whole
+        -- pixels, and without the overlaps a sliver of list showed there.
         fadeSolid:ClearAllPoints()
-        fadeSolid:SetPoint("BOTTOMLEFT", px, px)
-        fadeSolid:SetPoint("BOTTOMRIGHT", 0, px)
-        fadeSolid:SetHeight(solid)
+        fadeSolid:SetPoint("BOTTOMLEFT", px, 0)
+        fadeSolid:SetPoint("BOTTOMRIGHT", 0, 0)
+        fadeSolid:SetHeight(px + solid)
         fade:ClearAllPoints()
-        fade:SetPoint("BOTTOMLEFT", px, px + solid)
+        fade:SetPoint("BOTTOMLEFT", px, solid)
         fade:SetPoint("TOPRIGHT")
         listHead:SetHeight(solid + fadeH)
         fadeTopSolid:ClearAllPoints()
-        fadeTopSolid:SetPoint("TOPLEFT", px, 0)
-        fadeTopSolid:SetPoint("TOPRIGHT")
-        fadeTopSolid:SetHeight(solid)
+        fadeTopSolid:SetPoint("TOPLEFT", px, px)
+        fadeTopSolid:SetPoint("TOPRIGHT", 0, px)
+        fadeTopSolid:SetHeight(px + solid)
         fadeTop:ClearAllPoints()
-        fadeTop:SetPoint("TOPLEFT", px, -solid)
+        fadeTop:SetPoint("TOPLEFT", px, -(solid - px))
         fadeTop:SetPoint("BOTTOMRIGHT")
         footLine:Apply()
         -- The sidebar's colour at a height: the window's gradient there, under
@@ -397,9 +400,17 @@ local function Build()
         row.box:SetSize(BOX, BOX)
         row.box:SetPoint("LEFT", ROW_INSET, 0)
         row.applyBox = ns.CreateChrome(row.box, nil, 3)
+        -- The checked square, its corners softened a touch (the item icons'
+        -- mask: 1/8 of its size, 1px here). Masks clip images, not colour
+        -- fills, so it's a white image tinted the accent.
         row.fill = row.box:CreateTexture(nil, "ARTWORK")
         row.fill:SetPoint("TOPLEFT", BOX_INSET, -BOX_INSET)
         row.fill:SetPoint("BOTTOMRIGHT", -BOX_INSET, BOX_INSET)
+        row.fill:SetTexture(ns.WHITE)
+        local fillMask = row.box:CreateMaskTexture()
+        fillMask:SetTexture(ns.ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        fillMask:SetAllPoints(row.fill)
+        row.fill:AddMaskTexture(fillMask)
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.label:SetPoint("LEFT", row.box, "RIGHT", GAP, 0)
         row.label:SetPoint("RIGHT", -ROW_INSET, 0)
@@ -891,10 +902,11 @@ local function Build()
 
     local itemRows = {}
 
-    -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring", "Key": the
-    -- slot, for armour and weapons their type, for recipes their profession,
-    -- for keys "Key", in the game's own words. Known at once, even for
-    -- items the game hasn't sent yet.
+    -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring", "Key",
+    -- "Reagent": the slot, for armour and weapons their type, for recipes
+    -- their profession, for keys "Key", for crafting materials "Reagent" (as
+    -- AtlasLoot labels them). Known at once, even for items the game hasn't
+    -- sent yet.
     local function SlotText(itemID)
         if not GetItemInfoInstant then return "" end
         local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
@@ -903,6 +915,22 @@ local function Build()
         if classID == 9 and subType then return subType end
         -- Keys (class 13): "Key", in the game's word for it.
         if classID == 13 then return itemType or subType or "" end
+        -- Crafting materials: Trade Goods (7) and the old Reagent class (5).
+        if classID == 7 or classID == 5 then return L.REAGENT end
+        -- Weapons as AtlasLoot names them: a staff or polearm is just
+        -- "Staff" (two hands go without saying), ranged ones just "Bow",
+        -- two-handers "Two-Hand Sword", the rest "One-Hand, Sword".
+        if classID == 2 and subclassID and L.WEAPONS[subclassID] then
+            local name = L.WEAPONS[subclassID]
+            if L.WEAPON_ALONE[subclassID] then return name end
+            if L.WEAPON_TWO_HAND[subclassID] then return L.TWO_HAND:format(name) end
+            return slot and (slot .. ", " .. name) or name
+        end
+        -- Shields (armour subclass 6): "Off Hand, Shield", as an off hand
+        -- isn't always one.
+        if classID == 4 and subclassID == 6 then
+            return slot and (slot .. ", " .. L.SHIELD) or L.SHIELD
+        end
         local armour = classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
         if (armour or classID == 2) and subType then
             return slot and (slot .. ", " .. subType) or subType
@@ -1066,9 +1094,10 @@ local function Build()
             row.itemID = itemID
             -- Item names a step larger than the slot line under them, as in AtlasLoot.
             ns.StyleText(row.name, "value", style, colors, style.fontSize + 1)
-            ns.StyleText(row.slot, "label", style, colors)
+            -- The slot line a size down, so the name leads.
+            ns.StyleText(row.slot, "label", style, colors, style.fontSize - 1)
             row.name:SetHeight(line + 1)
-            row.slot:SetHeight(line)
+            row.slot:SetHeight(line - 1)
             local px = ns.Pixel(row.iconFrame)
             row.icon:ClearAllPoints()
             row.icon:SetPoint("TOPLEFT", px, -px)
@@ -1111,13 +1140,33 @@ local function Build()
             row:Show()
         end
         for i = #loot + 1, #itemRows do itemRows[i]:Hide() end
-        -- No loot: for a Forever dungeon without any yet, say it's coming.
+        -- Loot not known yet (an instance Forever remade, like Onyxia's
+        -- Lair, or a Forever dungeon with no loot listed at all): one row in
+        -- the items' style, the game's question-mark icon and a line saying
+        -- so, as AtlasLoot Forever shows it. Otherwise a plain "No loot".
         local anyLoot = false
         for index in ipairs(instance and instance.bosses or {}) do
             anyLoot = anyLoot or #Loot(selected, index) > 0
         end
-        noLoot:SetText((instance and instance.forever and not anyLoot) and L.LOOT_NOT_READY or L.NO_LOOT)
-        noLoot:SetShown(boss ~= nil and #loot == 0)
+        local pending = instance and (instance.lootPending or (instance.forever and not anyLoot))
+        if boss and #loot == 0 and pending then
+            local row = ItemRow(1)
+            row:SetWidth(ItemWidth())
+            row.itemID, row.waiting = nil, nil
+            ns.StyleText(row.name, "label", style, colors, style.fontSize + 1)
+            row.name:SetHeight(line + 1)
+            row.name:SetText(L.LOOT_PENDING)
+            row.slot:SetText("")
+            row.icon:SetTexture(FALLBACK_ICON)
+            row.applyIcon(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
+            row:EnableMouse(false)
+            row:SetAlpha(1)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, 0)
+            row:Show()
+        end
+        noLoot:SetText(L.NO_LOOT)
+        noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)
         itemList:SetHeight(math.max(1, #loot * ITEM_ROW_H))
     end
 
@@ -1267,7 +1316,7 @@ local function Build()
         for _, row in ipairs(checkboxes) do
             ns.StyleText(row.label, "value", style, colors)
             row.label:SetText(L[row.labelKey])
-            row.fill:SetColorTexture(unpack(colors.title))
+            row.fill:SetVertexColor(unpack(colors.title))
             UpdateCheckbox(row)
         end
         UpdateSearchBorder()
