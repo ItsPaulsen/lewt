@@ -18,7 +18,7 @@ Shown only inside a dungeon or raid.
 - **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open the browser on that boss, scrolled to and highlighted. Rares appear once killed, since they may not spawn.
 - **Portraits:** Classic bosses have them from the start. Forever's new bosses aren't in any data Lewt can use, so they start as a tile with their first letter, and Lewt learns each one's portrait the first time you see that boss (nameplate, target or mouseover). Learned portraits are kept for your account.
 - **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead. Instances with wings, like Scarlet Monastery and Dire Maul, never complete, since no single run clears them.
-- **Gold:** the coin you looted plus what a vendor pays for the items you looted, under the run time. Hover it for the Gold Summary: looted gold and vendor items, separately. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
+- **Gold:** the coin you looted plus what a vendor pays for the items you looted, under the run time, in gold and silver (copper only while it's under 1 silver). Hover it for the Gold Summary: looted gold and vendor items, separately. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
 
 ## The browser
 

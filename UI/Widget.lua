@@ -176,7 +176,10 @@ end
 local CoinText = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString)
     or _G.GetCoinTextureString or FormatCoins
 
+-- Copper is noise next to gold and silver, so it's dropped, unless the
+-- amount is under 1 silver (a fresh run shouldn't read "0").
 local function Money(copper)
+    if copper >= 100 then copper = copper - copper % 100 end
     local text = copper > 0 and CoinText(copper)
     return (text and text ~= "") and text or "0"
 end
