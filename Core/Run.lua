@@ -79,6 +79,17 @@ end
 
 -- Open (or close) the loot browser, optionally on a boss. Its frames are
 -- built on first open.
+-- The first boss the widget tracks that isn't dead yet (rares aside), or nil
+-- once they all are.
+function ns.NextBoss(run)
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
+    for index, boss in ipairs(data and data.bosses or {}) do
+        if ns.IsTracked(boss) and not boss.rare and not run.kills[ns.KillKey(dataID, index)] then
+            return index
+        end
+    end
+end
+
 function ns.OpenBrowser(instanceID, bossIndex)
     ns.BuildBrowser()
     ns.Browser.Toggle(instanceID, bossIndex)

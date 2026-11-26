@@ -8,9 +8,11 @@ local function SetShown(shown)
     ns.Fire("SETTINGS_CHANGED")
 end
 
+-- In a dungeon or raid, the browser opens on it (the wing you're in) at
+-- the next boss still alive, as the widget sees it; elsewhere, where it was.
 local function OpenBrowser()
     local run = ns.CurrentRun()
-    ns.OpenBrowser(run and ns.DataID(run))
+    ns.OpenBrowser(run and ns.DataID(run), run and ns.NextBoss(run))
 end
 
 local commands = {

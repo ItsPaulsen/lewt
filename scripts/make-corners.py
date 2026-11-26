@@ -119,4 +119,17 @@ def arrow_alpha(x, y):
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/arrow.tga", [round(arrow_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
+# chevron.tga: a white ›, 32x32, the same stroke as the ×, for the
+# browser's breadcrumb (the font's › reads too small beside the names).
+CHEVRON = [(12, 7, 21, 16), (21, 16, 12, 25)]
+def chevron_alpha(x, y):
+    inside = 0
+    for sy in range(SAMPLES):
+        for sx in range(SAMPLES):
+            px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
+            if min(seg_dist(px, py, *seg) for seg in CHEVRON) <= 1.75:
+                inside += 1
+    return inside / (SAMPLES * SAMPLES)
+write_tga(f"{OUT}/chevron.tga", [round(chevron_alpha(x, y) * 255) for y in range(32) for x in range(32)])
+
 print("Wrote", OUT)

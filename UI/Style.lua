@@ -339,6 +339,7 @@ ns.ICON_MASK = CORNERS .. "rounded-mask"
 
 -- A × (close, clear search) as one white image, tinted where it's used.
 ns.CROSS = CORNERS .. "cross"
+ns.CHEVRON = CORNERS .. "chevron" -- ›, for the breadcrumb
 ns.ARROW = CORNERS .. "arrow" -- ↙, flipped both ways with SetTexCoord for ↗
 
 -- A sidebar: a darker, full-height strip down a window's left side, inside its

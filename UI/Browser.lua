@@ -864,7 +864,11 @@ local function Build()
         -- (white), so it's clear what the loot column shows.
         local current = selectedBoss and instance.bosses[selectedBoss]
         if current then
-            heading:SetText(instance.name .. "  |cff8c8c8c›|r  |cffffffff" .. current.name .. "|r")
+            -- The › as an image at the text's size, tinted the muted grey: the
+            -- font's own glyph read too small beside the names.
+            local size = style.fontSize + 1
+            local chevron = ("|T%s:%d:%d:0:0:32:32:0:32:0:32:140:140:140|t"):format(ns.CHEVRON, size, size)
+            heading:SetText(instance.name .. " " .. chevron .. " |cffffffff" .. current.name .. "|r")
         end
 
         local y, selectedY = 0, nil

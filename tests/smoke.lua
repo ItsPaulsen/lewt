@@ -313,6 +313,16 @@ for _, compact in ipairs({ true, false }) do
     Check(okCompact, (compact and "compact" or "expanded") .. " browser: " .. tostring(errCompact))
 end
 
+-- The browser opens on the next boss still alive.
+do
+    local fake = { instanceID = 36, kills = {} }
+    local first = ns.NextBoss(fake)
+    Check(first ~= nil and ns.INSTANCES[36].bosses[first].encounters[1] ~= nil, "the next boss is a tracked one")
+    fake.kills[ns.KillKey(36, first)] = { at = 0 }
+    local second = ns.NextBoss(fake)
+    Check(second ~= nil and second > first, "a kill moves the next boss on")
+end
+
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
 for _, command in ipairs({ "scale 1.2", "help", "reset" }) do
