@@ -267,6 +267,20 @@ local MERGE = {
     ["Dark Coffer"] = "The Vault", ["Watchman Doomgrip"] = "The Vault",
 }
 
+-- AtlasLoot entries that hold several bosses' loot, in sections headed by
+-- who drops it: header name -> boss (false: not loot, left out). Each boss
+-- takes its portrait from the overrides.
+local SPLIT = {
+    -- Blackrock Depths: the Grim Guzzler's three bosses.
+    ["Guzzler"] = {
+        ["Hurley Blackbreath"] = "Hurley Blackbreath",
+        ["Lokhtos Darkbargainer"] = false, -- sold for Thorium Brotherhood reputation
+        ["Ribbly Screwspigot"] = "Ribbly Screwspigot",
+        ["Plugger Spazzring"] = "Plugger Spazzring",
+        ["Forever"] = "Plugger Spazzring", -- Brewmancer Nightcap: Wowhead lists Plugger as its source
+    },
+}
+
 local function IsBoss(entry)
     if type(entry) ~= "table" or type(entry.name) ~= "string" then return false end
     if entry.ExtraList or entry.IgnoreAsSource then return false end
@@ -339,41 +353,68 @@ for _, item in ipairs(entries) do
             table.insert(wing.bosses, boss)
         end
 
+        -- One AtlasLoot entry, or one part of a split one, as a boss: a new
+        -- one, or more loot for one already listed under that name.
+        local function AddBoss(bossEntry, name, loot, merged)
+            local existing
+            for _, boss in ipairs(instance.bosses) do
+                if SameName(boss.name, name) then existing = boss; break end
+            end
+            if existing then
+                -- Same boss listed twice: keep one, with every item.
+                local seen = {}
+                for _, id in ipairs(existing.loot) do seen[id] = true end
+                for _, id in ipairs(loot) do
+                    if not seen[id] then table.insert(existing.loot, id) end
+                end
+                InWing(existing)
+            else
+                local npc = bossEntry.npcID
+                table.insert(instance.bosses, {
+                    name = name,
+                    npc = not merged and (tonumber(npc) or (type(npc) == "table" and tonumber(npc[1]))) or nil,
+                    display = not merged and type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
+                        and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
+                    rare = bossEntry.specialType == "rare" or nil,
+                    subArea = tonumber(bossEntry.SubAreaID), -- the subzone it stands in
+                    -- AtlasLoot gives a number or a range { low, high };
+                    -- 999 means a skull boss ("??" in the game).
+                    level = type(bossEntry.Level) == "table" and tonumber(bossEntry.Level[1])
+                        or tonumber(bossEntry.Level),
+                    encounters = {},
+                    loot = loot,
+                })
+                InWing(instance.bosses[#instance.bosses])
+            end
+        end
+
         for _, bossEntry in ipairs(entry.items) do
             if IsBoss(bossEntry) then
                 local cleanName = (bossEntry.name:gsub("%s+$", ""))
-                local merged = MERGE[cleanName]
-                local name = merged or cleanName
-                local existing
-                for _, boss in ipairs(instance.bosses) do
-                    if SameName(boss.name, name) then existing = boss; break end
-                end
-                local loot = ItemIDs(bossEntry)
-                if existing then
-                    -- Same boss listed twice: keep one, with every item.
-                    local seen = {}
-                    for _, id in ipairs(existing.loot) do seen[id] = true end
-                    for _, id in ipairs(loot) do
-                        if not seen[id] then table.insert(existing.loot, id) end
+                local split = SPLIT[cleanName]
+                if split then
+                    -- Its loot comes in sections, each under a header row
+                    -- naming who drops it: one boss per section.
+                    local order, parts, current = {}, {}, nil
+                    local list
+                    for _, diff in ipairs(LOOT_DIFFICULTIES) do
+                        if type(bossEntry[diff]) == "table" then list = bossEntry[diff]; break end
                     end
-                    InWing(existing)
+                    for _, row in ipairs(list or {}) do
+                        if type(row) == "table" and type(row[2]) == "string" then
+                            current = split[row[4]]
+                            if current and not parts[current] then
+                                parts[current] = {}
+                                table.insert(order, current)
+                            end
+                        elseif current and type(row) == "table" and type(row[2]) == "number" and row[2] > 0 then
+                            table.insert(parts[current], row[2])
+                        end
+                    end
+                    for _, name in ipairs(order) do AddBoss(bossEntry, name, parts[name], true) end
                 else
-                    local npc = bossEntry.npcID
-                    table.insert(instance.bosses, {
-                        name = name,
-                        npc = not merged and (tonumber(npc) or (type(npc) == "table" and tonumber(npc[1]))) or nil,
-                        display = not merged and type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
-                            and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
-                        rare = bossEntry.specialType == "rare" or nil,
-                        subArea = tonumber(bossEntry.SubAreaID), -- the subzone it stands in
-                        -- AtlasLoot gives a number or a range { low, high };
-                        -- 999 means a skull boss ("??" in the game).
-                        level = type(bossEntry.Level) == "table" and tonumber(bossEntry.Level[1])
-                            or tonumber(bossEntry.Level),
-                        encounters = {},
-                        loot = loot,
-                    })
-                    InWing(instance.bosses[#instance.bosses])
+                    local merged = MERGE[cleanName]
+                    AddBoss(bossEntry, merged or cleanName, ItemIDs(bossEntry), merged)
                 end
             end
         end
