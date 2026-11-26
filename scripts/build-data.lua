@@ -437,7 +437,7 @@ end
 -- then records of NPC ID, size and data. The data holds the name and a
 -- display list: a count (1-8), the total probability, then per display its
 -- ID, scale and probability. The list is found by that shape: the
--- probabilities must add up to the total.
+-- probabilities must add up to the total (both 0 for some single looks).
 
 local function ReadCreatureCache(path)
     local file = io.open(path, "rb")
@@ -458,7 +458,8 @@ local function ReadCreatureCache(path)
             local n = string.unpack("<I4", record, k)
             if n >= 1 and n <= 8 and k + 7 + 12 * n <= #record then
                 local total = string.unpack("<f", record, k + 4)
-                if total > 0 and total <= 1000 then
+                -- A creature with one look may store 0 for the total and its share.
+                if total >= 0 and total <= 1000 then
                     local sum, ok, first = 0, true, nil
                     for i = 0, n - 1 do
                         local id, scale, chance = string.unpack("<I4ff", record, k + 8 + 12 * i)

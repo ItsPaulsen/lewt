@@ -28,8 +28,8 @@ end
 local ACCENT = { 220 / 255, 167 / 255, 127 / 255, 1 }
 
 local STYLE = {
-    line = 14,      -- text line height for 12pt text
-    fontSize = 12,
+    line = 13,      -- text line height for 11pt text
+    fontSize = 11,  -- condensed, like AtlasLoot; secondary numbers go one smaller
     -- HUD surface (the widget): light over the game, so the world shows through.
     bg = { 2 / 255, 2 / 255, 2 / 255, 0.80 },
     -- Window surface (the browser): near-opaque for reading, in EllesmereUI's
