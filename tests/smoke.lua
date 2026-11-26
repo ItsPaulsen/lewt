@@ -31,10 +31,17 @@ debugprofilestop = function() return os.clock() * 1000 end
 GetLocale = function() return "enUS" end
 GetPhysicalScreenSize = function() return 2560, 1440 end
 issecretvalue = function() return false end
+local playerLevel = 60
+UnitLevel = function() return playerLevel end
+local units = {} -- unit token -> NPC name
+UnitExists = function(unit) return units[unit] ~= nil end
+UnitIsPlayer = function() return false end
+UnitName = function(unit) return units[unit] end
 
 local money = 1000
 GetMoney = function() return money end
-GetCoinTextureString = function(c) return tostring(c) .. "c" end
+-- Like Forever: no global GetCoinTextureString, only C_CurrencyInfo's.
+C_CurrencyInfo = { GetCoinTextureString = function(c) return tostring(c) .. "c" end }
 
 local instance = { inside = false, name = "Deadmines", id = 36 }
 IsInInstance = function() return instance.inside, instance.inside and "party" or "none" end
@@ -111,14 +118,18 @@ local function NewObject(kind, template)
         UnregisterAllEvents = function() end,
         CreateTexture = function() return NewObject("Texture") end,
         CreateFontString = function(_, _, _, template) return NewObject("FontString", template) end,
+        CreateMaskTexture = function() return NewObject("MaskTexture") end,
         SetFontObject = function(self) self._font = true end,
         SetFont = function(self) self._font = true end,
         GetJustifyH = function() return "LEFT" end,
         GetJustifyV = function() return "MIDDLE" end,
         GetTextColor = function() return 1, 1, 1, 1 end,
         GetFontObject = function() return nil end,
+        GetDisplayInfo = function() return 70001 end,
     }
     return setmetatable(object, { __index = function(_, key)
+        -- Fields like _height are plain data: missing means nil, not a method.
+        if type(key) == "string" and key:sub(1, 1) == "_" then return nil end
         return methods[key] or function() end
     end })
 end
@@ -197,6 +208,18 @@ instance.inside = true
 Fire("PLAYER_ENTERING_WORLD")
 Check(ns.CurrentRun() ~= run, "after a reset, entering starts a new run")
 
+-- Portraits: a Forever boss with no display ID is learned from its nameplate.
+instance.inside, instance.id, instance.name = true, 2974, "Blackmaw Hold"
+Fire("PLAYER_ENTERING_WORLD")
+local withermaw = ns.INSTANCES[2974].bosses[1]
+Check(withermaw.display == nil and ns.PortraitFor(2974, withermaw) == nil, "Withermaw starts without a portrait")
+units.nameplate1 = "Withermaw"
+Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+Check(ns.PortraitFor(2974, withermaw) == 70001, "Withermaw's portrait is learned from its nameplate")
+units.nameplate2 = "Some Trash Mob"
+Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+instance.id, instance.name = 36, "Deadmines"
+
 -- Group kill events tick every boss in the group.
 local uldaman
 for index, boss in ipairs(ns.INSTANCES[70].bosses) do
@@ -217,6 +240,8 @@ end
 local ok, err = pcall(ns.OpenBrowser, 36)
 Check(ok, "opening the browser: " .. tostring(err))
 Check(ns.Browser ~= nil, "the browser is built on first open")
+local focusOk, focusErr = pcall(ns.OpenBrowser, 36, 3)
+Check(focusOk, "opening the browser on a boss: " .. tostring(focusErr))
 local searchOk, searchErr = pcall(function()
     -- Find the search box: the EditBox the browser made.
     ns.Browser.Toggle(230)
@@ -227,6 +252,28 @@ for _, text in ipairs({ "vancleef", "item 273289", "zzz-nothing", "" }) do
     local okSearch, errSearch = pcall(ns.Browser.Search, text)
     Check(okSearch, "searching for '" .. text .. "': " .. tostring(errSearch))
 end
+-- Only raids that are out on Forever; the list keeps to your level.
+Check(ns.INSTANCES[409] == nil, "Molten Core isn't listed until it's out on Forever")
+Check(ns.INSTANCES[249] ~= nil, "Onyxia's Lair is listed")
+ns.Browser.Search("")
+local function Listed(id)
+    for _, listed in ipairs(ns.Browser.Listed()) do
+        if listed == id then return true end
+    end
+    return false
+end
+Check(Listed(349) and not Listed(209), "at 60 the list starts at Maraudon, not Zul'Farrak")
+playerLevel = 15
+Check(Listed(36) and not Listed(329), "at 15 Deadmines shows, Stratholme doesn't")
+Check(Listed(230), "the selected instance (Blackrock Depths) stays listed outside your level")
+LewtDB.allLevels = true
+Check(Listed(329), "All levels shows everything")
+LewtDB.allLevels = false
+ns.Browser.Search("onyxia")
+Check(Listed(249), "a search covers every level")
+ns.Browser.Search("")
+playerLevel = 60
+
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
 for _, command in ipairs({ "scale 1.2", "help", "reset" }) do

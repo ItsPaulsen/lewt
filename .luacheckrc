@@ -16,11 +16,11 @@ globals = {
 -- WoW API Lewt reads.
 read_globals = {
     "C_Item", "C_Timer", "CopyTable", "CreateFrame", "GameTooltip",
-    "GetCoinTextureString", "GetInstanceInfo", "GetItemInfo", "GetMoney",
+    "C_CurrencyInfo", "GetCoinTextureString", "GetInstanceInfo", "GetItemInfo", "GetMoney",
     "GetServerTime", "GetTime", "GetLocale", "GetPhysicalScreenSize", "IsInInstance", "Item", "issecretvalue",
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",
     "GameFontNormalSmall", "GameFontHighlightSmall", "GameFontDisableSmall",
     "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "NORMAL_FONT_COLOR", "ITEM_QUALITY_COLORS",
-    "C_AddOns", "debugprofilestop", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",
+    "C_AddOns", "CreateColor", "UnitExists", "UnitIsPlayer", "UnitName", "wipe", "UnitLevel", "debugprofilestop", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",
     "INSTANCE_RESET_SUCCESS", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE",
 }

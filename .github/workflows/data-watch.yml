@@ -1,0 +1,43 @@
+# Weekly: has WoW Forever's client build changed since Data/ was generated?
+# If so, opens an issue saying to rerun the data job (one issue per build).
+# AtlasLoot updates can't be seen from here: rerun the job after updating it.
+name: Data watch
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays, 07:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the Forever client build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ours="$(sed -n 's/^-- Client build: //p' Data/Instances.lua)"
+          latest="$(curl -fsSL -A "Lewt data watch" https://wago.tools/api/builds \
+            | python3 -c "import json, sys; print(json.load(sys.stdin)['wowf'][0]['version'])")"
+          echo "Data built from $ours; latest Forever build is $latest."
+          if [ "$ours" = "$latest" ]; then exit 0; fi
+
+          title="Forever client updated to $latest"
+          open="$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)"
+          if [ "$open" != "0" ]; then exit 0; fi
+
+          gh issue create --title "$title" --body "$(cat <<BODY
+          Lewt's data was generated from Forever client build $ours. The latest is $latest.
+
+          New builds can add bosses, change encounter IDs or open raids. To update:
+
+          1. Update AtlasLoot Forever in the game's AddOns folder.
+          2. Run \`scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns"\`.
+          3. Read its report (raids left out, unmatched bosses), then commit \`Data/\`.
+          BODY
+          )"

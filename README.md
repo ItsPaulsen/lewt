@@ -3,32 +3,34 @@
 A small widget for WoW Forever dungeons and raids, and a loot browser for planning before you go in. It shows bosses, run time and loot, and nothing else: no quests, maps, routes, drop rates, PvP or crafting.
 
 ```
-┌──────────────────────────────────────┐
-│ Deadmines                      18:42 │
-│ [■][■][■][■][■][■][■][■]             │
-│ Loot value                    4g 24s │
-└──────────────────────────────────────┘
+┌──────────────────────────────┐
+│ Deadmines              18:42 │
+│ [■]  [■]  [■]  [■]  [■]      │
+│ [■]  [■]  [■]                │
+│                       4g 24s │
+└──────────────────────────────┘
 ```
 
 ## The widget
 
 Shown only inside a dungeon or raid.
 
-- **Bosses:** one portrait each, in order. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open the browser on that instance. Rares appear once killed, since they may not spawn.
+- **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open the browser on that boss, scrolled to and highlighted. Rares appear once killed, since they may not spawn.
+- **Portraits:** Classic bosses have them from the start. Forever's new bosses aren't in any data Lewt can use, so they start as a tile with their first letter, and Lewt learns each one's portrait the first time you see that boss (nameplate, target or mouseover). Learned portraits are kept for your account.
 - **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead. Instances with wings, like Scarlet Monastery and Dire Maul, never complete, since no single run clears them.
-- **Loot value:** coin you looted plus what a vendor pays for the items you looted. Hover it to see the two parts. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
+- **Gold:** the coin you looted plus what a vendor pays for the items you looted, under the run time. Hover it for the Gold Summary: looted gold and vendor items, separately. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
 
 ## The browser
 
-`/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Every dungeon and raid, grouped and sorted by level, with each boss's loot as item icons. Hover an icon for the item, shift-click to link it, ctrl-click to try it on.
+`/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Dungeons and raids, grouped and sorted by level, with each boss's loot as item icons. The list keeps to instances near your level (within 5 levels of their recommended range; at 60 it starts at Maraudon); "All levels" shows the rest, and a search always covers everything. Hover an icon for the item, shift-click to link it, ctrl-click to try it on.
 
-One search box finds instances, bosses and items. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
+One search box finds instances, bosses and items, and shows only the bosses that match. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
 
 The browser's frames aren't built until you first open it, so it costs nothing before that. The loot data is item ID numbers only, about 24 KB.
 
 ## Look
 
-One look, always the same: a near-black panel with a 1px black border, square portraits, the Expressway font and a soft bronze accent (#DCA77F).
+One look, always the same: panels with rounded corners and a 1px black border, square portraits, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the browser's is near-opaque (#110F0C at 96%, with a faint gradient) for reading.
 
 ## Commands
 
@@ -42,7 +44,7 @@ One look, always the same: a near-black panel with a 1px black border, square po
 
 In the addons button by the minimap: click for the browser, right-click to show or hide the widget.
 
-While the browser is open, the widget shows too (a sample run when you're not in an instance) with a bronze border, and you can drag it into place. "Show widget" at the bottom of the browser's list turns it on or off.
+While the browser is open, the widget shows too (a sample run when you're not in an instance), and you can drag it into place. "Show widget" at the bottom of the browser's list turns it on or off.
 
 ## Install (development)
 
@@ -59,6 +61,7 @@ ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt"
 | `Lewt.toc` | The manifest: game version, saved variables, load order |
 | `Core/Init.lua` | Namespace, saved settings, event hub |
 | `Core/Run.lua` | The current run: kills, time, coin, items; opening the browser |
+| `Core/Portraits.lua` | Boss portraits, and learning the ones the data lacks |
 | `Core/Demo.lua` | `/lewt demo` |
 | `Core/Slash.lua` | `/lewt` and the addon compartment |
 | `UI/Style.lua` | The look, and the shared panel and border helpers |
@@ -67,6 +70,7 @@ ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt"
 | `Data/Instances.lua` | Instances and bosses. Generated |
 | `Data/Loot.lua` | Item IDs per boss. Generated |
 | `Media/Fonts/` | Expressway, with its licence (SIL Open Font License) |
+| `Media/Corners/` | Rounded-corner images, made by `scripts/make-corners.py` |
 | `Locales/` | Text. Add `deDE.lua` etc. that only override what they translate |
 | `scripts/` | The data job |
 | `tests/smoke.lua` | Headless test: loads the addon against a stubbed WoW API and plays a run |
@@ -86,7 +90,11 @@ To update, install or unpack the latest AtlasLoot Forever, then:
 scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns"
 ```
 
-It prints a report: instances it couldn't place, bosses with no kill event, and client bosses AtlasLoot has no entry for. Names that don't line up between the two sources go in the `ALIASES` table in `scripts/build-data.lua`.
+It prints a report: raids left out because they aren't out on Forever yet, instances it couldn't place, bosses with no kill event, and client bosses AtlasLoot has no entry for. Names that don't line up between the two sources go in the `ALIASES` table in `scripts/build-data.lua`.
+
+**Which raids are listed:** only raids that are out on Forever. A raid counts as out once AtlasLoot gives it Forever loot (item IDs from 250000 up) or lists it as Forever content; until then it's left out. Molten Core, Blackwing Lair and the rest appear by themselves the first time the job runs after AtlasLoot adds their Forever loot.
+
+**When to update:** the generated files record the client build and AtlasLoot version they came from. Every Monday a GitHub check compares that build with Forever's latest and opens an issue when it changed. After updating AtlasLoot, rerun the job yourself; GitHub can't see your AddOns folder.
 
 ## Testing
 

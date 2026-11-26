@@ -61,10 +61,11 @@ function ns.GetLoot(instanceID, bossIndex)
     return instance and instance[bossIndex]
 end
 
--- Open (or close) the loot browser. Its frames are built on first open.
-function ns.OpenBrowser(instanceID)
+-- Open (or close) the loot browser, optionally on a boss. Its frames are
+-- built on first open.
+function ns.OpenBrowser(instanceID, bossIndex)
     ns.BuildBrowser()
-    ns.Browser.Toggle(instanceID)
+    ns.Browser.Toggle(instanceID, bossIndex)
 end
 
 function ns.RunElapsed(run)

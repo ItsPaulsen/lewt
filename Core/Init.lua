@@ -7,6 +7,7 @@ local DEFAULTS = {
     shown = true,
     scale = 1,
     point = { "TOP", "TOP", 0, -140 },
+    portraits = {}, -- display IDs learned in game, see Core/Portraits.lua
 }
 
 -- WoW Forever hands some values to addons as "secret": they exist but can't be

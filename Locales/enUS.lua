@@ -12,16 +12,15 @@ ns.L = setmetatable({}, {
 local L = ns.L
 
 L.EMPTY = "Kills show up here"
-L.LOOT_VALUE = "Loot value"
-L.COIN = "Coin"
-L.ITEMS_COUNT = "Items (%d)"
-L.LOOT_VALUE_HINT = "Items count at what a vendor pays for them."
+L.GOLD_SUMMARY = "Gold Summary"
+L.LOOTED_GOLD = "Looted gold"
+L.ITEMS_COUNT = "Vendor items (%d)"
 L.KILLED_AT = "Killed at %s"
 L.ALIVE = "Not killed yet"
 L.LOOT = "Loot"
 L.LOADING = "Loading…"
 L.RUN_COMPLETE = "Run complete"
-L.CLICK_TO_BROWSE = "Click to see all loot here"
+L.CLICK_TO_BROWSE = "Click to open in the loot browser"
 
 L.CMD_HELP = "/lewt opens the loot browser, where you can also show and move the widget. Also: /lewt reset, demo, scale <0.5-2>"
 L.CMD_SHOWN = "Widget shown in dungeons and raids."
@@ -36,6 +35,7 @@ L.COMPARTMENT_HINT_RIGHT = "Right-click to show or hide the widget"
 -- Loot browser
 L.SEARCH = "Find an item or boss"
 L.SHOW_WIDGET = "Show widget"
+L.ALL_LEVELS = "All levels"
 L.DUNGEONS = "Dungeons"
 L.RAIDS = "Raids"
 L.NO_LOOT = "No loot listed"

@@ -1,13 +1,16 @@
 -- The widget. Shown only inside a dungeon or raid.
 --
---   ┌──────────────────────────────────────┐
---   │ The Deadmines                  12:34 │  title · run time
---   │ [■][■][■][■][■][■][■]                │  bosses, grey + tick once killed
---   │ Loot value                    4g 24s │  coin + items' vendor value; hover splits it
---   └──────────────────────────────────────┘
+--   ┌──────────────────────────────┐
+--   │ Deadmines              18:42 │  title · run time
+--   │ [■]  [■]  [■]  [■]  [■]      │  bosses, 5 per row, grey + tick once killed
+--   │ [■]  [■]  [■]                │
+--   │                       4g 24s │  coin + items' vendor value; hover splits it
+--   └──────────────────────────────┘
 --
--- One content inset (PAD) on every side. Text on the left and the icon row
--- share the left edge; the run time and loot total share the right edge.
+-- One content inset (PAD) on every side. The widget is always exactly one
+-- full row of portraits wide, so its width never changes between instances
+-- and the last column lines up with the run time and loot total. Text and
+-- the first column share the left edge.
 -- Colours, fonts and chrome come from Style.lua; the text line height does
 -- too, because it follows the font.
 local _, ns = ...
@@ -16,13 +19,12 @@ local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
 local PAD = 8          -- content inset, all sides
 local LINE = 12        -- text line height; set from the style in Layout()
-local ICON = 28        -- boss portrait size
+local ICON = 32        -- boss portrait size
 local GAP = 6          -- between portraits, and between rows
-local PER_ROW = 8      -- portraits per row before wrapping
-local MIN_CONTENT = 200 -- narrowest content width, so the title has room
+local PER_ROW = 5      -- portraits per row before wrapping
+local CONTENT_W = PER_ROW * ICON + (PER_ROW - 1) * GAP -- one full row: 184
 local CHECK = 12       -- killed tick size
 
-local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
 local frame = CreateFrame("Frame", "LewtWidget", UIParent)
@@ -51,12 +53,8 @@ empty:SetHeight(ICON)
 empty:SetJustifyH("LEFT")
 empty:SetText(L.EMPTY)
 
--- Footer: the same label-left, value-right pair as the header above it.
-local lootLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+-- Footer: the gold total, no label, right-aligned under the run time.
 local lootTotal = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-lootLabel:SetPoint("BOTTOMLEFT", PAD, PAD)
-lootLabel:SetJustifyH("LEFT")
-lootLabel:SetText(L.LOOT_VALUE)
 lootTotal:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 lootTotal:SetJustifyH("RIGHT")
 
@@ -120,12 +118,15 @@ local function GetPortrait(index)
     p:SetScript("OnMouseUp", function(self, button)
         if button == "LeftButton" and not frame.dragging and self.run then
             GameTooltip:Hide()
-            ns.OpenBrowser(self.run.instanceID)
+            ns.OpenBrowser(self.run.instanceID, self.index)
         end
     end)
 
     p.art = p:CreateTexture(nil, "ARTWORK")
     p.art:SetAllPoints()
+    -- The boss's first letter, on a plain tile, when there's no portrait yet.
+    p.initial = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.initial:SetPoint("CENTER")
 
     -- A 1px black edge, drawn inside the portrait.
     p.edge = ns.CreatePixelBorder(p, "OVERLAY", -1)
@@ -139,25 +140,15 @@ local function GetPortrait(index)
     return p
 end
 
--- The game draws creature portraits round. The square shape crops to the
--- largest square inside that circle, so no transparent corners show.
-local SQUARE_CROP = 0.1464  -- (1 - 1/sqrt(2)) / 2
-
-local function SetArt(p, boss)
+local function SetArt(p, boss, instanceID)
     p.edge:SetColor(0, 0, 0, 1)
-    local art = p.art
-    if boss.display and SetPortraitTextureFromCreatureDisplayID then
-        SetPortraitTextureFromCreatureDisplayID(art, boss.display)
-        art:SetTexCoord(SQUARE_CROP, 1 - SQUARE_CROP, SQUARE_CROP, 1 - SQUARE_CROP)
-    else
-        art:SetTexture(FALLBACK_ICON)
-        art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    end
+    ns.DrawPortrait(p.art, p.initial, instanceID, boss)
 end
 
 local function SetKilled(p, killed)
     p.art:SetDesaturated(killed)
     p.art:SetAlpha(killed and 0.45 or 1)
+    p.initial:SetAlpha(killed and 0.45 or 1)
     p.check:SetShown(killed)
 end
 
@@ -170,8 +161,23 @@ function ns.FormatDuration(seconds)
     return ("%d:%02d"):format(m, s)
 end
 
+-- Money as "4[g] 28[s] 8[c]" with the coin icons. Forever has the game's own
+-- formatter under C_CurrencyInfo (older clients had it global); if neither
+-- exists, Lewt builds the same thing itself.
+local COIN = "%d|TInterface\\MoneyFrame\\UI-%sIcon:0:0:2:0|t"
+local function FormatCoins(copper)
+    local parts = {}
+    local gold, silver, rest = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    if gold > 0 then table.insert(parts, COIN:format(gold, "Gold")) end
+    if silver > 0 then table.insert(parts, COIN:format(silver, "Silver")) end
+    if rest > 0 then table.insert(parts, COIN:format(rest, "Copper")) end
+    return table.concat(parts, " ")
+end
+local CoinText = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString)
+    or _G.GetCoinTextureString or FormatCoins
+
 local function Money(copper)
-    local text = copper > 0 and GetCoinTextureString(copper)
+    local text = copper > 0 and CoinText(copper)
     return (text and text ~= "") and text or "0"
 end
 
@@ -179,10 +185,9 @@ footer:SetScript("OnEnter", function(self)
     local run = ns.DisplayRun()
     if not run then return end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
-    GameTooltip:AddLine(L.LOOT_VALUE, 1, 1, 1)
-    GameTooltip:AddDoubleLine(L.COIN, Money(run.money), 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddLine(L.GOLD_SUMMARY, 1, 1, 1)
+    GameTooltip:AddDoubleLine(L.LOOTED_GOLD, Money(run.money), 0.6, 0.6, 0.6, 1, 1, 1)
     GameTooltip:AddDoubleLine(L.ITEMS_COUNT:format(run.itemCount), Money(run.itemValue), 0.6, 0.6, 0.6, 1, 1, 1)
-    GameTooltip:AddLine(L.LOOT_VALUE_HINT, 0.6, 0.6, 0.6, true)
     GameTooltip:Show()
 end)
 footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -231,10 +236,9 @@ local function ApplyStyle()
     ns.StyleText(title, "title", style, colors)
     ns.StyleText(timer, "value", style, colors)
     ns.StyleText(lootTotal, "value", style, colors)
-    ns.StyleText(lootLabel, "label", style, colors)
     ns.StyleText(empty, "label", style, colors)
 
-    for _, fs in ipairs({ title, timer, lootLabel, lootTotal }) do
+    for _, fs in ipairs({ title, timer, lootTotal }) do
         fs:SetHeight(LINE)
     end
     footer:SetHeight(LINE)
@@ -250,9 +254,8 @@ local function Layout()
     end
 
     if not style then ApplyStyle() end
-    -- A bronze border while the browser is open says "you can move this now",
-    -- and it sits above the browser so it can always be grabbed.
-    ApplyChrome(style, ns.preview and colors.title or nil)
+    -- While the browser is open it sits above it, so it can always be grabbed.
+    ApplyChrome(style)
     frame:SetFrameStrata(ns.preview and "DIALOG" or "MEDIUM")
     title:SetText(run.name or "")
     UpdateTimer()
@@ -265,7 +268,8 @@ local function Layout()
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
         p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
-        SetArt(p, entry.boss)
+        ns.StyleText(p.initial, "label", style, colors)
+        SetArt(p, entry.boss, run.instanceID)
         SetKilled(p, entry.kill ~= nil)
         p:Show()
     end
@@ -274,13 +278,11 @@ local function Layout()
     end
     empty:SetShown(#entries == 0)
 
-    local columns = math.min(math.max(#entries, 1), PER_ROW)
     local rows = math.max(1, math.ceil(#entries / PER_ROW))
-    local iconsWidth = columns * ICON + (columns - 1) * GAP
     local iconsHeight = rows * ICON + (rows - 1) * GAP
 
     frame:SetSize(
-        PAD + math.max(iconsWidth, MIN_CONTENT) + PAD,
+        PAD + CONTENT_W + PAD,
         PAD + LINE + GAP + iconsHeight + GAP + LINE + PAD
     )
     frame:Show()

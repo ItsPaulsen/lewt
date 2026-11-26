@@ -30,7 +30,12 @@ local ACCENT = { 220 / 255, 167 / 255, 127 / 255, 1 }
 local STYLE = {
     line = 14,      -- text line height for 12pt text
     fontSize = 12,
+    -- HUD surface (the widget): light over the game, so the world shows through.
     bg = { 2 / 255, 2 / 255, 2 / 255, 0.80 },
+    -- Window surface (the browser): near-opaque for reading, in EllesmereUI's
+    -- warm near-black (#110F0C), a touch lighter at the top for depth.
+    windowBg = { 0.069, 0.058, 0.047, 0.96 },
+    windowBgTop = { 0.098, 0.085, 0.071, 0.96 },
     borderColor = { 0, 0, 0, 1 },
     font = LATIN_FONT_OK and EXPRESSWAY or nil,
     colors = {
@@ -87,15 +92,123 @@ function ns.CreatePixelBorder(frame, layer, sublevel)
     return border
 end
 
--- A panel's surface and border, coloured by a style.
-function ns.CreateChrome(frame)
-    local bg = frame:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints()
-    local border = ns.CreatePixelBorder(frame, "BORDER")
-    return function(style, borderColor)
-        bg:SetColorTexture(unpack(style.bg))
-        border:SetColor(unpack(borderColor or style.borderColor))
+-- A panel's surface and border, with rounded corners, coloured by a style.
+-- kind "window" gets the window surface with its gradient; anything else the
+-- HUD surface.
+--
+-- WoW has no corner radius, so the shape is built from pieces:
+--   surface: a middle band, two side bands, and a quarter disk in each corner
+--   border:  four straight 1px edges, and a ring in each corner, which is a
+--            quarter disk with the inner disk masked out
+-- The corner images (Media/Corners, made by scripts/make-corners.py) are white
+-- and tinted here. Sizes use physical pixels, so the ring stays 1px.
+local CORNERS = "Interface\\AddOns\\" .. addonName .. "\\Media\\Corners\\"
+local RADIUS = 6
+local CORNER_KEYS = { "tl", "tr", "bl", "br" }
+local CORNER_POINT = { tl = "TOPLEFT", tr = "TOPRIGHT", bl = "BOTTOMLEFT", br = "BOTTOMRIGHT" }
+local CORNER_SIGN = { tl = { 1, -1 }, tr = { -1, -1 }, bl = { 1, 1 }, br = { -1, 1 } }
+
+local function Lerp(a, b, t)
+    return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t }
+end
+
+local function SetGradient(texture, bottom, top)
+    texture:SetColorTexture(1, 1, 1, 1)
+    local ok = CreateColor and pcall(texture.SetGradient, texture, "VERTICAL",
+        CreateColor(unpack(bottom)), CreateColor(unpack(top)))
+    if not ok then texture:SetColorTexture(unpack(Lerp(bottom, top, 0.5))) end
+end
+
+function ns.CreateChrome(frame, kind)
+    local function Texture(layer) return frame:CreateTexture(nil, layer) end
+    local mid, left, right = Texture("BACKGROUND"), Texture("BACKGROUND"), Texture("BACKGROUND")
+    local edges = { top = Texture("BORDER"), bottom = Texture("BORDER"), left = Texture("BORDER"), right = Texture("BORDER") }
+    local fills, rings, masks = {}, {}, {}
+    for _, key in ipairs(CORNER_KEYS) do
+        fills[key] = Texture("BACKGROUND")
+        fills[key]:SetTexture(CORNERS .. "fill-" .. key)
+        rings[key] = Texture("BORDER")
+        rings[key]:SetTexture(CORNERS .. "fill-" .. key)
+        masks[key] = frame:CreateMaskTexture()
+        masks[key]:SetTexture(CORNERS .. "inv-" .. key, "CLAMPTOWHITE", "CLAMPTOWHITE")
+        rings[key]:AddMaskTexture(masks[key])
     end
+
+    local last -- the last style and border colour, to redraw on resize
+
+    local function Apply(style, borderColor)
+        last = { style, borderColor }
+        local px, r = Pixel(frame), RADIUS
+        local inner = r - px
+
+        -- Placement.
+        mid:ClearAllPoints()
+        mid:SetPoint("TOPLEFT", r, -px)
+        mid:SetPoint("BOTTOMRIGHT", -r, px)
+        left:ClearAllPoints()
+        left:SetPoint("TOPLEFT", px, -r)
+        left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", r, r)
+        right:ClearAllPoints()
+        right:SetPoint("TOPRIGHT", -px, -r)
+        right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -r, r)
+        for _, key in ipairs(CORNER_KEYS) do
+            local point, sx, sy = CORNER_POINT[key], CORNER_SIGN[key][1], CORNER_SIGN[key][2]
+            fills[key]:ClearAllPoints()
+            fills[key]:SetPoint(point, sx * px, sy * px)
+            fills[key]:SetSize(inner, inner)
+            rings[key]:ClearAllPoints()
+            rings[key]:SetPoint(point)
+            rings[key]:SetSize(r, r)
+            masks[key]:ClearAllPoints()
+            masks[key]:SetPoint(point, sx * px, sy * px)
+            masks[key]:SetSize(inner, inner)
+        end
+        edges.top:ClearAllPoints()
+        edges.top:SetPoint("TOPLEFT", r, 0)
+        edges.top:SetPoint("TOPRIGHT", -r, 0)
+        edges.top:SetHeight(px)
+        edges.bottom:ClearAllPoints()
+        edges.bottom:SetPoint("BOTTOMLEFT", r, 0)
+        edges.bottom:SetPoint("BOTTOMRIGHT", -r, 0)
+        edges.bottom:SetHeight(px)
+        edges.left:ClearAllPoints()
+        edges.left:SetPoint("TOPLEFT", 0, -r)
+        edges.left:SetPoint("BOTTOMLEFT", 0, r)
+        edges.left:SetWidth(px)
+        edges.right:ClearAllPoints()
+        edges.right:SetPoint("TOPRIGHT", 0, -r)
+        edges.right:SetPoint("BOTTOMRIGHT", 0, r)
+        edges.right:SetWidth(px)
+
+        -- Surface colour. The window's gradient runs over the whole height,
+        -- so each piece takes the colour of its own stretch of it.
+        if kind == "window" then
+            local h = math.max(frame:GetHeight() or 1, 2 * r + 1)
+            local bottom, top = style.windowBg, style.windowBgTop
+            local function At(y) return Lerp(bottom, top, y / h) end -- y from the bottom
+            SetGradient(mid, At(px), At(h - px))
+            SetGradient(left, At(r), At(h - r))
+            SetGradient(right, At(r), At(h - r))
+            for _, key in ipairs(CORNER_KEYS) do
+                local y = (key == "tl" or key == "tr") and h - r / 2 or r / 2
+                fills[key]:SetVertexColor(unpack(At(y)))
+            end
+        else
+            for _, piece in ipairs({ mid, left, right }) do piece:SetColorTexture(unpack(style.bg)) end
+            for _, key in ipairs(CORNER_KEYS) do fills[key]:SetVertexColor(unpack(style.bg)) end
+        end
+
+        -- Border colour.
+        local border = borderColor or style.borderColor
+        for _, edge in pairs(edges) do edge:SetColorTexture(unpack(border)) end
+        for _, key in ipairs(CORNER_KEYS) do rings[key]:SetVertexColor(unpack(border)) end
+    end
+
+    -- The window's gradient depends on its height; the widget changes size.
+    frame:HookScript("OnSizeChanged", function()
+        if last then Apply(last[1], last[2]) end
+    end)
+    return Apply
 end
 
 -- Redraw when the screen or UI scale changes, so 1px lines stay 1px.
