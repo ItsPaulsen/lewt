@@ -380,6 +380,24 @@ for _, item in ipairs(entries) do
     end
 end
 
+-- Bosses neither AtlasLoot nor the client's kill events list, added by hand
+-- (by client instance ID), after AtlasLoot's so its loot keeps its places.
+-- Checked on the instance's Wowhead zone page.
+local EXTRA_BOSSES = {
+    [3039] = { -- Krol'dok Stronghold
+        { name = "Kroog", npc = 262716, rare = true }, -- a rare elite there
+    },
+}
+for id, extras in pairs(EXTRA_BOSSES) do
+    local instance = instances[id]
+    if instance then
+        for _, extra in ipairs(extras) do
+            table.insert(instance.bosses, { name = extra.name, npc = extra.npc, rare = extra.rare,
+                encounters = {}, loot = {} })
+        end
+    end
+end
+
 -- Client encounter name -> AtlasLoot boss names, where names don't line up:
 -- one kill event for a group of bosses, or the two sources naming a boss
 -- differently. Checked by hand; extend when the report lists a new mismatch.

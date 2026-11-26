@@ -80,6 +80,7 @@ return {
         ["Bossman Toof"] = { display = 14424, npc = 264773, source = "wowhead.com/forever/npc=264773" },
         ["Nar'gurk"] = { display = 141215, npc = 258964, source = "wowhead.com/forever/npc=258964" },
         ["Overlord Mugg"] = { display = 141218, npc = 258968, source = "wowhead.com/forever/npc=258968" },
+        ["Kroog"] = { display = 17273, npc = 262716, source = "wowhead.com/forever/npc=262716" },
     },
     ["Stormwind Stockade"] = {
         ["Dextren Ward"] = { display = 2149, npc = 1663, source = "wowhead.com/forever/npc=1663" },

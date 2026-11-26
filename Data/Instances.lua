@@ -316,6 +316,7 @@ ns.INSTANCES = {
             { name = "Bossman Toof", display = 14424 },
             { name = "Nar'gurk", encounters = { 3449 }, display = 141215 },
             { name = "Overlord Mugg", encounters = { 3451 }, display = 141218 },
+            { name = "Kroog", npc = 262716, display = 17273, rare = true },
         },
     },
     [129] = {
