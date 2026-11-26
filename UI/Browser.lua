@@ -48,6 +48,8 @@ local function Build()
     local SIDE_TEXT_X = PAD + ROW_INSET
     local SIDE_TEXT_RIGHT = PAD + ROW_INSET
     local WHEEL_STEP = 48
+    -- EllesmereUI's input surface: dark and recessed (search field, close box).
+    local SEARCH_BG = { 0.030, 0.023, 0.018, 0.35 }
     local BOSS_X = PAD + LIST_W + PAD
     local ITEM_X = BOSS_X + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
@@ -94,8 +96,12 @@ local function Build()
     close.icon:SetSize(12, 12)
     close.icon:SetPoint("CENTER")
     close.icon:SetTexture(ns.CROSS)
+    -- Boxed like the search field: its dark recessed surface and faint border
+    -- (10% white, 15% on hover), 3px corners.
+    local ApplyCloseBox = ns.CreateChrome(close, nil, 3)
     local function TintClose(hover)
         close.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
+        ApplyCloseBox(style, { 1, 1, 1, hover and 0.15 or 0.10 }, SEARCH_BG)
     end
     close:SetScript("OnEnter", function() TintClose(true) end)
     close:SetScript("OnLeave", function() TintClose(false) end)
@@ -122,7 +128,6 @@ local function Build()
     -- EllesmereUI's search field: a dark, recessed surface and a faint white
     -- border, 10% at rest and 15% on hover or focus. While it holds text the
     -- border turns accent, so a filtered list always shows why.
-    local SEARCH_BG = { 0.030, 0.023, 0.018, 0.35 }
     local function UpdateSearchBorder()
         local border
         if search:GetText() ~= "" then
@@ -264,9 +269,16 @@ local function Build()
         Gradient(fadeTop, "VERTICAL", { head[1], head[2], head[3], 0 }, { head[1], head[2], head[3], 1 })
         UpdateListFades()
     end
-    local divider = frame:CreateTexture(nil, "ARTWORK")
-    divider:SetPoint("TOP", frame, "TOPLEFT", ITEM_X - PAD / 2, -BODY_TOP)
-    divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
+    -- The boss/loot divider: the same hairline as above the switches, standing
+    -- up: 0% to 12% white at its middle and back. Two halves, one gradient each.
+    local DIVIDER_X = ITEM_X - PAD / 2
+    local MID_Y = (H - BODY_TOP + PAD) / 2 -- halfway, from the bottom
+    local dividerTop = frame:CreateTexture(nil, "ARTWORK")
+    dividerTop:SetPoint("TOP", frame, "TOPLEFT", DIVIDER_X, -BODY_TOP)
+    dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", DIVIDER_X, MID_Y)
+    local dividerBottom = frame:CreateTexture(nil, "ARTWORK")
+    dividerBottom:SetPoint("TOP", frame, "BOTTOMLEFT", DIVIDER_X, MID_Y)
+    dividerBottom:SetPoint("BOTTOM", frame, "BOTTOMLEFT", DIVIDER_X, PAD)
 
     -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
     -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
@@ -294,25 +306,34 @@ local function Build()
         return hover
     end
 
-    -- A setting row: its label on the left, an EllesmereUI-style switch on the
-    -- right (lined up with the list's level numbers). The whole row toggles
-    -- it; no hover surface. get() reads the setting; a click flips it and
-    -- calls row.onChange (set later, where the renderers exist).
+    -- A setting row: a checkbox, lined up with the list's text, then its label.
+    -- The box is EllesmereUI's at our scale: a dark fill (its 0.112, 0.105,
+    -- 0.098) with a faint white border (10%, as the search field), 3px
+    -- corners, and when checked an accent square inset 3px. The whole row
+    -- toggles it; no hover surface. get() reads the setting; a click flips it
+    -- and calls row.onChange (set later, where the renderers exist).
+    local BOX, BOX_INSET = 14, 3
+    local BOX_BG = { 0.112, 0.105, 0.098, 1 }
     local checkboxes = {}
     local function Checkbox(bottom, labelKey, get, set)
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(SIDE_INNER_W, CONTROL_H)
         row:SetPoint("BOTTOMLEFT", PAD, bottom)
-        row.switch = ns.CreateSwitch(row)
-        row.switch.frame:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.box = CreateFrame("Frame", nil, row)
+        row.box:SetSize(BOX, BOX)
+        row.box:SetPoint("LEFT", ROW_INSET, 0)
+        row.applyBox = ns.CreateChrome(row.box, nil, 3)
+        row.fill = row.box:CreateTexture(nil, "ARTWORK")
+        row.fill:SetPoint("TOPLEFT", BOX_INSET, -BOX_INSET)
+        row.fill:SetPoint("BOTTOMRIGHT", -BOX_INSET, BOX_INSET)
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.label:SetPoint("LEFT", ROW_INSET, 0)
-        row.label:SetPoint("RIGHT", row.switch.frame, "LEFT", -GAP, 0)
+        row.label:SetPoint("LEFT", row.box, "RIGHT", GAP, 0)
+        row.label:SetPoint("RIGHT", -ROW_INSET, 0)
         row.label:SetJustifyH("LEFT")
         row.labelKey, row.get = labelKey, get
         row:SetScript("OnClick", function(self)
             set(not get())
-            self.switch:SetOn(get(), true)
+            self.fill:SetShown(get())
             if self.onChange then self.onChange() end
         end)
         table.insert(checkboxes, row)
@@ -892,8 +913,11 @@ local function Build()
         ApplyChrome(style)
         ApplySidebar(style.sidebarBg)
         ApplyListFoot()
-        divider:SetColorTexture(1, 1, 1, 0.07)
-        divider:SetWidth(ns.Pixel(frame))
+        -- VERTICAL gradients run bottom to top.
+        Gradient(dividerTop, "VERTICAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
+        Gradient(dividerBottom, "VERTICAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
+        dividerTop:SetWidth(ns.Pixel(frame))
+        dividerBottom:SetWidth(ns.Pixel(frame))
         -- The breadcrumb matches the sidebar's section headers: accent, a size up.
         ns.StyleText(heading, "title", style, colors, style.fontSize + 1)
         ns.StyleText(search, "value", style, colors)
@@ -904,7 +928,8 @@ local function Build()
         for _, row in ipairs(checkboxes) do
             ns.StyleText(row.label, "value", style, colors)
             row.label:SetText(L[row.labelKey])
-            row.switch:SetAccent(unpack(colors.title))
+            row.applyBox(style, { 1, 1, 1, 0.10 }, BOX_BG)
+            row.fill:SetColorTexture(unpack(colors.title))
         end
         UpdateSearchBorder()
         TintClear(false)
@@ -913,7 +938,7 @@ local function Build()
 
     frame:SetScript("OnShow", function()
         ApplyStyle()
-        for _, row in ipairs(checkboxes) do row.switch:SetOn(row.get()) end
+        for _, row in ipairs(checkboxes) do row.fill:SetShown(row.get()) end
         ns.SetPreview(true, chosen)
         pcall(itemEvents.RegisterEvent, itemEvents, "GET_ITEM_INFO_RECEIVED")
         Render()

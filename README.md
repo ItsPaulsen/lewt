@@ -48,7 +48,7 @@ One look, always the same: panels with 3px rounded corners and a faint white 1px
 
 In the addons button by the minimap: click for the browser, right-click to show or hide the widget.
 
-While the browser is open, the widget shows too (a sample run when you're not in an instance), and you can drag it into place. "Show widget", a switch at the bottom of the browser's list, turns it on or off.
+While the browser is open, the widget shows too (a sample run when you're not in an instance), and you can drag it into place. "Show widget", a checkbox at the bottom of the browser's list, turns it on or off.
 
 ## Install (development)
 
