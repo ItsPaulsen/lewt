@@ -5,7 +5,9 @@
 -- 1.60.1.71139, via wago.tools) and AtlasLoot Forever's loot tables (GPL-2.0).
 
 -- [instanceID] = { [boss index] = { item IDs } }, in Data/Instances.lua's order.
-LewtLoot = {
+local _, ns = ...
+
+ns.LOOT = {
     [36] = { -- Deadmines
         { 872, 5187, 273289, 251362, 251364, 253906 },
         { 5443, 5444 },

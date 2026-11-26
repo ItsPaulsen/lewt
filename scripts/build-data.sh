@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates Data/Instances.lua and Lewt_Browser/Data/Loot.lua.
+# Regenerates Data/Instances.lua and Data/Loot.lua.
 #
 # Usage: scripts/build-data.sh <AddOns folder that holds AtlasLoot Forever>
 # For example: scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns"
@@ -23,5 +23,4 @@ BUILD="$(curl -fsSL -A "Lewt data job" "https://wago.tools/api/builds" \
     | python3 -I -c "import json,sys; print(json.load(sys.stdin)['$BRANCH'][0]['version'])")"
 
 cd "$ROOT"
-mkdir -p Lewt_Browser/Data
 lua scripts/build-data.lua "$ADDONS" "$TMP/DungeonEncounter.csv" "$TMP/Map.csv" "$BUILD"

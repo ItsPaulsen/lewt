@@ -24,7 +24,7 @@ Shown only inside a dungeon or raid.
 
 One search box finds instances, bosses and items. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
 
-The browser is its own addon, `Lewt_Browser`, loaded on demand. Until you open it or hover a boss for loot, its code and loot data aren't loaded at all.
+The browser's frames aren't built until you first open it, so it costs nothing before that. The loot data is item ID numbers only, about 24 KB.
 
 ## Look
 
@@ -46,33 +46,30 @@ While the browser is open, the widget shows too (a sample run when you're not in
 
 ## Install (development)
 
-Link both addons into the game's AddOns folder, so edits show up after `/reload`:
+Link the repo into the game's AddOns folder, so edits show up after `/reload`:
 
 ```bash
 ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt"
-```
-
-```bash
-ln -s "$PWD/Lewt_Browser" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt_Browser"
 ```
 
 ## Where things are
 
 | | |
 |---|---|
-| `Lewt.toc` | The widget addon's manifest: game version, saved variables, load order |
+| `Lewt.toc` | The manifest: game version, saved variables, load order |
 | `Core/Init.lua` | Namespace, saved settings, event hub |
 | `Core/Run.lua` | The current run: kills, time, coin, items; opening the browser |
 | `Core/Demo.lua` | `/lewt demo` |
 | `Core/Slash.lua` | `/lewt` and the addon compartment |
 | `UI/Style.lua` | The look, and the shared panel and border helpers |
 | `UI/Widget.lua` | The widget |
+| `UI/Browser.lua` | The loot browser, built on first open |
 | `Data/Instances.lua` | Instances and bosses. Generated |
-| `Lewt_Browser/` | The browser addon: `Browser.lua`, and `Data/Loot.lua` (generated) |
+| `Data/Loot.lua` | Item IDs per boss. Generated |
 | `Media/Fonts/` | Expressway, with its licence (SIL Open Font License) |
 | `Locales/` | Text. Add `deDE.lua` etc. that only override what they translate |
 | `scripts/` | The data job |
-| `tests/smoke.lua` | Headless test: loads both addons against a stubbed WoW API and plays a run |
+| `tests/smoke.lua` | Headless test: loads the addon against a stubbed WoW API and plays a run |
 
 ## Data
 
@@ -110,7 +107,7 @@ Lewt follows Blizzard's UI Add-On Development Policy and the WoW API's limits:
 
 ## Release
 
-Tag a version and push it. The packager builds one zip with both addons:
+Tag a version and push it. The packager builds the zip:
 
 ```bash
 git tag v0.1.0 && git push --tags

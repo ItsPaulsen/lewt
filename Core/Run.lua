@@ -55,26 +55,16 @@ function ns.InstanceData(run)
     return run and ns.INSTANCES[run.instanceID]
 end
 
--- Item IDs for one boss. Loot lives in the Lewt_Browser addon, which the game
--- loads only when first asked, so it costs nothing until someone looks.
+-- Item IDs for one boss (Data/Loot.lua).
 function ns.GetLoot(instanceID, bossIndex)
-    if not LewtLoot and C_AddOns.LoadAddOn then
-        C_AddOns.LoadAddOn("Lewt_Browser")
-    end
-    local instance = LewtLoot and LewtLoot[instanceID]
+    local instance = ns.LOOT and ns.LOOT[instanceID]
     return instance and instance[bossIndex]
 end
 
--- Open (or close) the loot browser, loading it first if needed.
+-- Open (or close) the loot browser. Its frames are built on first open.
 function ns.OpenBrowser(instanceID)
-    if not LewtLoot and C_AddOns.LoadAddOn then
-        C_AddOns.LoadAddOn("Lewt_Browser")
-    end
-    if ns.Browser then
-        ns.Browser.Toggle(instanceID)
-    else
-        ns.Print(ns.L.BROWSER_MISSING)
-    end
+    ns.BuildBrowser()
+    ns.Browser.Toggle(instanceID)
 end
 
 function ns.RunElapsed(run)

@@ -1,10 +1,5 @@
 package-as: Lewt
 
-# Lewt_Browser is its own addon (loaded on demand). It lives in this repo and
-# ships as a second folder in the same zip.
-move-folders:
-  Lewt/Lewt_Browser: Lewt_Browser
-
 ignore:
   - README.md
   - CHANGELOG.md

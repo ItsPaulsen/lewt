@@ -1,4 +1,4 @@
--- Headless smoke test: loads Lewt and Lewt_Browser against a stubbed WoW API
+-- Headless smoke test: loads Lewt against a stubbed WoW API
 -- and plays through a run. It catches errors and wrong data shapes, not
 -- visuals; the game is still the judge of how things look.
 --
@@ -72,8 +72,11 @@ C_Timer = {
 
 -- Frames: every method exists; the ones the code reads back return sensible values.
 local registry = {}
-local function NewObject(kind)
+local function NewObject(kind, template)
     local object = { _scripts = {}, _shown = kind ~= "Frame", _text = "", _points = {} }
+    -- Like the game: a FontString needs a font (a template, SetFontObject or
+    -- SetFont) before SetText, or it errors with "Font not set".
+    object._font = kind ~= "FontString" or template ~= nil
     local methods = {
         GetScript = function(self, name) return self._scripts[name] end,
         SetScript = function(self, name, fn) self._scripts[name] = fn end,
@@ -90,6 +93,7 @@ local function NewObject(kind)
         SetShown = function(self, shown) if shown then self:Show() else self:Hide() end end,
         IsShown = function(self) return self._shown end,
         SetText = function(self, text)
+            if not self._font then error("FontString:SetText(): Font not set", 2) end
             self._text = text
             if self._scripts.OnTextChanged then self._scripts.OnTextChanged(self) end
         end,
@@ -106,7 +110,9 @@ local function NewObject(kind)
         RegisterEvent = function(self, event) registry[event] = registry[event] or {}; table.insert(registry[event], self) end,
         UnregisterAllEvents = function() end,
         CreateTexture = function() return NewObject("Texture") end,
-        CreateFontString = function() return NewObject("FontString") end,
+        CreateFontString = function(_, _, _, template) return NewObject("FontString", template) end,
+        SetFontObject = function(self) self._font = true end,
+        SetFont = function(self) self._font = true end,
         GetJustifyH = function() return "LEFT" end,
         GetJustifyV = function() return "MIDDLE" end,
         GetTextColor = function() return 1, 1, 1, 1 end,
@@ -121,18 +127,6 @@ UIParent = NewObject("Frame")
 GameTooltip = NewObject("Frame")
 SetPortraitTextureFromCreatureDisplayID = function() end
 HandleModifiedItemClick = function() end
-
-local addonsLoaded = {}
-C_AddOns = {
-    LoadAddOn = function(name)
-        if name ~= "Lewt_Browser" or addonsLoaded[name] then return true end
-        addonsLoaded[name] = true
-        for _, file in ipairs({ "Lewt_Browser/Data/Loot.lua", "Lewt_Browser/Browser.lua" }) do
-            assert(loadfile(file))("Lewt_Browser", {})
-        end
-        return true
-    end,
-}
 
 local function Fire(event, ...)
     for _, frame in ipairs(registry[event] or {}) do
@@ -213,7 +207,7 @@ Check(uldaman and #uldaman.encounters > 0, "Olaf shares The Lost Dwarves' kill e
 -- Loot, demo and browser ----------------------------------------------------------
 
 local loot = ns.GetLoot(36, 1)
-Check(loot and #loot > 0, "Rhahk'Zor has loot, loaded on demand")
+Check(loot and #loot > 0, "Rhahk'Zor has loot")
 
 for _, arg in ipairs({ "", "next", "raid", "" }) do
     local ok, err = pcall(ns.Demo, arg)
@@ -222,7 +216,7 @@ end
 
 local ok, err = pcall(ns.OpenBrowser, 36)
 Check(ok, "opening the browser: " .. tostring(err))
-Check(LewtBrowser == nil or true, "browser loads")
+Check(ns.Browser ~= nil, "the browser is built on first open")
 local searchOk, searchErr = pcall(function()
     -- Find the search box: the EditBox the browser made.
     ns.Browser.Toggle(230)

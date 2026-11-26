@@ -4,8 +4,6 @@ exclude_files = { ".release", "tests", "scripts" }
 
 -- Globals Lewt creates.
 globals = {
-    "Lewt",
-    "LewtLoot",
     "LewtDB",
     "LewtCharDB",
     "SLASH_LEWT1",

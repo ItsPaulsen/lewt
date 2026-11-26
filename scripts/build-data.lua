@@ -8,7 +8,7 @@
 --
 -- Writes:
 --   Data/Instances.lua               instances and bosses, loaded at login
---   Lewt_Browser/Data/Loot.lua       item IDs per boss, loaded on demand
+--   Data/Loot.lua                    item IDs per boss
 --
 -- Run it through scripts/build-data.sh, which fetches the client tables.
 -- Usage: lua scripts/build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build>
@@ -458,7 +458,7 @@ for instanceID, instance in pairs(ns.INSTANCES) do
 end
 ]])
 
-local loot = { HEADER:format(build), "-- [instanceID] = { [boss index] = { item IDs } }, in Data/Instances.lua's order.", "LewtLoot = {" }
+local loot = { HEADER:format(build), "-- [instanceID] = { [boss index] = { item IDs } }, in Data/Instances.lua's order.", "local _, ns = ...", "", "ns.LOOT = {" }
 for _, id in ipairs(ids) do
     table.insert(loot, ("    [%d] = { -- %s"):format(id, instances[id].name))
     for _, boss in ipairs(instances[id].bosses) do
@@ -475,7 +475,7 @@ local function Write(path, lines)
 end
 
 Write("Data/Instances.lua", out)
-Write("Lewt_Browser/Data/Loot.lua", loot)
+Write("Data/Loot.lua", loot)
 
 -- Report -------------------------------------------------------------------------------
 

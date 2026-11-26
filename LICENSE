@@ -10,7 +10,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
 PARTICULAR PURPOSE. See the GNU General Public License below for more details.
 
-Lewt's loot data (Data/Instances.lua, Lewt_Browser/Data/Loot.lua) is generated
+Lewt's loot data (Data/Instances.lua, Data/Loot.lua) is generated
 in part from AtlasLoot Forever's loot tables, which are licensed under the GNU
 General Public License version 2.
 

@@ -13,8 +13,10 @@
 Locales\enUS.lua
 Core\Init.lua
 Data\Instances.lua
+Data\Loot.lua
 Core\Run.lua
 Core\Demo.lua
 UI\Style.lua
 UI\Widget.lua
+UI\Browser.lua
 Core\Slash.lua

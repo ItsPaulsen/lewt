@@ -30,7 +30,6 @@ L.CMD_RESET = "Run reset."
 L.CMD_SCALE = "Scale set to %s."
 L.DEMO_SHOWN = "Demo: %s, drawn in %.2f ms. /lewt demo next for another, /lewt demo to stop."
 L.DEMO_OFF = "Demo stopped."
-L.BROWSER_MISSING = "Lewt_Browser isn't installed or is disabled."
 L.COMPARTMENT_HINT = "Click to browse loot"
 L.COMPARTMENT_HINT_RIGHT = "Right-click to show or hide the widget"
 
