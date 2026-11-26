@@ -889,8 +889,12 @@ local function Build()
                 row.name:SetTextColor(unpack(colors.label))
             end
             row.slot:SetText(SlotText(itemID))
-            local qc = quality and quality >= 2 and ITEM_QUALITY_COLORS[quality]
-            row.applyIcon(style, qc and { qc.r, qc.g, qc.b, 1 } or { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
+            -- The border shows the item's quality, grey and white included. White
+            -- (common) is at 60%, so the plainest items don't outshine the rest.
+            local qc = quality and ITEM_QUALITY_COLORS[quality]
+            local border = { 0, 0, 0, 1 }
+            if qc then border = { qc.r, qc.g, qc.b, quality == 1 and 0.6 or 1 } end
+            row.applyIcon(style, border, { 0, 0, 0, 0 })
             row:SetAlpha((allLit or ItemMatches(itemID)) and 1 or 0.3)
 
             row:ClearAllPoints()
