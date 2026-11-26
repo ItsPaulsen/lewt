@@ -50,6 +50,9 @@ local function Build()
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
     local SEARCH_BG = { 0.030, 0.023, 0.018, 0.35 }
+    -- Every bordered control (search field, close box, checkboxes) shares
+    -- one border: white at 10% at rest, lifting to 20% on hover or focus.
+    local BORDER_REST, BORDER_HOVER = { 1, 1, 1, 0.10 }, { 1, 1, 1, 0.20 }
     local BOSS_X = PAD + LIST_W + PAD
     local ITEM_X = BOSS_X + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
@@ -101,7 +104,9 @@ local function Build()
     local ApplyCloseBox = ns.CreateChrome(close, nil, 3)
     local function TintClose(hover)
         close.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
-        ApplyCloseBox(style, { 1, 1, 1, hover and 0.15 or 0.10 }, SEARCH_BG)
+        -- On hover the surface lightens too, and the × turns white.
+        ApplyCloseBox(style, hover and BORDER_HOVER or BORDER_REST,
+            hover and { 1, 1, 1, 0.06 } or SEARCH_BG)
     end
     close:SetScript("OnEnter", function() TintClose(true) end)
     close:SetScript("OnLeave", function() TintClose(false) end)
@@ -133,9 +138,9 @@ local function Build()
         if search:GetText() ~= "" then
             border = colors.title
         elseif search:HasFocus() or search:IsMouseOver() then
-            border = { 1, 1, 1, 0.15 }
+            border = BORDER_HOVER
         else
-            border = { 1, 1, 1, 0.10 }
+            border = BORDER_REST
         end
         ApplySearch(style, border, SEARCH_BG)
     end
@@ -307,13 +312,28 @@ local function Build()
     end
 
     -- A setting row: a checkbox, lined up with the list's text, then its label.
-    -- The box is EllesmereUI's at our scale: a dark fill (its 0.112, 0.105,
-    -- 0.098) with a faint white border (10%, as the search field), 3px
-    -- corners, and when checked an accent square inset 3px. The whole row
-    -- toggles it; no hover surface. get() reads the setting; a click flips it
-    -- and calls row.onChange (set later, where the renderers exist).
+    -- EllesmereUI's checkbox logic at our scale: a 14px box with 3px corners,
+    -- an accent square inset 3px when checked. Unchecked, the fill and label
+    -- rest dimmer and come up on hover; checked, they're full and the border
+    -- takes the accent. Our fill is a step lighter than EllesmereUI's, to sit
+    -- clear of the darker sidebar. The whole row toggles it; no hover surface.
+    -- get() reads the setting; a click flips it and calls row.onChange (set
+    -- later, where the renderers exist).
     local BOX, BOX_INSET = 14, 3
-    local BOX_BG = { 0.112, 0.105, 0.098, 1 }
+    local BOX_BG, BOX_BG_HOVER = { 0.15, 0.14, 0.13, 1 }, { 0.19, 0.18, 0.17, 1 }
+    local function UpdateCheckbox(row)
+        local on = row.get()
+        row.fill:SetShown(on)
+        local border
+        if on then
+            local r, g, b = unpack(colors.title)
+            border = { r, g, b, row.hovered and 0.6 or 0.4 }
+        else
+            border = row.hovered and BORDER_HOVER or BORDER_REST
+        end
+        row.applyBox(style, border, (on or row.hovered) and BOX_BG_HOVER or BOX_BG)
+        row.label:SetAlpha((on or row.hovered) and 1 or 0.8)
+    end
     local checkboxes = {}
     local function Checkbox(bottom, labelKey, get, set)
         local row = CreateFrame("Button", nil, frame)
@@ -333,9 +353,11 @@ local function Build()
         row.labelKey, row.get = labelKey, get
         row:SetScript("OnClick", function(self)
             set(not get())
-            self.fill:SetShown(get())
+            UpdateCheckbox(self)
             if self.onChange then self.onChange() end
         end)
+        row:SetScript("OnEnter", function(self) self.hovered = true; UpdateCheckbox(self) end)
+        row:SetScript("OnLeave", function(self) self.hovered = false; UpdateCheckbox(self) end)
         table.insert(checkboxes, row)
         return row
     end
@@ -752,13 +774,16 @@ local function Build()
 
     local itemRows = {}
 
-    -- "Head, Cloth", "Trinket", "Main Hand, Daggers": the slot, and for armour
-    -- and weapons their type, in the game's own words. Known at once, even for
+    -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring": the slot,
+    -- for armour and weapons their type, for recipes their profession, in the
+    -- game's own words. Known at once, even for
     -- items the game hasn't sent yet.
     local function SlotText(itemID)
         if not GetItemInfoInstant then return "" end
         local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
         local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
+        -- Recipes (class 9): the profession that learns them, e.g. "Tailoring".
+        if classID == 9 and subType then return subType end
         local armour = classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
         if (armour or classID == 2) and subType then
             return slot and (slot .. ", " .. subType) or subType
@@ -928,8 +953,8 @@ local function Build()
         for _, row in ipairs(checkboxes) do
             ns.StyleText(row.label, "value", style, colors)
             row.label:SetText(L[row.labelKey])
-            row.applyBox(style, { 1, 1, 1, 0.10 }, BOX_BG)
             row.fill:SetColorTexture(unpack(colors.title))
+            UpdateCheckbox(row)
         end
         UpdateSearchBorder()
         TintClear(false)
@@ -938,7 +963,7 @@ local function Build()
 
     frame:SetScript("OnShow", function()
         ApplyStyle()
-        for _, row in ipairs(checkboxes) do row.fill:SetShown(row.get()) end
+        for _, row in ipairs(checkboxes) do UpdateCheckbox(row) end
         ns.SetPreview(true, chosen)
         pcall(itemEvents.RegisterEvent, itemEvents, "GET_ITEM_INFO_RECEIVED")
         Render()
