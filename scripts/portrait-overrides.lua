@@ -114,5 +114,7 @@ return {
     },
     ["Dire Maul"] = {
         ["Lord Hel'nurath"] = { display = 14556, npc = 14506, source = "wowhead.com/forever/npc=14506" },
+        -- His chest, shown by Knot himself (the gnome you free to open it).
+        ["Knot Thimblejack's Cache"] = { display = 14381, npc = 14338, source = "wowhead.com/forever/npc=14338" },
     },
 }

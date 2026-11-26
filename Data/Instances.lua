@@ -283,7 +283,7 @@ ns.INSTANCES = {
             { name = "Stomper Kreeg", encounters = { 363 }, npc = 14322, display = 11545 },
             { name = "Guard Fengus", encounters = { 364 }, npc = 14321, display = 11561 },
             { name = "Guard Slip'kik", encounters = { 365 }, npc = 14323, display = 11561 },
-            { name = "Knot Thimblejack's Cache", npc = 14338 },
+            { name = "Knot Thimblejack's Cache", npc = 14338, display = 14381 },
             { name = "Captain Kromcrush", encounters = { 366 }, npc = 14325, display = 11564 },
             { name = "Cho'Rush the Observer", encounters = { 367 }, npc = 14324, display = 11537 },
             { name = "King Gordok", encounters = { 368 }, npc = 11501, display = 11583 },
