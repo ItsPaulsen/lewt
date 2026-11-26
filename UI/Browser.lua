@@ -911,6 +911,20 @@ local function Build()
     end
 
     local TIP_INDENT = 48 -- an item tooltip above its row starts this far in from the name
+    -- The game decides on a comparison ("Equipped") when an item's tooltip
+    -- is filled in: with auto-compare off, only if Shift is down right then.
+    -- Bags and AtlasLoot fill it again when a modifier changes, so pressing
+    -- Shift while hovering works there; this does the same for Lewt's items.
+    local modifierWatch = CreateFrame("Frame")
+    modifierWatch:SetScript("OnEvent", function(self)
+        local row = self.row
+        if row and row:IsMouseOver() and GameTooltip:GetOwner() == row then
+            for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
+                if tip then tip:Hide() end -- shown again by the refill while Shift is down
+            end
+            row:GetScript("OnEnter")(row)
+        end
+    end)
     local function ItemRow(i)
         local row = itemRows[i]
         if row then return row end
@@ -944,6 +958,8 @@ local function Build()
         row.slot:SetWordWrap(false)
         row:SetScript("OnEnter", function(self)
             self.hover:Show()
+            modifierWatch.row = self
+            pcall(modifierWatch.RegisterEvent, modifierWatch, "MODIFIER_STATE_CHANGED")
             GameTooltip:SetOwner(self, "ANCHOR_NONE")
             GameTooltip:SetPoint("BOTTOMLEFT", self.name, "TOPLEFT", 0, 0) -- placed below, once sized
             GameTooltip:SetItemByID(self.itemID)
@@ -967,6 +983,8 @@ local function Build()
         end)
         row:SetScript("OnLeave", function(self)
             self.hover:Hide()
+            modifierWatch.row = nil
+            modifierWatch:UnregisterAllEvents()
             GameTooltip:Hide()
         end)
         row:SetScript("OnClick", function(self)
