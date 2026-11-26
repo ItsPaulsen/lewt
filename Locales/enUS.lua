@@ -16,6 +16,7 @@ L.GOLD_SUMMARY = "Gold Summary"
 L.LOOTED_GOLD = "Looted gold"
 L.ITEMS_COUNT = "Vendor items (%d)"
 L.KILLED_AT = "Killed at %s"
+L.SPOTTED_AT = "Spotted at %s" -- a rare, first seen alive
 L.LOOT = "Loot"
 L.RUN_COMPLETE = "Run complete"
 L.CLICK_TO_BROWSE = "Click: open in Lewt"

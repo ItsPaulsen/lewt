@@ -45,6 +45,14 @@ function ns.FakeRun(instanceID)
     for i = 1, math.floor(#tracked / 2) do
         run.kills[ns.KillKey(instanceID, tracked[i])] = { at = run.startedAt + i * 150 }
     end
+    -- The first rare spotted, so the demo shows a lit one beside faded ones.
+    run.spotted = {}
+    for index, boss in ipairs(data.bosses) do
+        if boss.rare then
+            run.spotted[ns.KillKey(instanceID, index)] = run.startedAt + 300
+            break
+        end
+    end
     return run
 end
 

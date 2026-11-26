@@ -38,6 +38,7 @@ UnitLevel = function() return playerLevel end
 local units = {} -- unit token -> NPC name
 UnitExists = function(unit) return units[unit] ~= nil end
 UnitIsPlayer = function() return false end
+UnitIsDead = function() return false end
 UnitName = function(unit) return units[unit] end
 
 local money = 1000
@@ -122,6 +123,11 @@ local function NewObject(kind, template)
         CreateTexture = function() return NewObject("Texture") end,
         CreateFontString = function(_, _, _, template) return NewObject("FontString", template) end,
         CreateMaskTexture = function() return NewObject("MaskTexture") end,
+        CreateAnimationGroup = function() return NewObject("AnimationGroup") end,
+        CreateAnimation = function() return NewObject("Animation") end,
+        IsPlaying = function(self) return self._playing == true end,
+        Play = function(self) self._playing = true end,
+        Stop = function(self) self._playing = false end,
         SetFontObject = function(self) self._font = true end,
         SetFont = function(self) self._font = true end,
         GetJustifyH = function() return "LEFT" end,
@@ -226,6 +232,13 @@ Check(matriarch.display == nil and ns.PortraitFor(2974, matriarch) == nil, "Tunn
 units.nameplate1 = "Tunnelweb Matriarch"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 Check(ns.PortraitFor(2974, matriarch) == 70001, "Tunnelweb Matriarch's portrait is learned from its nameplate")
+do -- the same sighting spots the rare, once
+    local spottedRun, key = ns.CurrentRun(), nil
+    for index, boss in ipairs(ns.INSTANCES[2974].bosses) do
+        if boss == matriarch then key = ns.KillKey(2974, index) end
+    end
+    Check(spottedRun.spotted and spottedRun.spotted[key] ~= nil, "a rare seen on a nameplate is spotted")
+end
 matriarch.display = savedDisplay
 units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")

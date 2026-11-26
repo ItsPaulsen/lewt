@@ -17,7 +17,7 @@ globals = {
 read_globals = {
     "C_Item", "C_Timer", "CopyTable", "CreateFrame", "GameTooltip",
     "GameTooltip_AnchorComparisonTooltips", "ShoppingTooltip1", "ShoppingTooltip2",
-    "TooltipComparisonManager", "hooksecurefunc", "UIFrameFadeIn",
+    "TooltipComparisonManager", "hooksecurefunc", "UIFrameFadeIn", "UnitIsDead",
     "C_CurrencyInfo", "GetCoinTextureString", "GetInstanceInfo", "GetItemInfo", "GetMoney",
     "GetServerTime", "GetTime", "GetLocale", "GetPhysicalScreenSize", "IsInInstance", "Item", "issecretvalue",
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",

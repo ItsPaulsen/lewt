@@ -21,6 +21,7 @@ local function NewRun(instanceID, name)
         name = name,
         startedAt = Now(),
         kills = {},  -- [boss index] = { at = time, name = name from the game }
+        spotted = {}, -- [rare's kill key] = time it was first seen alive
         extra = {},  -- kills of bosses the data doesn't know, in kill order
         money = 0,   -- copper looted
         itemValue = 0, -- vendor value of looted items, copper
@@ -235,6 +236,35 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     CheckComplete(run)
     ns.Fire("RUN_UPDATED")
 end)
+
+-- Rares ---------------------------------------------------------------------
+-- A rare seen alive (on a nameplate, as your target or under your mouse) is
+-- "spotted": the widget lights it up. The same sightings Portraits.lua uses.
+
+local function Spot(unit)
+    local run = ns.CurrentRun()
+    local data = run and not run.demo and ns.InstanceData(run)
+    if not data or not Plain(UnitExists(unit)) or Plain(UnitIsPlayer(unit)) then return end
+    if Plain(UnitIsDead(unit)) then return end
+    local name = Plain(UnitName(unit))
+    if not name then return end
+    local dataID = ns.DataID(run)
+    for index, boss in ipairs(data.bosses) do
+        if boss.rare and boss.name == name then
+            local key = ns.KillKey(dataID, index)
+            run.spotted = run.spotted or {}
+            if not run.spotted[key] and not run.kills[key] then
+                run.spotted[key] = Now()
+                ns.Fire("RARE_SPOTTED", key)
+                ns.Fire("RUN_UPDATED")
+            end
+            return
+        end
+    end
+end
+ns.On("PLAYER_TARGET_CHANGED", function() Spot("target") end)
+ns.On("UPDATE_MOUSEOVER_UNIT", function() Spot("mouseover") end)
+ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Spot(Plain(unit) or "") end)
 
 -- Coin ---------------------------------------------------------------------
 -- Money counts as loot when it arrives with the loot window open, or next to

@@ -25,6 +25,7 @@ local GAP = 6          -- between portraits, and between rows
 local PER_ROW = 5      -- portraits per row before wrapping
 local CONTENT_W = PER_ROW * ICON + (PER_ROW - 1) * GAP -- one full row: 184
 local CHECK = 12       -- killed tick size
+local GLOW = 2          -- a spotted rare's ring, outside the portrait
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
 
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
@@ -109,6 +110,8 @@ local function Portrait_OnEnter(self)
     -- Killed: when. Alive needs no line: the full-colour portrait says it.
     if kill then
         GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - run.startedAt)), 0.6, 0.6, 0.6)
+    elseif self.spotted then
+        GameTooltip:AddLine(L.SPOTTED_AT:format(ns.FormatDuration(self.spotted - run.startedAt)), 0.6, 0.6, 0.6)
     end
     if loot and #loot > 0 then
         TooltipGap(6)
@@ -171,6 +174,26 @@ local function GetPortrait(index)
     -- Round, with a 1px ring; a letter tile until there's a portrait.
     p.avatar = ns.CreateAvatar(p)
 
+    -- A spotted rare's glow: a 2px ring in the accent colour just outside
+    -- the avatar, pulsing for a few seconds when it's first seen, then
+    -- steady. Masks clip images, not colour fills: a tinted white image.
+    p.glow = p:CreateTexture(nil, "BACKGROUND")
+    p.glow:SetPoint("TOPLEFT", -GLOW, GLOW)
+    p.glow:SetPoint("BOTTOMRIGHT", GLOW, -GLOW)
+    p.glow:SetTexture("Interface\\Buttons\\WHITE8X8")
+    local mask = p:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(p.glow)
+    p.glow:AddMaskTexture(mask)
+    p.glow:Hide()
+    p.pulse = p.glow:CreateAnimationGroup()
+    p.pulse:SetLooping("BOUNCE")
+    local fade = p.pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.25)
+    fade:SetDuration(0.5)
+    fade:SetSmoothing("IN_OUT")
+
 
     p.check = p:CreateTexture(nil, "OVERLAY")
     p.check:SetSize(CHECK, CHECK)
@@ -185,11 +208,33 @@ local function SetArt(p, boss, instanceID)
     p.avatar:Draw(instanceID, boss)
 end
 
-local function SetKilled(p, killed)
-    p.avatar.art:SetDesaturated(killed)
-    p.avatar.art:SetAlpha(killed and 0.45 or 1)
-    p.avatar.initial:SetAlpha(killed and 0.45 or 1)
+-- Killed: grey, faded, ticked. A rare not seen yet: grey and faded, no
+-- tick (it may not have spawned). Otherwise full colour.
+local function SetKilled(p, killed, unseen)
+    local dim = killed or unseen
+    p.avatar.art:SetDesaturated(dim)
+    p.avatar.art:SetAlpha(dim and 0.45 or 1)
+    p.avatar.initial:SetAlpha(dim and 0.45 or 1)
     p.check:SetShown(killed)
+end
+
+-- Rares spotted in the last few seconds pulse; after that the glow holds.
+local PULSE_SECONDS = 4
+local pulsing = {}
+local function SetGlow(p, spotted, key, color)
+    local on = spotted and not p.kill
+    p.glow:SetShown(on)
+    if on then
+        p.glow:SetVertexColor(unpack(color))
+        if pulsing[key] then
+            if not p.pulse:IsPlaying() then p.pulse:Play() end
+        else
+            p.pulse:Stop()
+            p.glow:SetAlpha(1)
+        end
+    else
+        p.pulse:Stop()
+    end
 end
 
 -- Layout -------------------------------------------------------------------
@@ -240,16 +285,18 @@ footer:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) e
 
 -- The list of portraits to show: the instance's bosses in order, then any
 -- boss the data doesn't know, as it dies. Only bosses the game reports kills
--- for are listed; a rare shows up once it's killed, since it may not spawn.
--- Rares get a row of their own under the bosses, as in DungeonJournal: they
--- say what this dungeon can spawn, and never count toward completing the run.
--- A rare the game reports kills for is ticked off when it dies.
+-- for are listed. Rares get a row of their own under the bosses, as in
+-- DungeonJournal: they say what this dungeon can spawn, and never count
+-- toward completing the run. Faded until seen alive (they may not spawn),
+-- then lit with a glow; a rare the game reports kills for is ticked off.
 local function Entries(run)
     local list, rares = {}, {}
     local data, dataID = ns.InstanceData(run), ns.DataID(run)
     if data then
         for index, boss in ipairs(data.bosses) do
-            local entry = { boss = boss, kill = run.kills[ns.KillKey(dataID, index)], index = index }
+            local key = ns.KillKey(dataID, index)
+            local entry = { boss = boss, kill = run.kills[key], index = index, key = key }
+            if boss.rare then entry.spotted = run.spotted and run.spotted[key] end
             if boss.rare then
                 table.insert(rares, entry)
             elseif ns.IsTracked(boss) then
@@ -326,9 +373,12 @@ local function Layout()
             p:ClearAllPoints()
             p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(top + row * (ICON + GAP)))
             p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
+            p.spotted = entry.spotted
             ns.StyleText(p.avatar.initial, "label", style, colors)
             SetArt(p, entry.boss, ns.DataID(run))
-            SetKilled(p, entry.kill ~= nil)
+            local isRare = entry.boss.rare == true
+            SetKilled(p, entry.kill ~= nil, isRare and not entry.spotted)
+            SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
             p:Show()
         end
         local rows = math.max(1, math.ceil(#list / PER_ROW))
@@ -397,6 +447,13 @@ frame:SetScript("OnHide", function()
 end)
 
 ns.Listen("READY", RestorePosition)
+ns.Listen("RARE_SPOTTED", function(key)
+    pulsing[key] = true
+    C_Timer.After(PULSE_SECONDS, function()
+        pulsing[key] = nil
+        Layout()
+    end)
+end)
 ns.Listen("RUN_UPDATED", Layout)
 ns.Listen("SETTINGS_CHANGED", function()
     RestorePosition()
