@@ -41,8 +41,12 @@ local function Build()
     -- halfway across the gap to the bosses. Its rows run the full width,
     -- their text kept where the column's content starts.
     local SIDEBAR_W = PAD + LIST_W + PAD / 2
+    -- Inside the sidebar, the same margin on both sides: controls (search,
+    -- checkboxes) sit PAD in; row text sits PAD + ROW_INSET in, from the left
+    -- for names and from the right for level ranges.
+    local SIDE_INNER_W = SIDEBAR_W - 2 * PAD
     local SIDE_TEXT_X = PAD + ROW_INSET
-    local SIDE_TEXT_RIGHT = SIDEBAR_W - (PAD + LIST_W) + ROW_INSET
+    local SIDE_TEXT_RIGHT = PAD + ROW_INSET
     local WHEEL_STEP = 48
     local ROW_RADIUS = 4   -- hover and selection corners, as the search box
     local BOSS_X = PAD + LIST_W + PAD
@@ -113,7 +117,7 @@ local function Build()
     -- Search -----------------------------------------------------------------------
 
     local search = CreateFrame("EditBox", nil, frame)
-    search:SetSize(LIST_W, CONTROL_H)
+    search:SetSize(SIDE_INNER_W, CONTROL_H)
     search:SetPoint("TOPLEFT", PAD, -PAD)
     search:SetAutoFocus(false)
     search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
@@ -197,7 +201,7 @@ local function Build()
     local checkboxes = {}
     local function Checkbox(bottom, labelKey, get, set)
         local row = CreateFrame("Button", nil, frame)
-        row:SetSize(LIST_W, CONTROL_H)
+        row:SetSize(SIDE_INNER_W, CONTROL_H)
         row:SetPoint("BOTTOMLEFT", PAD, bottom)
         row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "all")
         row.hover:SetColor(1, 1, 1, 0.04)

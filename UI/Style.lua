@@ -257,8 +257,10 @@ function ns.CreateRoundedFill(frame, radius, corners, layer, sublevel)
 end
 
 -- A soft drop shadow around a window (Media/Corners/shadow, 9-sliced: the
--- corners keep their shape, the edges stretch). It reaches 16 units out and
--- sits a little low, as light from above would cast it. Clients without
+-- corners keep their shape, the edges stretch). EllesmereUI's panel shadow,
+-- measured from its art: a third black at the edge, fading out over 48 units
+-- (theirs trails on, under 5%), centred. The image holds the alpha; it's
+-- drawn in plain black. Clients without
 -- sliced textures get no shadow rather than a stretched blur.
 function ns.CreateShadow(frame)
     local shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
@@ -267,13 +269,13 @@ function ns.CreateShadow(frame)
         return shadow
     end
     shadow:SetTexture(CORNERS .. "shadow")
-    shadow:SetTextureSliceMargins(24, 24, 24, 24)
+    shadow:SetTextureSliceMargins(56, 56, 56, 56)
     if shadow.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
         shadow:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
     end
-    shadow:SetPoint("TOPLEFT", -16, 14)
-    shadow:SetPoint("BOTTOMRIGHT", 16, -18)
-    shadow:SetVertexColor(0, 0, 0, 0.55)
+    shadow:SetPoint("TOPLEFT", -48, 48)
+    shadow:SetPoint("BOTTOMRIGHT", 48, -48)
+    shadow:SetVertexColor(0, 0, 0, 1)
     return shadow
 end
 
