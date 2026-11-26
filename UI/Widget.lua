@@ -8,12 +8,14 @@
 --
 -- One content inset (PAD) on every side. Text on the left and the icon row
 -- share the left edge; the run time and loot total share the right edge.
+-- Colours, fonts and chrome come from the active style (Style.lua); the
+-- text line height does too, because it follows the font.
 local _, ns = ...
 local L = ns.L
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
 local PAD = 8          -- content inset, all sides
-local LINE = 12        -- height of a small text line
+local LINE = 12        -- text line height; set from the style in Layout()
 local ICON = 28        -- boss portrait size
 local GAP = 6          -- between portraits, and between rows
 local PER_ROW = 8      -- portraits per row before wrapping
@@ -24,7 +26,7 @@ local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
-local frame = CreateFrame("Frame", "LewtWidget", UIParent, "BackdropTemplate")
+local frame = CreateFrame("Frame", "LewtWidget", UIParent)
 frame:Hide()
 frame:SetFrameStrata("MEDIUM")
 frame:SetClampedToScreen(true)
@@ -32,27 +34,35 @@ frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
-frame:SetBackdrop({
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Buttons\\WHITE8X8",
-    edgeSize = 1,
-})
-frame:SetBackdropColor(0.05, 0.05, 0.06, 0.82)
-frame:SetBackdropBorderColor(1, 1, 1, 0.10)
+
+-- Chrome: a surface and a 1px border, coloured by the style.
+local bg = frame:CreateTexture(nil, "BACKGROUND")
+bg:SetAllPoints()
+
+local borders = {}
+for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+    local edge = frame:CreateTexture(nil, "BORDER")
+    if side == "TOP" or side == "BOTTOM" then
+        edge:SetPoint(side .. "LEFT")
+        edge:SetPoint(side .. "RIGHT")
+    else
+        edge:SetPoint("TOP" .. side)
+        edge:SetPoint("BOTTOM" .. side)
+    end
+    edge.horizontal = side == "TOP" or side == "BOTTOM"
+    borders[side] = edge
+end
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 local timer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 timer:SetPoint("TOPRIGHT", -PAD, -PAD)
-timer:SetHeight(LINE)
 timer:SetJustifyH("RIGHT")
 title:SetPoint("TOPLEFT", PAD, -PAD)
 title:SetPoint("RIGHT", timer, "LEFT", -PAD, 0)
-title:SetHeight(LINE)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 
 local empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-empty:SetPoint("TOPLEFT", PAD, -(PAD + LINE + GAP))
 empty:SetHeight(ICON)
 empty:SetJustifyH("LEFT")
 empty:SetText(L.EMPTY)
@@ -61,18 +71,15 @@ empty:SetText(L.EMPTY)
 local lootLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 local lootTotal = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 lootLabel:SetPoint("BOTTOMLEFT", PAD, PAD)
-lootLabel:SetHeight(LINE)
 lootLabel:SetJustifyH("LEFT")
 lootLabel:SetText(L.LOOT_VALUE)
 lootTotal:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-lootTotal:SetHeight(LINE)
 lootTotal:SetJustifyH("RIGHT")
 
 -- Hovering the footer line splits the total into coin and items.
 local footer = CreateFrame("Frame", nil, frame)
 footer:SetPoint("BOTTOMLEFT", PAD, PAD)
 footer:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-footer:SetHeight(LINE)
 footer:EnableMouse(true)
 
 -- Boss portraits -----------------------------------------------------------
@@ -123,8 +130,28 @@ local function GetPortrait(index)
     p:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
     p:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
 
-    p.art = p:CreateTexture(nil, "ARTWORK")
-    p.art:SetAllPoints()
+    -- Two art textures, one per shape, so switching style never has to
+    -- undo a mask: round (game look) and square (EllesmereUI look).
+    p.round = p:CreateTexture(nil, "ARTWORK")
+    p.round:SetAllPoints()
+    p.square = p:CreateTexture(nil, "ARTWORK")
+    p.square:SetAllPoints()
+
+    -- The square shape's 1px black edge, drawn inside the portrait.
+    p.edges = {}
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local edge = p:CreateTexture(nil, "OVERLAY", nil, -1)
+        edge:SetColorTexture(0, 0, 0, 1)
+        if side == "TOP" or side == "BOTTOM" then
+            edge:SetPoint(side .. "LEFT")
+            edge:SetPoint(side .. "RIGHT")
+        else
+            edge:SetPoint("TOP" .. side)
+            edge:SetPoint("BOTTOM" .. side)
+        end
+        edge.horizontal = side == "TOP" or side == "BOTTOM"
+        p.edges[side] = edge
+    end
 
     p.check = p:CreateTexture(nil, "OVERLAY")
     p.check:SetSize(CHECK, CHECK)
@@ -135,16 +162,32 @@ local function GetPortrait(index)
     return p
 end
 
-local function SetArt(p, boss)
+-- The game draws creature portraits round. The square shape crops to the
+-- largest square inside that circle, so no transparent corners show.
+local SQUARE_CROP = 0.1464  -- (1 - 1/sqrt(2)) / 2
+
+local function SetArt(p, boss, round)
+    p.round:SetShown(round)
+    p.square:SetShown(not round)
+    for _, edge in pairs(p.edges) do
+        edge:SetShown(not round)
+        if edge.horizontal then edge:SetHeight(ns.Pixel(p)) else edge:SetWidth(ns.Pixel(p)) end
+    end
+    p.art = round and p.round or p.square
+
     local art = p.art
     if boss.display and SetPortraitTextureFromCreatureDisplayID then
-        art:SetTexCoord(0, 1, 0, 1)
         SetPortraitTextureFromCreatureDisplayID(art, boss.display)
+        if round then
+            art:SetTexCoord(0, 1, 0, 1)
+        else
+            art:SetTexCoord(SQUARE_CROP, 1 - SQUARE_CROP, SQUARE_CROP, 1 - SQUARE_CROP)
+        end
     else
-        -- Same round shape as a portrait, so the row reads as one set.
         art:SetTexture(FALLBACK_ICON)
         art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        if art.SetMask and not p.masked then
+        -- Round, like a portrait, so the row reads as one set.
+        if round and art.SetMask and not p.masked then
             art:SetMask(ROUND_MASK)
             p.masked = true
         end
@@ -202,15 +245,42 @@ local function Entries(run)
     return list
 end
 
+local colors -- the active style's colours, set in ApplyStyle()
+
 local function UpdateTimer()
     local run = ns.CurrentRun()
-    if not run then return end
+    if not run or not colors then return end
     timer:SetText(ns.FormatDuration(ns.RunElapsed(run)))
-    if run.completedAt then
-        timer:SetTextColor(GREEN_FONT_COLOR:GetRGB())
-    else
-        timer:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB())
+    timer:SetTextColor(unpack(run.completedAt and colors.complete or colors.value))
+end
+
+local style -- the active style, set in ApplyStyle()
+
+local function ApplyStyle()
+    style = ns.ActiveStyle()
+    colors = style.Colors()
+    LINE = style.line
+
+    bg:SetColorTexture(unpack(style.bg))
+
+    local px = ns.Pixel(frame)
+    for _, edge in pairs(borders) do
+        edge:SetColorTexture(unpack(style.borderColor))
+        if edge.horizontal then edge:SetHeight(px) else edge:SetWidth(px) end
     end
+
+    ns.StyleText(title, "title", style, colors)
+    ns.StyleText(timer, "value", style, colors)
+    ns.StyleText(lootTotal, "value", style, colors)
+    ns.StyleText(lootLabel, "label", style, colors)
+    ns.StyleText(empty, "label", style, colors)
+
+    for _, fs in ipairs({ title, timer, lootLabel, lootTotal }) do
+        fs:SetHeight(LINE)
+    end
+    footer:SetHeight(LINE)
+    empty:ClearAllPoints()
+    empty:SetPoint("TOPLEFT", PAD, -(PAD + LINE + GAP))
 end
 
 local function Layout()
@@ -220,6 +290,7 @@ local function Layout()
         return
     end
 
+    if not style then ApplyStyle() end
     title:SetText(run.name or "")
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))
@@ -231,7 +302,7 @@ local function Layout()
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
         p.boss, p.kill, p.run = entry.boss, entry.kill, run
-        SetArt(p, entry.boss)
+        SetArt(p, entry.boss, style.roundPortraits)
         SetKilled(p, entry.kill ~= nil)
         p:Show()
     end
@@ -291,5 +362,10 @@ ns.Listen("READY", RestorePosition)
 ns.Listen("RUN_UPDATED", Layout)
 ns.Listen("SETTINGS_CHANGED", function()
     RestorePosition()
+    ApplyStyle()
+    Layout()
+end)
+ns.Listen("STYLE_CHANGED", function()
+    ApplyStyle()
     Layout()
 end)

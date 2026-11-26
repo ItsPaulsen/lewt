@@ -16,6 +16,8 @@ A small widget for WoW Forever dungeons and raids. It shows the bosses, the run 
 
 It shows only inside a dungeon or raid.
 
+**Looks:** a near-black panel with a 1px black border, square portraits and the Expressway font. With EllesmereUI installed, Lewt follows it by default: its font setting and its accent colour on the title. `/lewt style standard` turns that off.
+
 ## Install (development)
 
 Link the repo into the game's addon folder, so edits show up after `/reload`:
@@ -34,6 +36,7 @@ Change the path to match your WoW install.
 | `/lewt lock` / `unlock` | Stop or allow dragging |
 | `/lewt reset` | Start the current run over |
 | `/lewt position` | Move the widget back to its default spot |
+| `/lewt style auto` | `auto` (EllesmereUI's look when it's loaded), `ellesmere` or `standard` |
 | `/lewt scale 1.2` | Size, 0.5 to 2 |
 
 Clicking Lewt in the addons button by the minimap shows or hides it too.
@@ -46,6 +49,8 @@ Clicking Lewt in the addons button by the minimap shows or hides it too.
 | `Core/Init.lua` | Namespace, saved settings, event hub |
 | `Core/Run.lua` | The current run: kills, time, coin, items |
 | `Core/Slash.lua` | `/lewt` and the addon compartment |
+| `UI/Style.lua` | The two looks: EllesmereUI and standard |
+| `Media/Fonts/` | Expressway, with its licence (SIL Open Font License) |
 | `UI/Widget.lua` | The widget |
 | `Data/Instances.lua` | Instances, bosses, encounter IDs, portraits, loot IDs |
 | `Locales/` | Text. Add `deDE.lua` etc. that only override what they translate |

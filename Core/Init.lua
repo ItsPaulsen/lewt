@@ -7,6 +7,7 @@ local DEFAULTS = {
     shown = true,
     locked = false,
     scale = 1,
+    style = "auto", -- "auto" (EllesmereUI's look when it's loaded), "ellesmere" or "standard"
     point = { "TOP", "TOP", 0, -140 },
 }
 

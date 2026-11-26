@@ -4,6 +4,7 @@
 ## Author: Kristian Paulsen
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10
+## OptionalDeps: EllesmereUI
 ## SavedVariables: LewtDB
 ## SavedVariablesPerCharacter: LewtCharDB
 ## AddonCompartmentFunc: Lewt_OnAddonCompartmentClick
@@ -14,5 +15,6 @@ Locales\enUS.lua
 Core\Init.lua
 Data\Instances.lua
 Core\Run.lua
+UI\Style.lua
 UI\Widget.lua
 Core\Slash.lua

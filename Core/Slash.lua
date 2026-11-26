@@ -27,6 +27,19 @@ local commands = {
         ns.ResetPosition()
         ns.Print(L.CMD_POSITION)
     end,
+    style = function(value)
+        if value ~= "auto" and value ~= "ellesmere" and value ~= "standard" then
+            ns.Print(L.CMD_STYLE_HELP:format(ns.ActiveStyleName()))
+            return
+        end
+        ns.db.style = value
+        if value == "ellesmere" and not ns.HasEllesmere() then
+            ns.Print(L.CMD_STYLE_NO_EUI)
+        else
+            ns.Print(L.CMD_STYLE:format(ns.ActiveStyleName()))
+        end
+        ns.Fire("SETTINGS_CHANGED")
+    end,
     scale = function(value)
         local scale = tonumber(value)
         if not scale then
