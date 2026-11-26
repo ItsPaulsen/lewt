@@ -76,13 +76,16 @@ local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 -- Masks clip image textures, not plain colour fills, so solid colours here are
 -- drawn from a white image and tinted.
 local WHITE = "Interface\\Buttons\\WHITE8X8"
+ns.WHITE = WHITE
 
+-- Clips texture to a circle; the mask belongs to host.
 local function Round(host, texture)
     local mask = host:CreateMaskTexture()
     mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetAllPoints(texture)
     texture:AddMaskTexture(mask)
 end
+ns.Round = Round
 
 -- A round avatar filling `host` (a frame sized to it). Returns a table with
 -- .art (the portrait texture), .initial (the letter, without a portrait) and

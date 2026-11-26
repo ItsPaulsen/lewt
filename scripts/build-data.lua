@@ -796,7 +796,7 @@ for _, inst in ipairs(entries) do
     for _, boss in ipairs(inst.bosses) do
         local fields = { ("name = %s"):format(Quote(boss.name)) }
         if #boss.encounters > 0 then table.insert(fields, "encounters = " .. List(boss.encounters)) end
-        if boss.npc then table.insert(fields, "npc = " .. boss.npc) end
+        -- (npc IDs aren't written: nothing in game reads them.)
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")

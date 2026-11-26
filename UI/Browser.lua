@@ -274,23 +274,13 @@ local function Build()
     listFoot:SetFrameLevel(listScroll:GetFrameLevel() + 5)
     listFoot:SetPoint("BOTTOMLEFT", 0, LINE_Y)
     listFoot:SetSize(SIDEBAR_W, FADE_H + 1)
-    local lineLeft = listFoot:CreateTexture(nil, "ARTWORK")
-    lineLeft:SetPoint("BOTTOMLEFT")
-    lineLeft:SetPoint("BOTTOMRIGHT", listFoot, "BOTTOM")
-    local lineRight = listFoot:CreateTexture(nil, "ARTWORK")
-    lineRight:SetPoint("BOTTOMLEFT", listFoot, "BOTTOM")
-    lineRight:SetPoint("BOTTOMRIGHT")
+    local footLine = ns.CreateHairline(listFoot) -- placed in Layout
     -- Each fade: a solid band at the list's edge, then the gradient. A
     -- gradient's last pixel row is never quite opaque, so without the band
     -- the text showed through right at the edge. Placed in ApplyListFoot.
     local fade = listFoot:CreateTexture(nil, "BACKGROUND")
     local fadeSolid = listFoot:CreateTexture(nil, "BACKGROUND")
-    local function Gradient(texture, orientation, from, to)
-        texture:SetColorTexture(1, 1, 1, 1)
-        local ok = CreateColor and pcall(texture.SetGradient, texture, orientation,
-            CreateColor(unpack(from)), CreateColor(unpack(to)))
-        if not ok then texture:SetColorTexture(to[1], to[2], to[3], (from[4] + to[4]) / 2) end
-    end
+    local Gradient = ns.Gradient
     -- The same fade at the list's top, under the search box.
     local listHead = CreateFrame("Frame", nil, frame)
     listHead:SetFrameLevel(listScroll:GetFrameLevel() + 5)
@@ -333,10 +323,7 @@ local function Build()
         fadeTop:ClearAllPoints()
         fadeTop:SetPoint("TOPLEFT", px, -solid)
         fadeTop:SetPoint("BOTTOMRIGHT")
-        lineLeft:SetHeight(px)
-        lineRight:SetHeight(px)
-        Gradient(lineLeft, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
-        Gradient(lineRight, "HORIZONTAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
+        footLine:Apply()
         -- The sidebar's colour at a height: the window's gradient there, under
         -- the sidebar's black wash.
         local wash = style.sidebarBg[4]
@@ -361,30 +348,21 @@ local function Build()
     local dividerTop = frame:CreateTexture(nil, "ARTWORK")
     local dividerBottom = frame:CreateTexture(nil, "ARTWORK")
 
-    -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
-    -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
-    -- the left edge (no bar with noBar). Returns an object with Show and Hide.
-    local HOVER_RGB = { 0.85, 0.95, 0.90 }
-    local function AddHover(row, noBar)
-        local glow = row:CreateTexture(nil, "BACKGROUND")
-        glow:SetAllPoints()
-        glow:SetColorTexture(1, 1, 1, 1)
-        local ok = CreateColor and pcall(glow.SetGradient, glow, "HORIZONTAL",
-            CreateColor(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.03), CreateColor(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0))
-        if not ok then glow:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.015) end
-        local bar
-        if not noBar then
-            bar = row:CreateTexture(nil, "ARTWORK")
-            bar:SetPoint("TOPLEFT")
-            bar:SetPoint("BOTTOMLEFT")
-            bar:SetWidth(3 * ns.Pixel(row)) -- 3 screen pixels, as the menu bars
-            bar:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.25)
-        end
-        local hover = {}
-        function hover.Show() glow:Show(); if bar then bar:Show() end end
-        function hover.Hide() glow:Hide(); if bar then bar:Hide() end end
-        hover.Hide()
-        return hover
+    -- Item rows' hover: a faint light surface with rounded corners,
+    -- concentric with the item icon's (its 3px radius plus the 4px the icon
+    -- is inset), so the two curves run parallel. No border, no bar: it isn't
+    -- a selection. Returns an object with Show and Hide.
+    local HOVER_BG, CLEAR = { 0.85, 0.95, 0.90, 0.04 }, { 0, 0, 0, 0 }
+    local function AddHover(row)
+        local surface = CreateFrame("Frame", nil, row)
+        surface:SetAllPoints()
+        surface:SetFrameLevel(row:GetFrameLevel()) -- under the icon
+        local apply = ns.CreateChrome(surface, nil, 3 + (ITEM_ROW_H - ITEM_ICON) / 2)
+        surface:Hide()
+        return {
+            Show = function() apply(style, CLEAR, HOVER_BG); surface:Show() end,
+            Hide = function() surface:Hide() end,
+        }
     end
 
     -- A setting row: a checkbox, lined up with the list's text, then its label.
@@ -595,10 +573,7 @@ local function Build()
     local NAV_HOVER_RGB = { 0.85, 0.95, 0.90 }
 
     local function Fade(texture, r, g, b, startA)
-        texture:SetColorTexture(1, 1, 1, 1)
-        local ok = CreateColor and pcall(texture.SetGradient, texture, "HORIZONTAL",
-            CreateColor(r, g, b, startA), CreateColor(r, g, b, 0))
-        if not ok then texture:SetColorTexture(r, g, b, startA / 2) end
+        ns.Gradient(texture, "HORIZONTAL", { r, g, b, startA }, { r, g, b, 0 })
     end
 
     local function UpdateNav(row)
@@ -941,7 +916,7 @@ local function Build()
         if row then return row end
         row = CreateFrame("Button", nil, itemList)
         row:SetSize(ITEM_W, ITEM_ROW_H)
-        row.hover = AddHover(row, true) -- items: the wash only, no bar (not a selection)
+        row.hover = AddHover(row)
         -- Slightly rounded: a 3px-radius border in the item's quality colour,
         -- the icon inside it clipped by a rounded mask to the inner curve.
         row.iconFrame = CreateFrame("Frame", nil, row)
@@ -1213,8 +1188,8 @@ local function Build()
         listFoot:ClearAllPoints()
         listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - px)
         listFoot:SetWidth(sideW)
-        lineLeft:SetShown(not compact)
-        lineRight:SetShown(not compact)
+        footLine:SetPoints(0, sideW, 0)
+        footLine:SetShown(not compact)
         ApplyListFoot(listBottom - px, listTop)
 
         heading:ClearAllPoints()

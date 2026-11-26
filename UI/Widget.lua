@@ -83,17 +83,39 @@ local portraits = {}
 -- font is shrunk to the gap's height for this tooltip only, and put back when
 -- the tooltip is cleared, so other tooltips are untouched.
 local shrunk = {}
+local function Keep(line)
+    if shrunk[line] then return true end
+    local font, size, flags = line:GetFont()
+    if not font then return false end
+    shrunk[line] = { font, size, flags, line:GetJustifyH() }
+    return true
+end
 local function TooltipGap(height)
     GameTooltip:AddLine(" ")
     local line = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
-    if not line then return end
-    local font, size, flags = line:GetFont()
-    if not font then return end
-    if not shrunk[line] then shrunk[line] = { font, size, flags } end
+    if not line or not Keep(line) then return end
+    local font, _, flags = line:GetFont()
     line:SetFont(font, height, flags)
 end
+-- A tooltip's title at the body text's size, centred over it, as a small
+-- heading rather than the game's big one. Call after Show, once the
+-- tooltip's width is known.
+local function CenterTitle()
+    local line, body = _G.GameTooltipTextLeft1, _G.GameTooltipText -- the body lines' font
+    if not line or not body or not Keep(line) then return end
+    local _, size = body:GetFont()
+    local font, _, flags = line:GetFont()
+    line:SetFont(font, size, flags)
+    GameTooltip:Show() -- re-measure with the smaller title
+    line:SetWidth(GameTooltip:GetWidth() - 2 * 10) -- the tooltip's own side padding
+    line:SetJustifyH("CENTER")
+end
 GameTooltip:HookScript("OnTooltipCleared", function()
-    for line, f in pairs(shrunk) do line:SetFont(f[1], f[2], f[3]) end
+    for line, f in pairs(shrunk) do
+        line:SetFont(f[1], f[2], f[3])
+        line:SetJustifyH(f[4] or "LEFT")
+        line:SetWidth(0)
+    end
     wipe(shrunk)
 end)
 
@@ -180,11 +202,8 @@ local function GetPortrait(index)
     p.glow = p:CreateTexture(nil, "BACKGROUND")
     p.glow:SetPoint("TOPLEFT", -GLOW, GLOW)
     p.glow:SetPoint("BOTTOMRIGHT", GLOW, -GLOW)
-    p.glow:SetTexture("Interface\\Buttons\\WHITE8X8")
-    local mask = p:CreateMaskTexture()
-    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mask:SetAllPoints(p.glow)
-    p.glow:AddMaskTexture(mask)
+    p.glow:SetTexture(ns.WHITE)
+    ns.Round(p, p.glow)
     p.glow:Hide()
     p.pulse = p.glow:CreateAnimationGroup()
     p.pulse:SetLooping("BOUNCE")
@@ -272,11 +291,15 @@ end
 footer:SetScript("OnEnter", function(self)
     local run = ns.DisplayRun()
     if not run then return end
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
+    -- Centred under the whole widget, not just the gold.
+    GameTooltip:SetOwner(self, "ANCHOR_NONE")
+    GameTooltip:SetPoint("TOP", frame, "BOTTOM", 0, -4)
     GameTooltip:AddLine(L.GOLD_SUMMARY, 1, 1, 1)
+    TooltipGap(4)
     GameTooltip:AddDoubleLine(L.LOOTED_GOLD, Money(run.money), 0.6, 0.6, 0.6, 1, 1, 1)
     GameTooltip:AddDoubleLine(L.ITEMS_COUNT:format(run.itemCount), Money(run.itemValue), 0.6, 0.6, 0.6, 1, 1, 1)
     GameTooltip:Show()
+    CenterTitle()
 end)
 footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
 footer:RegisterForDrag("LeftButton")

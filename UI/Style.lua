@@ -138,12 +138,17 @@ local function Lerp(a, b, t)
     return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t }
 end
 
-local function SetGradient(texture, bottom, top)
+-- Every gradient in Lewt: a white fill shaded from one { r, g, b, a } to
+-- another, left to right (HORIZONTAL) or bottom to top (VERTICAL). A client
+-- without colour gradients gets the midpoint as a flat fill.
+function ns.Gradient(texture, orientation, from, to)
     texture:SetColorTexture(1, 1, 1, 1)
-    local ok = CreateColor and pcall(texture.SetGradient, texture, "VERTICAL",
-        CreateColor(unpack(bottom)), CreateColor(unpack(top)))
-    if not ok then texture:SetColorTexture(unpack(Lerp(bottom, top, 0.5))) end
+    local ok = CreateColor and pcall(texture.SetGradient, texture, orientation,
+        CreateColor(unpack(from)), CreateColor(unpack(to)))
+    if not ok then texture:SetColorTexture(unpack(Lerp(from, to, 0.5))) end
 end
+
+local function SetGradient(texture, bottom, top) ns.Gradient(texture, "VERTICAL", bottom, top) end
 
 -- radius defaults to the panels' 3; other boxes (the search box, item
 -- icons) pass their own.
@@ -259,12 +264,6 @@ local SHADOW_STOPS = { { 0, 56 }, { 6, 36 }, { 12, 20 }, { 18, 8 }, { 24, 0 } }
 -- two x offsets from parent's left, y up from its bottom; :Apply() redraws.
 function ns.CreateHairline(parent)
     local line = { left = parent:CreateTexture(nil, "ARTWORK"), right = parent:CreateTexture(nil, "ARTWORK") }
-    local function Fade(texture, fromA, toA)
-        texture:SetColorTexture(1, 1, 1, 1)
-        local ok = CreateColor and pcall(texture.SetGradient, texture, "HORIZONTAL",
-            CreateColor(1, 1, 1, fromA), CreateColor(1, 1, 1, toA))
-        if not ok then texture:SetColorTexture(1, 1, 1, (fromA + toA) / 2) end
-    end
     function line:SetPoints(x1, x2, y)
         local mid = (x1 + x2) / 2
         self.left:ClearAllPoints()
@@ -278,8 +277,12 @@ function ns.CreateHairline(parent)
         local px = Pixel(parent)
         self.left:SetHeight(px)
         self.right:SetHeight(px)
-        Fade(self.left, 0, 0.12)
-        Fade(self.right, 0.12, 0)
+        ns.Gradient(self.left, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
+        ns.Gradient(self.right, "HORIZONTAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
+    end
+    function line:SetShown(shown)
+        self.left:SetShown(shown)
+        self.right:SetShown(shown)
     end
     return line
 end
@@ -287,10 +290,7 @@ end
 function ns.CreateShadow(frame)
     local function Texture() return frame:CreateTexture(nil, "BACKGROUND", nil, -8) end
     local function Fade(texture, orientation, fromA, toA)
-        texture:SetColorTexture(1, 1, 1, 1)
-        local ok = CreateColor and pcall(texture.SetGradient, texture, orientation,
-            CreateColor(0, 0, 0, fromA / 255), CreateColor(0, 0, 0, toA / 255))
-        if not ok then texture:SetColorTexture(0, 0, 0, (fromA + toA) / 510) end
+        ns.Gradient(texture, orientation, { 0, 0, 0, fromA / 255 }, { 0, 0, 0, toA / 255 })
     end
     local px = Pixel(frame)
     local r = Snap(SHADOW_RADIUS, px)

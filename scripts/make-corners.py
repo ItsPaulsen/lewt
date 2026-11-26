@@ -14,6 +14,8 @@ import struct
 
 SIZE = 32
 SAMPLES = 4  # per axis, so 16 per texel
+# The glyphs (×, ↙, ›) share one stroke: 3.5 texels wide, about 1.3px at 12px.
+STROKE = 1.75  # half-width, texels
 OUT = "Media/Corners"
 
 def coverage(x, y, corner):
@@ -83,8 +85,8 @@ def corner_alpha(x, y):
 write_tga(f"{OUT}/shadow-corner.tga", [round(corner_alpha(x, y)) for y in range(64) for x in range(64)])
 
 # cross.tga: a white ×, 32x32, both strokes in one image so a translucent
-# tint never doubles up where they cross. Stroke 3 texels wide, 4 texels in
-# from the corners (at 12px: about 1.1px strokes).
+# tint never doubles up where they cross. Stroke STROKE, 4 texels in
+# from the corners (at 12px: about 1.3px strokes).
 def cross_alpha(x, y):
     inside = 0
     for sy in range(SAMPLES):
@@ -95,7 +97,7 @@ def cross_alpha(x, y):
             # distance to either diagonal
             d1 = abs(px - py) / math.sqrt(2)
             d2 = abs(px + py - 32) / math.sqrt(2)
-            if min(d1, d2) <= 1.5:
+            if min(d1, d2) <= STROKE:
                 inside += 1
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/cross.tga", [round(cross_alpha(x, y) * 255) for y in range(32) for x in range(32)])
@@ -114,7 +116,7 @@ def arrow_alpha(x, y):
     for sy in range(SAMPLES):
         for sx in range(SAMPLES):
             px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
-            if min(seg_dist(px, py, *seg) for seg in ARROW) <= 1.5:
+            if min(seg_dist(px, py, *seg) for seg in ARROW) <= STROKE:
                 inside += 1
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/arrow.tga", [round(arrow_alpha(x, y) * 255) for y in range(32) for x in range(32)])
@@ -127,7 +129,7 @@ def chevron_alpha(x, y):
     for sy in range(SAMPLES):
         for sx in range(SAMPLES):
             px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
-            if min(seg_dist(px, py, *seg) for seg in CHEVRON) <= 1.75:
+            if min(seg_dist(px, py, *seg) for seg in CHEVRON) <= STROKE:
                 inside += 1
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/chevron.tga", [round(chevron_alpha(x, y) * 255) for y in range(32) for x in range(32)])
