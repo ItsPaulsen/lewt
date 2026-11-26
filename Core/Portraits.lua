@@ -96,23 +96,50 @@ ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Learn(Plain(unit) or "") end)
 
 -- Drawing -----------------------------------------------------------------------
 
--- The game draws creature portraits round; square ones crop to the largest
--- square inside that circle, so no transparent corners show.
-local SQUARE_CROP = 0.1464 -- (1 - 1/sqrt(2)) / 2
+-- Avatars are round: the game draws creature portraits round, and its own
+-- portrait mask clips the letter tile (and anything else) to the same circle.
+-- A 1px black ring sits behind, the portrait inset 1px inside it.
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 
--- Draw a boss into a portrait texture. Without a portrait, the tile shows the
--- boss's first letter in `initial`, a font string over the texture.
-function ns.DrawPortrait(texture, initial, instanceID, boss)
-    local display = ns.PortraitFor(instanceID, boss)
-    if display and SetPortraitTextureFromCreatureDisplayID then
-        SetPortraitTextureFromCreatureDisplayID(texture, display)
-        texture:SetTexCoord(SQUARE_CROP, 1 - SQUARE_CROP, SQUARE_CROP, 1 - SQUARE_CROP)
-        initial:Hide()
-    else
-        texture:SetColorTexture(1, 1, 1, 0.06)
-        texture:SetTexCoord(0, 1, 0, 1)
-        -- The first letter, whole even when it's more than one byte (é, ä).
-        initial:SetText((boss.name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")
-        initial:Show()
+local function Round(host, texture)
+    local mask = host:CreateMaskTexture()
+    mask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(texture)
+    texture:AddMaskTexture(mask)
+end
+
+-- A round avatar filling `host` (a frame sized to it). Returns a table with
+-- .art (the portrait texture), .initial (the letter, without a portrait) and
+-- :Draw(instanceID, boss).
+function ns.CreateAvatar(host)
+    local avatar = {}
+    avatar.ring = host:CreateTexture(nil, "ARTWORK", nil, -1)
+    avatar.ring:SetAllPoints()
+    avatar.ring:SetColorTexture(0, 0, 0, 1)
+    Round(host, avatar.ring)
+    avatar.art = host:CreateTexture(nil, "ARTWORK")
+    Round(host, avatar.art)
+    avatar.initial = host:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    avatar.initial:SetPoint("CENTER")
+
+    function avatar:Draw(instanceID, boss)
+        local px = ns.Pixel(host)
+        self.art:ClearAllPoints()
+        self.art:SetPoint("TOPLEFT", px, -px)
+        self.art:SetPoint("BOTTOMRIGHT", -px, px)
+        local display = ns.PortraitFor(instanceID, boss)
+        if display and SetPortraitTextureFromCreatureDisplayID then
+            SetPortraitTextureFromCreatureDisplayID(self.art, display)
+            self.art:SetTexCoord(0, 1, 0, 1)
+            self.initial:Hide()
+        else
+            self.art:SetColorTexture(0.11, 0.10, 0.09, 1) -- a dark tile, opaque over the ring
+            self.art:SetTexCoord(0, 1, 0, 1)
+            -- The first letter, whole even when it's more than one byte (é, ä).
+            self.initial:SetText((boss.name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")
+            self.initial:Show()
+        end
     end
+
+    return avatar
 end

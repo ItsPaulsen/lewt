@@ -122,14 +122,9 @@ local function GetPortrait(index)
         end
     end)
 
-    p.art = p:CreateTexture(nil, "ARTWORK")
-    p.art:SetAllPoints()
-    -- The boss's first letter, on a plain tile, when there's no portrait yet.
-    p.initial = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    p.initial:SetPoint("CENTER")
+    -- Round, with a 1px ring; a letter tile until there's a portrait.
+    p.avatar = ns.CreateAvatar(p)
 
-    -- A 1px black edge, drawn inside the portrait.
-    p.edge = ns.CreatePixelBorder(p, "OVERLAY", -1)
 
     p.check = p:CreateTexture(nil, "OVERLAY")
     p.check:SetSize(CHECK, CHECK)
@@ -141,14 +136,13 @@ local function GetPortrait(index)
 end
 
 local function SetArt(p, boss, instanceID)
-    p.edge:SetColor(0, 0, 0, 1)
-    ns.DrawPortrait(p.art, p.initial, instanceID, boss)
+    p.avatar:Draw(instanceID, boss)
 end
 
 local function SetKilled(p, killed)
-    p.art:SetDesaturated(killed)
-    p.art:SetAlpha(killed and 0.45 or 1)
-    p.initial:SetAlpha(killed and 0.45 or 1)
+    p.avatar.art:SetDesaturated(killed)
+    p.avatar.art:SetAlpha(killed and 0.45 or 1)
+    p.avatar.initial:SetAlpha(killed and 0.45 or 1)
     p.check:SetShown(killed)
 end
 
@@ -271,7 +265,7 @@ local function Layout()
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
         p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
-        ns.StyleText(p.initial, "label", style, colors)
+        ns.StyleText(p.avatar.initial, "label", style, colors)
         SetArt(p, entry.boss, run.instanceID)
         SetKilled(p, entry.kill ~= nil)
         p:Show()

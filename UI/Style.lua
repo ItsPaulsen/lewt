@@ -1,4 +1,4 @@
--- Lewt's look: a near-black panel with a 1px black border, square portraits,
+-- Lewt's look: a near-black panel with a 1px black border, round portraits,
 -- the Expressway font, white text with dimmed-white labels, and a soft bronze
 -- accent. There's one look, always the same.
 --
@@ -36,6 +36,8 @@ local STYLE = {
     -- warm near-black (#110F0C), a touch lighter at the top for depth.
     windowBg = { 0.069, 0.058, 0.047, 0.96 },
     windowBgTop = { 0.098, 0.085, 0.071, 0.96 },
+    -- The browser's sidebar (navigation): a black wash over the window surface.
+    sidebarBg = { 0, 0, 0, 0.30 },
     borderColor = { 0, 0, 0, 1 },
     font = LATIN_FONT_OK and EXPRESSWAY or nil,
     colors = {
@@ -210,6 +212,38 @@ function ns.CreateChrome(frame, kind)
         if last then Apply(last[1], last[2]) end
     end)
     return Apply
+end
+
+-- A sidebar: a darker, full-height strip down a window's left side, inside its
+-- border, its outer corners rounded to fit the window's. Pieces, so nothing
+-- overlaps (the colour is translucent): a band right of the corner radius, a
+-- band between the corners, and the two left corners.
+function ns.CreateSidebar(frame, width)
+    local band = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local side = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+    local corners = {}
+    for _, key in ipairs({ "tl", "bl" }) do
+        corners[key] = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+        corners[key]:SetTexture(CORNERS .. "fill-" .. key)
+    end
+    return function(color)
+        local px, r = Pixel(frame), RADIUS
+        band:ClearAllPoints()
+        band:SetPoint("TOPLEFT", r, -px)
+        band:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", width, px)
+        band:SetColorTexture(unpack(color))
+        side:ClearAllPoints()
+        side:SetPoint("TOPLEFT", px, -r)
+        side:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", r, r)
+        side:SetColorTexture(unpack(color))
+        for key, corner in pairs(corners) do
+            local point, sx, sy = CORNER_POINT[key], CORNER_SIGN[key][1], CORNER_SIGN[key][2]
+            corner:ClearAllPoints()
+            corner:SetPoint(point, sx * px, sy * px)
+            corner:SetSize(r - px, r - px)
+            corner:SetVertexColor(unpack(color))
+        end
+    end
 end
 
 -- Redraw when the screen or UI scale changes, so 1px lines stay 1px.

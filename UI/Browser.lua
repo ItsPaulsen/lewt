@@ -153,6 +153,14 @@ local function Build()
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
+    -- Column 1 is navigation: a darker sidebar, full height, ending halfway
+    -- across the gap to the bosses. Bosses and loot are split by one 1px
+    -- line, inset to the content's top and bottom.
+    local ApplySidebar = ns.CreateSidebar(frame, PAD + LIST_W + PAD / 2)
+    local divider = frame:CreateTexture(nil, "ARTWORK")
+    divider:SetPoint("TOP", frame, "TOPLEFT", ITEM_X - PAD / 2, -BODY_TOP)
+    divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
+
     -- A checkbox row the width of the list, its box lined up with the list's
     -- text inset. get() reads the setting; clicking flips it and calls
     -- row.onChange (set later, where the renderers exist).
@@ -451,15 +459,11 @@ local function Build()
         row = CreateFrame("Button", nil, bossList)
         row:SetSize(BOSS_W, BOSS_ROW_H)
         AddRowStates(row)
-        row.portrait = row:CreateTexture(nil, "ARTWORK")
+        -- Round avatar with a 1px ring; a letter tile until there's a portrait.
+        row.portrait = CreateFrame("Frame", nil, row)
         row.portrait:SetSize(PORTRAIT, PORTRAIT)
         row.portrait:SetPoint("LEFT", ROW_INSET, 0)
-        local holder = CreateFrame("Frame", nil, row)
-        holder:SetAllPoints(row.portrait)
-        row.edge = ns.CreatePixelBorder(holder, "OVERLAY")
-        -- The boss's first letter, on a plain tile, when there's no portrait yet.
-        row.initial = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.initial:SetPoint("CENTER")
+        row.avatar = ns.CreateAvatar(row.portrait)
         -- The level, in the game's difficulty colour for your level, in a fixed
         -- column so the names line up.
         row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -519,12 +523,11 @@ local function Build()
             row.index = index
             ns.StyleText(row.name, "value", style, colors)
             ns.StyleText(row.tag, "label", style, colors)
-            ns.StyleText(row.level, "value", style, colors, style.fontSize - 1) -- numbers by text: one smaller
-            ns.StyleText(row.initial, "label", style, colors)
+            ns.StyleText(row.level, "value", style, colors) -- part of the name: same size
+            ns.StyleText(row.avatar.initial, "label", style, colors)
             row.bar:SetColorTexture(unpack(colors.title))
 
-            ns.DrawPortrait(row.portrait, row.initial, selected, boss)
-            row.edge:SetColor(0, 0, 0, 1)
+            row.avatar:Draw(selected, boss)
             local level = ns.LevelFor(selected, boss)
             row.level:SetShown(level ~= nil)
             if level then
@@ -714,6 +717,9 @@ local function Build()
         style = ns.ActiveStyle()
         colors = style.Colors()
         ApplyChrome(style)
+        ApplySidebar(style.sidebarBg)
+        divider:SetColorTexture(1, 1, 1, 0.07)
+        divider:SetWidth(ns.Pixel(frame))
         ns.StyleText(heading, "title", style, colors)
         ns.StyleText(levels, "label", style, colors)
         ns.StyleText(search, "value", style, colors)

@@ -34,7 +34,7 @@ The browser's frames aren't built until you first open it, so it costs nothing b
 
 ## Look
 
-One look, always the same: panels with rounded corners and a 1px black border, square portraits, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the browser's is near-opaque (#110F0C at 96%, with a faint gradient) for reading.
+One look, always the same: panels with rounded corners and a 1px black border, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the browser's is near-opaque (#110F0C at 96%, with a faint gradient) for reading. In the browser, the instance list sits in a darker sidebar, and a 1px line separates bosses from loot.
 
 ## Commands
 
