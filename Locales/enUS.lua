@@ -20,13 +20,10 @@ L.SPOTTED_AT = "Spotted at %s" -- a rare, first seen alive
 L.LOOT = "Loot"
 L.CLICK_TO_BROWSE = "Click: open in Lewt"
 
-L.CMD_HELP = "/lewt opens the loot browser, where you can also show and move the widget. Also: /lewt reset, demo, scale <0.5-2>"
+L.CMD_HELP = "/lewt opens Lewt, where you can also show and move the widget. Also: /lewt reset"
 L.CMD_SHOWN = "Widget shown in dungeons and raids."
 L.CMD_HIDDEN = "Widget hidden. Turn it back on in /lewt."
 L.CMD_RESET = "Run reset."
-L.CMD_SCALE = "Scale set to %s."
-L.DEMO_SHOWN = "Demo: %s, drawn in %.2f ms. /lewt demo next for another, /lewt demo to stop."
-L.DEMO_OFF = "Demo stopped."
 L.COMPARTMENT_HINT = "Click to browse loot"
 L.COMPARTMENT_HINT_RIGHT = "Right-click to show or hide the widget"
 

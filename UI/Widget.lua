@@ -369,7 +369,7 @@ end
 
 local function Layout()
     local run = ns.DisplayRun()
-    if not run or (not ns.db.shown and not run.demo) then
+    if not run or not ns.db.shown then
         frame:Hide()
         return
     end
@@ -436,14 +436,12 @@ local function RestorePosition()
     local point, relativePoint, x, y = unpack(ns.db.point)
     frame:ClearAllPoints()
     frame:SetPoint(point, UIParent, relativePoint, x, y)
-    frame:SetScale(ns.db.scale)
 end
 
 frame:SetScript("OnDragStart", function(self)
-    -- Movable only while the browser is open (or in the demo), so it never
-    -- moves by accident during a run.
-    local run = ns.DisplayRun()
-    if ns.preview or (run and run.demo) then
+    -- Movable only while the browser is open, so it never moves by accident
+    -- during a run.
+    if ns.preview then
         self.dragging = true
         self:StartMoving()
     end

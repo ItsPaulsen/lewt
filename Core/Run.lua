@@ -30,14 +30,13 @@ local function NewRun(instanceID, name)
 end
 
 function ns.CurrentRun()
-    if ns.demoRun then return ns.demoRun end
     return ns.inside and ns.charDB.run or nil
 end
 
--- What the widget shows: the demo, the real run, or, while the browser is
--- open outside an instance, a sample run so the widget can be seen and moved.
+-- What the widget shows: the real run, or, while the browser is open outside
+-- an instance, a sample run so the widget can be seen and moved.
 function ns.DisplayRun()
-    return ns.demoRun or (ns.inside and ns.charDB.run) or ns.previewRun
+    return (ns.inside and ns.charDB.run) or ns.previewRun
 end
 
 -- Preview mode, on while the browser is open: the widget shows (a sample run
@@ -243,7 +242,7 @@ end)
 
 local function Spot(unit)
     local run = ns.CurrentRun()
-    local data = run and not run.demo and ns.InstanceData(run)
+    local data = run and ns.InstanceData(run)
     if not data or not Plain(UnitExists(unit)) or Plain(UnitIsPlayer(unit)) then return end
     if Plain(UnitIsDead(unit)) then return end
     local name = Plain(UnitName(unit))

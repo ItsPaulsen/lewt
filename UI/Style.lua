@@ -13,7 +13,7 @@ local EXPRESSWAY = "Interface\\AddOns\\" .. addonName .. "\\Media\\Fonts\\Expres
 local LATIN_FONT_OK = not ({ koKR = true, zhCN = true, zhTW = true })[GetLocale()]
 
 -- One physical screen pixel in a frame's own units, so 1px lines stay sharp
--- at any UI scale and widget scale.
+-- at any UI scale.
 local function Pixel(frame)
     local _, height = GetPhysicalScreenSize()
     local scale = frame and frame:GetEffectiveScale() or UIParent:GetEffectiveScale()

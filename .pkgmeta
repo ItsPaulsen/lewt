@@ -7,4 +7,5 @@ ignore:
   - .luacheckrc
   - .editorconfig
   - scripts
+  - assets
   - tests

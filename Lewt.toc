@@ -16,7 +16,7 @@ Data\Instances.lua
 Data\Loot.lua
 Core\Run.lua
 Core\Portraits.lua
-Core\Demo.lua
+Core\Sample.lua
 UI\Style.lua
 UI\Widget.lua
 UI\Browser.lua

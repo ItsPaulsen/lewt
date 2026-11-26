@@ -27,7 +27,6 @@ print_ = print
 local now = 1700000000
 GetServerTime = function() return now end
 GetTime = function() return now end
-debugprofilestop = function() return os.clock() * 1000 end
 GetLocale = function() return "enUS" end
 GetPhysicalScreenSize = function() return 2560, 1440 end
 local subzone = ""
@@ -269,15 +268,13 @@ for index, boss in ipairs(ns.INSTANCES[70].bosses) do
 end
 Check(uldaman and #uldaman.encounters > 0, "Olaf shares The Lost Dwarves' kill event")
 
--- Loot, demo and browser ----------------------------------------------------------
+-- Loot and browser ---------------------------------------------------------------
 
 local loot = ns.GetLoot(36, 1)
 Check(loot and #loot > 0, "Rhahk'Zor has loot")
 
-for _, arg in ipairs({ "", "next", "raid", "" }) do
-    local ok, err = pcall(ns.Demo, arg)
-    Check(ok, "/lewt demo " .. arg .. ": " .. tostring(err))
-end
+local sampleOk, sampleErr = pcall(ns.FakeRun, 36)
+Check(sampleOk, "the browser's sample run: " .. tostring(sampleErr))
 
 local ok, err = pcall(ns.OpenBrowser, 36)
 Check(ok, "opening the browser: " .. tostring(err))
@@ -338,7 +335,7 @@ end
 
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
-for _, command in ipairs({ "scale 1.2", "help", "reset" }) do
+for _, command in ipairs({ "help", "reset" }) do
     local okCmd, errCmd = pcall(SlashCmdList.LEWT, command)
     Check(okCmd, "/lewt " .. command .. ": " .. tostring(errCmd))
 end

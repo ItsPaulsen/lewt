@@ -1,6 +1,6 @@
 # Lewt
 
-A small widget for WoW Forever dungeons and raids, and a loot browser for planning before you go in. It shows bosses, run time and loot, and nothing else: no quests, maps, routes, drop rates, PvP or crafting.
+A small widget for WoW Forever dungeons and raids, and a window with every dungeon's loot, for planning before you go in. It shows bosses, run time and loot, and nothing else: no quests, maps, routes, drop rates, PvP or crafting.
 
 ```
 ┌──────────────────────────────┐
@@ -15,14 +15,14 @@ A small widget for WoW Forever dungeons and raids, and a loot browser for planni
 
 Shown only inside a dungeon or raid.
 
-- **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open the browser on that boss, scrolled to and highlighted. Rares appear once killed, since they may not spawn.
+- **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open Lewt on that boss, scrolled to and highlighted. Rares appear once killed, since they may not spawn.
 - **Portraits:** Classic bosses have them from the start. Forever's new bosses aren't in any data Lewt can use, so they start as a tile with their first letter, and Lewt learns each one's portrait the first time you see that boss (nameplate, target or mouseover). Learned portraits are kept for your account.
 - **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead.
 - **Wings:** Dire Maul (East, West, North), Scarlet Monastery (Graveyard, Library, Armory, Cathedral), Blackrock Spire (Lower, Upper) and Stratholme (Living, Undead) are one instance to the game, but Lewt treats each wing as its own dungeon: the widget works out which wing you're in from your subzone (or the first boss you kill) and shows that wing's bosses, so a wing run completes on its own.
 - **Rares:** a separate row under the bosses lists the rares this dungeon can have. They don't count toward completing the run; one the game reports kills for is ticked off when it dies.
 - **Gold:** the coin you looted plus what a vendor pays for the items you looted, under the run time, in gold and silver (copper only while it's under 1 silver). Hover it for the Gold Summary: looted gold and vendor items, separately. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
 
-## The browser
+## The loot window
 
 `/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Three columns, each pick filling the next:
 
@@ -32,25 +32,23 @@ Shown only inside a dungeon or raid.
 
 One search box finds instances, bosses and items, and shows only the bosses that match. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
 
-The browser's frames aren't built until you first open it, so it costs nothing before that. The loot data is item ID numbers only, about 24 KB.
+The window's frames aren't built until you first open it, so it costs nothing before that. The loot data is item ID numbers only, about 24 KB.
 
 ## Look
 
-One look, always the same: panels with 3px rounded corners and a faint white 1px border (brighter along the top), as EllesmereUI's frame, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the browser's is near-opaque (#110F0C at 96%, with a faint gradient) for reading. In the browser, the instance list sits in a darker full-width sidebar (the selected row gets a bronze bar and a wash that fades to the right, as in EllesmereUI's menu), a 1px line separates bosses from loot, and the window casts a soft shadow.
+One look, always the same: panels with 3px rounded corners and a faint white 1px border (brighter along the top), as EllesmereUI's frame, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the loot window's is near-opaque (#110F0C at 96%, with a faint gradient) for reading. In the loot window, the instance list sits in a darker full-width sidebar (the selected row gets a bronze bar and a wash that fades to the right, as in EllesmereUI's menu), a 1px line separates bosses from loot, and the window casts a soft shadow.
 
 ## Commands
 
 | | |
 |---|---|
-| `/lewt` | Open the loot browser |
+| `/lewt` | Open Lewt |
 | `/lewt help` | List the commands |
-| `/lewt demo` | Show the widget anywhere with a made-up run, and how long it took to draw. `demo next` cycles instances, `demo raid` shows a big raid, `demo` again stops |
 | `/lewt reset` | Start the current run over |
-| `/lewt scale 1.2` | Size, 0.5 to 2 |
 
-In the addons button by the minimap: click for the browser, right-click to show or hide the widget.
+In the addons button by the minimap: click to open Lewt, right-click to show or hide the widget.
 
-While the browser is open, the widget shows too (a sample run when you're not in an instance), and you can drag it into place. "Show widget", a checkbox at the bottom of the browser's list, turns it on or off.
+While Lewt is open, the widget shows too (a sample run when you're not in an instance), and you can drag it into place. "Show widget", a checkbox at the bottom of the dungeon list, turns it on or off.
 
 ## Install (development)
 
@@ -66,13 +64,13 @@ ln -s "$PWD" "/Applications/World of Warcraft/_forever_/Interface/AddOns/Lewt"
 |---|---|
 | `Lewt.toc` | The manifest: game version, saved variables, load order |
 | `Core/Init.lua` | Namespace, saved settings, event hub |
-| `Core/Run.lua` | The current run: kills, time, coin, items; opening the browser |
+| `Core/Run.lua` | The current run: kills, time, coin, items; opening Lewt |
 | `Core/Portraits.lua` | Boss portraits, and learning the ones the data lacks |
-| `Core/Demo.lua` | `/lewt demo` |
+| `Core/Sample.lua` | The sample run the widget shows while Lewt is open |
 | `Core/Slash.lua` | `/lewt` and the addon compartment |
 | `UI/Style.lua` | The look, and the shared panel and border helpers |
 | `UI/Widget.lua` | The widget |
-| `UI/Browser.lua` | The loot browser, built on first open |
+| `UI/Browser.lua` | The loot window, built on first open |
 | `Data/Instances.lua` | Instances and bosses. Generated |
 | `Data/Loot.lua` | Item IDs per boss. Generated |
 | `Media/Fonts/` | Expressway, with its licence (SIL Open Font License) |
@@ -114,7 +112,7 @@ scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOn
 lua tests/smoke.lua
 ```
 
-It catches errors and wrong data shapes, not visuals; check those in the game with `/lewt demo`. CI runs it and luacheck on every push.
+It catches errors and wrong data shapes, not visuals; check those in the game (open `/lewt` outside a dungeon to see the widget's sample run). CI runs it and luacheck on every push.
 
 ## Rules it follows
 

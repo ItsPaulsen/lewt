@@ -20,17 +20,6 @@ local commands = {
         ns.ResetRun()
         ns.Print(L.CMD_RESET)
     end,
-    demo = function(value) ns.Demo(value) end,
-    scale = function(value)
-        local scale = tonumber(value)
-        if not scale then
-            ns.Print(L.CMD_HELP)
-            return
-        end
-        ns.db.scale = math.min(2, math.max(0.5, scale))
-        ns.Print(L.CMD_SCALE:format(ns.db.scale))
-        ns.Fire("SETTINGS_CHANGED")
-    end,
 }
 
 SLASH_LEWT1 = "/lewt"

@@ -5,7 +5,6 @@ ns.name = addonName
 
 local DEFAULTS = {
     shown = true,
-    scale = 1,
     point = { "TOP", "TOP", 0, -140 },
     compact = false, -- the browser's sidebar collapsed to short names
     portraits = {}, -- display IDs learned in game, see Core/Portraits.lua
@@ -77,6 +76,7 @@ ns.On("ADDON_LOADED", function(loaded)
     LewtDB = LewtDB or {}
     LewtCharDB = LewtCharDB or {}
     ApplyDefaults(LewtDB, DEFAULTS)
+    LewtDB.scale = nil -- the widget had a size setting once; it's gone
     ns.db = LewtDB
     ns.charDB = LewtCharDB
     ns.Fire("READY")
