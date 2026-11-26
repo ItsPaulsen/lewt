@@ -1,10 +1,11 @@
 -- The widget. Shown only inside a dungeon or raid.
 --
 --   ┌──────────────────────────────┐
---   │ Deadmines              18:42 │  title · run time
+--   │ Deadmines                    │  title
 --   │ [■]  [■]  [■]  [■]  [■]      │  bosses, 5 per row, grey + tick once killed
 --   │ [■]  [■]  [■]                │
---   │                       4g 24s │  coin + items' vendor value; hover splits it
+--   │  ─────────────────────────   │  hairline, fading out at both ends
+--   │ 18:42                 4g 24s │  run time · coin + items' vendor value
 --   └──────────────────────────────┘
 --
 -- One content inset (PAD) on every side. The widget is always exactly one
@@ -24,6 +25,7 @@ local GAP = 6          -- between portraits, and between rows
 local PER_ROW = 5      -- portraits per row before wrapping
 local CONTENT_W = PER_ROW * ICON + (PER_ROW - 1) * GAP -- one full row: 184
 local CHECK = 12       -- killed tick size
+local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
 
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
@@ -40,11 +42,8 @@ if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
 local ApplyChrome = ns.CreateChrome(frame)
 
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-local timer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-timer:SetPoint("TOPRIGHT", -PAD, -PAD)
-timer:SetJustifyH("RIGHT")
 title:SetPoint("TOPLEFT", PAD, -PAD)
-title:SetPoint("RIGHT", timer, "LEFT", -PAD, 0)
+title:SetPoint("RIGHT", -PAD, 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 
@@ -58,14 +57,20 @@ empty:SetHeight(ICON)
 empty:SetJustifyH("LEFT")
 empty:SetText(L.EMPTY)
 
--- Footer: the gold total, no label, right-aligned under the run time.
+-- Footer, under a hairline: the run time on the left, the gold total (no
+-- label) on the right, each in line with the portraits' outer edges.
+local divider = ns.CreateHairline(frame)
+local timer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+timer:SetPoint("BOTTOMLEFT", PAD, PAD)
+timer:SetJustifyH("LEFT")
 local lootTotal = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 lootTotal:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 lootTotal:SetJustifyH("RIGHT")
 
--- Hovering the footer line splits the total into coin and items.
+-- Hovering the gold total splits it into coin and items (the rest of the
+-- line, the timer included, isn't part of it).
 local footer = CreateFrame("Frame", nil, frame)
-footer:SetPoint("BOTTOMLEFT", PAD, PAD)
+footer:SetPoint("BOTTOMLEFT", timer, "BOTTOMRIGHT", PAD, 0)
 footer:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 footer:EnableMouse(true)
 
@@ -91,7 +96,12 @@ GameTooltip:HookScript("OnTooltipCleared", function()
     wipe(shrunk)
 end)
 
+local tipEvents -- set below
 local function Portrait_OnEnter(self)
+    if tipEvents and tipEvents.owner ~= self then
+        tipEvents.owner = self
+        pcall(tipEvents.RegisterEvent, tipEvents, "GET_ITEM_INFO_RECEIVED")
+    end
     local boss, kill, run = self.boss, self.kill, self.run
     local loot = self.index and ns.GetLoot(ns.DataID(run), self.index)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside the portrait, as DungeonJournal's tracker
@@ -103,6 +113,8 @@ local function Portrait_OnEnter(self)
     if loot and #loot > 0 then
         TooltipGap(6)
         GameTooltip:AddLine(L.LOOT, NORMAL_FONT_COLOR:GetRGB())
+        -- Items the game hasn't sent yet are left out, not shown as a
+        -- placeholder; the tooltip redraws as they arrive.
         for _, itemID in ipairs(loot) do
             local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
             if name then
@@ -110,7 +122,6 @@ local function Portrait_OnEnter(self)
                 GameTooltip:AddLine(("|T%s:0|t %s"):format(icon, name), color.r, color.g, color.b)
             else
                 C_Item.RequestLoadItemDataByID(itemID)
-                GameTooltip:AddLine(L.LOADING, 0.6, 0.6, 0.6)
             end
         end
     end
@@ -119,8 +130,21 @@ local function Portrait_OnEnter(self)
     GameTooltip:Show()
 end
 
+-- While a portrait's tooltip is up, item data arriving redraws it.
+tipEvents = CreateFrame("Frame")
+tipEvents:SetScript("OnEvent", function(self)
+    local owner = self.owner
+    if owner and GameTooltip:IsShown() and GameTooltip:GetOwner() == owner then
+        Portrait_OnEnter(owner)
+    else
+        self:UnregisterAllEvents()
+    end
+end)
+
 local function Portrait_OnLeave()
     GameTooltip:Hide()
+    tipEvents.owner = nil
+    tipEvents:UnregisterAllEvents()
 end
 
 local function GetPortrait(index)
@@ -268,8 +292,9 @@ local function ApplyStyle()
         fs:SetHeight(LINE)
     end
     footer:SetHeight(LINE)
+    divider:Apply()
     empty:ClearAllPoints()
-    empty:SetPoint("TOPLEFT", PAD, -(PAD + LINE + GAP))
+    empty:SetPoint("TOPLEFT", PAD, -(PAD + LINE + TITLE_GAP))
 end
 
 local function Layout()
@@ -310,7 +335,7 @@ local function Layout()
         return rows * ICON + (rows - 1) * GAP
     end
 
-    local top = PAD + LINE + GAP
+    local top = PAD + LINE + TITLE_GAP
     top = top + Grid(entries, top) + GAP
     empty:SetShown(#entries == 0)
     rareLabel:SetShown(#rares > 0)
@@ -324,7 +349,10 @@ local function Layout()
         portraits[i]:Hide()
     end
 
-    frame:SetSize(PAD + CONTENT_W + PAD, top + LINE + PAD)
+    -- The hairline sits a GAP under the last row and a GAP over the footer,
+    -- inset to the content's edges.
+    divider:SetPoints(PAD, PAD + CONTENT_W, PAD + LINE + GAP)
+    frame:SetSize(PAD + CONTENT_W + PAD, top + 1 + GAP + LINE + PAD)
     frame:Show()
     ns.SnapFrame(frame)
 end

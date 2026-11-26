@@ -253,6 +253,37 @@ end
 local SHADOW_SPREAD, SHADOW_RADIUS = 24, 3 -- the radius follows the panels' corners
 local SHADOW_STOPS = { { 0, 56 }, { 6, 36 }, { 12, 20 }, { 18, 8 }, { 24, 0 } }
 
+-- A horizontal hairline as the browser's dividers: white from 0% at its ends
+-- to 12% at its middle, 1 screen pixel tall. Two halves, one gradient each.
+-- Returns a frame-less object: :SetPoints(left, right, y) places it between
+-- two x offsets from parent's left, y up from its bottom; :Apply() redraws.
+function ns.CreateHairline(parent)
+    local line = { left = parent:CreateTexture(nil, "ARTWORK"), right = parent:CreateTexture(nil, "ARTWORK") }
+    local function Fade(texture, fromA, toA)
+        texture:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(texture.SetGradient, texture, "HORIZONTAL",
+            CreateColor(1, 1, 1, fromA), CreateColor(1, 1, 1, toA))
+        if not ok then texture:SetColorTexture(1, 1, 1, (fromA + toA) / 2) end
+    end
+    function line:SetPoints(x1, x2, y)
+        local mid = (x1 + x2) / 2
+        self.left:ClearAllPoints()
+        self.left:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x1, y)
+        self.left:SetPoint("BOTTOMRIGHT", parent, "BOTTOMLEFT", mid, y)
+        self.right:ClearAllPoints()
+        self.right:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", mid, y)
+        self.right:SetPoint("BOTTOMRIGHT", parent, "BOTTOMLEFT", x2, y)
+    end
+    function line:Apply()
+        local px = Pixel(parent)
+        self.left:SetHeight(px)
+        self.right:SetHeight(px)
+        Fade(self.left, 0, 0.12)
+        Fade(self.right, 0.12, 0)
+    end
+    return line
+end
+
 function ns.CreateShadow(frame)
     local function Texture() return frame:CreateTexture(nil, "BACKGROUND", nil, -8) end
     local function Fade(texture, orientation, fromA, toA)

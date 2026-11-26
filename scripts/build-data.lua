@@ -229,8 +229,11 @@ local function RunAtlasLootFile(moduleName, file)
 end
 
 local MODULE = "AtlasLootClassic_DungeonsAndRaids"
+-- data.lua only. Forever's .toc also loads data-tbc.lua (Burning Crusade
+-- instances Forever doesn't have) and drop rates. The module also ships
+-- forever.lua, an old file of "loot will be updated" placeholders no .toc
+-- loads; reading it after data.lua hid Forever's real loot.
 assert(RunAtlasLootFile(MODULE, "data.lua"), "no " .. MODULE .. "/data.lua under " .. addonsDir)
-RunAtlasLootFile(MODULE, "forever.lua")
 
 -- Merge ----------------------------------------------------------------------------
 
@@ -265,6 +268,8 @@ local MERGE = {
     ["Chest of The Seven"] = "The Seven",
     -- The Vault: the Dark Coffer and Watchman Doomgrip, who guards it.
     ["Dark Coffer"] = "The Vault", ["Watchman Doomgrip"] = "The Vault",
+    -- The Drowned City: Deathless Marrow is one of the Deathless Guardians.
+    ["Deathless Marrow"] = "Deathless Guardians",
 }
 
 -- AtlasLoot entries that hold several bosses' loot, in sections headed by
@@ -279,6 +284,17 @@ local SPLIT = {
         ["Plugger Spazzring"] = "Plugger Spazzring",
         ["Forever"] = "Plugger Spazzring", -- Brewmancer Nightcap: Wowhead lists Plugger as its source
     },
+}
+
+-- AtlasLoot entries left out: no kill event, and nothing worth browsing (a
+-- quest item, keys, or one minor drop).
+local DROP = {
+    ["Techbot"] = true, -- Gnomeregan: Techbot CPU Shell only
+    ["Maraudos"] = true, ["Veng"] = true, -- Maraudon: Khan gems for a quest
+    ["Sandfury Executioner"] = true, -- Zul'Farrak: Executioner's Key
+    ["Razorfen Spearhide"] = true, -- Razorfen Kraul: Armor Piercer only
+    ["Arugal's Voidwalker"] = true, -- Shadowfang Keep: Rift Bracers only
+    ["Stratholme Courier"] = true, -- Stratholme: postbox keys
 }
 
 local function IsBoss(entry)
@@ -389,8 +405,8 @@ for _, item in ipairs(entries) do
         end
 
         for _, bossEntry in ipairs(entry.items) do
-            if IsBoss(bossEntry) then
-                local cleanName = (bossEntry.name:gsub("%s+$", ""))
+            local cleanName = IsBoss(bossEntry) and (bossEntry.name:gsub("%s+$", ""))
+            if cleanName and not DROP[cleanName] then
                 local split = SPLIT[cleanName]
                 if split then
                     -- Its loot comes in sections, each under a header row
@@ -422,22 +438,31 @@ for _, item in ipairs(entries) do
 end
 
 -- Bosses neither AtlasLoot nor the client's kill events list, added by hand
--- (by client instance ID), after AtlasLoot's so its loot keeps its places.
--- Checked on the instance's Wowhead zone page.
+-- (by client instance ID) at the end of the list. Checked on the instance's
+-- Wowhead zone page; loot for them is in EXTRA_LOOT.
 local EXTRA_BOSSES = {
     [3039] = { -- Krol'dok Stronghold
         { name = "Kroog", npc = 262716, rare = true }, -- a rare elite there
     },
+    [2970] = { -- The Drowned City: its rare elites (AtlasLoot has Gill, not as a rare)
+        { name = '"Pyromancer" Braxton', npc = 260468, rare = true },
+        { name = "Umbra", npc = 264172, rare = true },
+        { name = "Gill", npc = 264177, rare = true },
+    },
 }
-for id, extras in pairs(EXTRA_BOSSES) do
-    local instance = instances[id]
-    if instance then
-        for _, extra in ipairs(extras) do
-            table.insert(instance.bosses, { name = extra.name, npc = extra.npc, rare = extra.rare,
-                encounters = {}, loot = {} })
-        end
-    end
-end
+
+-- Loot AtlasLoot Forever doesn't list, by boss, from the instance's Wowhead
+-- zone page ("Drops", and each item's page where it has several sources).
+-- Used only while AtlasLoot has nothing for the boss.
+local EXTRA_LOOT = {
+    [3001] = { -- The Shaper's Terrace, wowhead.com/forever/zone=16667
+        ["King Op"] = { 280026, 280027 }, -- shared with Snowtalon and Vitrix
+    },
+    [2970] = { -- The Drowned City, wowhead.com/forever/zone=16550
+        ['"Pyromancer" Braxton'] = { 286650, 286651 },
+        ["Umbra"] = { 286658, 286662 },
+    },
+}
 
 -- Client encounter name -> AtlasLoot boss names, where names don't line up:
 -- one kill event for a group of bosses, or the two sources naming a boss
@@ -606,6 +631,31 @@ local function FromCache(boss)
     for _, cache in ipairs(caches) do
         local hit = (boss.npc and cache.byNpc[boss.npc]) or cache.byName[boss.name]
         if hit then return hit.display, hit.npc or boss.npc end
+    end
+end
+
+for id, extras in pairs(EXTRA_BOSSES) do
+    local instance = instances[id]
+    if instance then
+        for _, extra in ipairs(extras) do
+            local existing
+            for _, boss in ipairs(instance.bosses) do
+                if SameName(boss.name, extra.name) then existing = boss end
+            end
+            if existing then
+                -- Listed already: only what AtlasLoot doesn't say (rare).
+                existing.rare = existing.rare or extra.rare
+            else
+                table.insert(instance.bosses, { name = extra.name, npc = extra.npc, rare = extra.rare,
+                    encounters = {}, loot = {} })
+            end
+        end
+    end
+end
+for id, byBoss in pairs(EXTRA_LOOT) do
+    local instance = instances[id]
+    for _, boss in ipairs(instance and instance.bosses or {}) do
+        if #boss.loot == 0 and byBoss[boss.name] then boss.loot = byBoss[boss.name] end
     end
 end
 

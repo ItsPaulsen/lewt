@@ -17,7 +17,6 @@ L.LOOTED_GOLD = "Looted gold"
 L.ITEMS_COUNT = "Vendor items (%d)"
 L.KILLED_AT = "Killed at %s"
 L.LOOT = "Loot"
-L.LOADING = "..." -- an item name the game hasn't sent yet
 L.RUN_COMPLETE = "Run complete"
 L.CLICK_TO_BROWSE = "Click: open in Lewt"
 

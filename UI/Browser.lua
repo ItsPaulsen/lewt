@@ -43,7 +43,8 @@ end
 
 local function Build()
 
-    local W, H = 680, 420
+    local W, H = 680, 480
+    local COMPACT_H = 320 -- compact is shorter too
     local PAD = 8          -- outer inset, same as the widget; also between columns
     local GAP = 6          -- between related elements
     local CONTROL_H = 22   -- search box and header row height
@@ -86,13 +87,17 @@ local function Build()
 
     local style, colors -- the active Lewt style, refreshed on show
 
-    -- The compact sidebar's width: the widest short name with the expanded
-    -- sidebar's text inset on both sides. Measured when the style is applied.
+    -- The compact sidebar's width: the widest short name with a row's own
+    -- inset (ROW_INSET) on both sides, slimmer than the expanded sidebar's
+    -- PAD + ROW_INSET; centred names need no more. Measured when the style
+    -- is applied.
+    local COMPACT_TEXT_X = ROW_INSET
     local compactW = SIDEBAR_W
     local function SideWidth() return ns.db.compact and compactW or SIDEBAR_W end
     local function BossWidth() return ns.db.compact and COMPACT_BOSS_W or BOSS_W end
     local function BossRowHeight() return ns.db.compact and ROW_H or BOSS_ROW_H end
     local function ItemWidth() return ns.db.compact and COMPACT_ITEM_W or ITEM_W end
+    local function Height() return ns.db.compact and COMPACT_H or H end
 
     -- Frame ----------------------------------------------------------------------
 
@@ -275,10 +280,11 @@ local function Build()
     local lineRight = listFoot:CreateTexture(nil, "ARTWORK")
     lineRight:SetPoint("BOTTOMLEFT", listFoot, "BOTTOM")
     lineRight:SetPoint("BOTTOMRIGHT")
+    -- Each fade: a solid band at the list's edge, then the gradient. A
+    -- gradient's last pixel row is never quite opaque, so without the band
+    -- the text showed through right at the edge. Placed in ApplyListFoot.
     local fade = listFoot:CreateTexture(nil, "BACKGROUND")
-    -- Fades start 1 in, inside the window's border, so they never cover it.
-    fade:SetPoint("BOTTOMLEFT", 1, 1)
-    fade:SetPoint("TOPRIGHT")
+    local fadeSolid = listFoot:CreateTexture(nil, "BACKGROUND")
     local function Gradient(texture, orientation, from, to)
         texture:SetColorTexture(1, 1, 1, 1)
         local ok = CreateColor and pcall(texture.SetGradient, texture, orientation,
@@ -291,8 +297,7 @@ local function Build()
     listHead:SetPoint("TOPLEFT", 0, -BODY_TOP)
     listHead:SetSize(SIDEBAR_W, FADE_H)
     local fadeTop = listHead:CreateTexture(nil, "BACKGROUND")
-    fadeTop:SetPoint("TOPLEFT", 1, 0)
-    fadeTop:SetPoint("BOTTOMRIGHT")
+    local fadeTopSolid = listHead:CreateTexture(nil, "BACKGROUND")
 
     -- Each fade shows only when there's list to fade: the top one once you've
     -- scrolled down, the bottom one while there's more below.
@@ -300,12 +305,34 @@ local function Build()
         local scroll = listScroll:GetVerticalScroll() or 0
         local max = math.max(0, (list:GetHeight() or 0) - (listScroll:GetHeight() or 0))
         fadeTop:SetShown(scroll > 0.5)
+        fadeTopSolid:SetShown(scroll > 0.5)
         fade:SetShown(scroll < max - 0.5)
+        fadeSolid:SetShown(scroll < max - 0.5)
     end
     listScroll:HookScript("OnVerticalScroll", UpdateListFades)
 
+    local FADE_SOLID = 2 -- the solid band, at the list's edge
     local function ApplyListFoot(footY)
         local px = ns.Pixel(frame)
+        -- Whole screen pixels, so no part-covered pixel row shows where a
+        -- fade ends. Fades start 1px in, inside the window's border.
+        local solid, fadeH = ns.Snap(FADE_SOLID, px), ns.Snap(FADE_H, px)
+        listFoot:SetHeight(px + solid + fadeH)
+        fadeSolid:ClearAllPoints()
+        fadeSolid:SetPoint("BOTTOMLEFT", px, px)
+        fadeSolid:SetPoint("BOTTOMRIGHT", 0, px)
+        fadeSolid:SetHeight(solid)
+        fade:ClearAllPoints()
+        fade:SetPoint("BOTTOMLEFT", px, px + solid)
+        fade:SetPoint("TOPRIGHT")
+        listHead:SetHeight(solid + fadeH)
+        fadeTopSolid:ClearAllPoints()
+        fadeTopSolid:SetPoint("TOPLEFT", px, 0)
+        fadeTopSolid:SetPoint("TOPRIGHT")
+        fadeTopSolid:SetHeight(solid)
+        fadeTop:ClearAllPoints()
+        fadeTop:SetPoint("TOPLEFT", px, -solid)
+        fadeTop:SetPoint("BOTTOMRIGHT")
         lineLeft:SetHeight(px)
         lineRight:SetHeight(px)
         Gradient(lineLeft, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
@@ -314,28 +341,25 @@ local function Build()
         -- the sidebar's black wash.
         local wash = style.sidebarBg[4]
         local function SidebarColour(fromBottom)
-            local t = fromBottom / H
+            local t = fromBottom / Height()
             local c = {}
             for k = 1, 3 do
                 c[k] = (style.windowBg[k] + (style.windowBgTop[k] - style.windowBg[k]) * t) * (1 - wash)
             end
             return c
         end
-        local foot, head = SidebarColour(footY), SidebarColour(H - BODY_TOP)
+        local foot, head = SidebarColour(footY), SidebarColour(Height() - BODY_TOP)
         Gradient(fade, "VERTICAL", { foot[1], foot[2], foot[3], 1 }, { foot[1], foot[2], foot[3], 0 })
         Gradient(fadeTop, "VERTICAL", { head[1], head[2], head[3], 0 }, { head[1], head[2], head[3], 1 })
+        fadeSolid:SetColorTexture(foot[1], foot[2], foot[3], 1)
+        fadeTopSolid:SetColorTexture(head[1], head[2], head[3], 1)
         UpdateListFades()
     end
     -- The boss/loot divider: the same hairline as above the switches, standing
-    -- up: 0% to 12% white at its middle and back. Two halves, one gradient each.
-    local DIVIDER_X = ITEM_X - PAD / 2
-    local MID_Y = (H - BODY_TOP + PAD) / 2 -- halfway, from the bottom
+    -- up: 0% to 12% white at its middle and back. Two halves, one gradient
+    -- each, placed by Layout.
     local dividerTop = frame:CreateTexture(nil, "ARTWORK")
-    dividerTop:SetPoint("TOP", frame, "TOPLEFT", DIVIDER_X, -BODY_TOP)
-    dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", DIVIDER_X, MID_Y)
     local dividerBottom = frame:CreateTexture(nil, "ARTWORK")
-    dividerBottom:SetPoint("TOP", frame, "BOTTOMLEFT", DIVIDER_X, MID_Y)
-    dividerBottom:SetPoint("BOTTOM", frame, "BOTTOMLEFT", DIVIDER_X, PAD)
 
     -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
     -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
@@ -642,11 +666,12 @@ local function Build()
         row:SetWidth(SideWidth())
         row.level:SetShown(not compact)
         row.name:ClearAllPoints()
-        row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
         if compact then
-            row.name:SetPoint("RIGHT", -SIDE_TEXT_X, 0)
+            row.name:SetPoint("LEFT", COMPACT_TEXT_X, 0)
+            row.name:SetPoint("RIGHT", -COMPACT_TEXT_X, 0)
             row.name:SetJustifyH("CENTER")
         else
+            row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
             row.name:SetPoint("RIGHT", row.level, "LEFT", -GAP, 0)
             row.name:SetJustifyH("LEFT")
         end
@@ -721,11 +746,12 @@ local function Build()
                 -- but the first: the list plainly starts with dungeons, and
                 -- "Raids" is what tells Ony apart from them.
                 header:ClearAllPoints()
-                header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
                 if compact then
-                    header:SetPoint("TOPRIGHT", -SIDE_TEXT_X, -y)
+                    header:SetPoint("TOPLEFT", COMPACT_TEXT_X, -y)
+                    header:SetPoint("TOPRIGHT", -COMPACT_TEXT_X, -y)
                     header:SetJustifyH("CENTER")
                 else
+                    header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
                     header:SetWidth(0)
                     header:SetJustifyH("LEFT")
                 end
@@ -905,6 +931,7 @@ local function Build()
         return slot or subType or itemType or ""
     end
 
+    local TIP_INDENT = 48 -- an item tooltip above its row starts this far in from the name
     local function ItemRow(i)
         local row = itemRows[i]
         if row then return row end
@@ -938,16 +965,26 @@ local function Build()
         row.slot:SetWordWrap(false)
         row:SetScript("OnEnter", function(self)
             self.hover:Show()
-            -- Right beside the item's text, as AtlasLoot does, not at the far
-            -- end of the row: just past the longer of the name and slot line,
-            -- level with the row's top.
-            -- A name cut short with "..." ends at its box, not its full length.
-            local function Shown(fs) return math.min(fs:GetStringWidth() or 0, fs:GetWidth() or math.huge) end
-            local textWidth = math.max(Shown(self.name), Shown(self.slot))
             GameTooltip:SetOwner(self, "ANCHOR_NONE")
-            GameTooltip:SetPoint("TOPLEFT", self.iconFrame, "TOPRIGHT", GAP + textWidth + 12, 0)
+            GameTooltip:SetPoint("BOTTOMLEFT", self.name, "TOPLEFT", 0, 0) -- placed below, once sized
             GameTooltip:SetItemByID(self.itemID)
             GameTooltip:Show()
+            -- Above the item, its left edge 48 in from the item's name, as
+            -- AtlasLoot does: the lists beside stay clear, and a comparison opens on
+            -- its right. Where the screen has no room above, beside the
+            -- item's text instead, level with the row's top.
+            local scale = GameTooltip:GetEffectiveScale()
+            local above = (UIParent:GetTop() or 0) * UIParent:GetEffectiveScale()
+                - (self:GetTop() or 0) * self:GetEffectiveScale()
+            GameTooltip:ClearAllPoints()
+            if (GameTooltip:GetHeight() or 0) * scale + 4 <= above then
+                GameTooltip:SetPoint("BOTTOMLEFT", self.name, "TOPLEFT", TIP_INDENT, (self:GetTop() - self.name:GetTop()) + 4)
+            else
+                -- A name cut short with "..." ends at its box, not its full length.
+                local function Shown(fs) return math.min(fs:GetStringWidth() or 0, fs:GetWidth() or math.huge) end
+                local textWidth = math.max(Shown(self.name), Shown(self.slot))
+                GameTooltip:SetPoint("TOPLEFT", self.iconFrame, "TOPRIGHT", GAP + textWidth + 12, 0)
+            end
         end)
         row:SetScript("OnLeave", function(self)
             self.hover:Hide()
@@ -966,36 +1003,56 @@ local function Build()
     -- compares) open on the item tooltip's left by default. Ours sits inside
     -- the window, so on the left they'd cover the lists: put them on its
     -- right instead, outside the window, when there's room on screen.
+    -- The game places them after showing them, and again as they change, so
+    -- every placement of theirs is caught (their SetPoint) and redone here.
+    local placing = false
     local function CompareToRight()
+        if placing then return end
         local owner = GameTooltip:IsShown() and GameTooltip:GetOwner()
         if not (owner and owner.isLewtItem) then return end
-        local prev, room = GameTooltip, UIParent:GetRight() - (GameTooltip:GetRight() or 0)
+        local tips = {}
         for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
-            if tip and tip:IsShown() then
-                room = room - tip:GetWidth()
-                if room < 0 then return end
-            end
+            if tip and tip:IsShown() then table.insert(tips, tip) end
         end
-        for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
-            if tip and tip:IsShown() then
-                tip:ClearAllPoints()
-                tip:SetPoint("TOPLEFT", prev, "TOPRIGHT", 0, 0)
-                prev = tip
-            end
+        if #tips == 0 then return end
+        -- Room on the right, in screen pixels: tooltips may be scaled apart
+        -- from the rest of the UI.
+        local edge = (GameTooltip:GetRight() or 0) * GameTooltip:GetEffectiveScale()
+        for _, tip in ipairs(tips) do edge = edge + tip:GetWidth() * tip:GetEffectiveScale() end
+        if edge > UIParent:GetRight() * UIParent:GetEffectiveScale() then return end
+        placing = true
+        local prev = GameTooltip
+        for _, tip in ipairs(tips) do
+            tip:ClearAllPoints()
+            tip:SetPoint("TOPLEFT", prev, "TOPRIGHT", 0, 0)
+            prev = tip
         end
+        placing = false
     end
     for _, tip in ipairs({ ShoppingTooltip1, ShoppingTooltip2 }) do
-        if tip then tip:HookScript("OnShow", CompareToRight) end
+        if tip and hooksecurefunc then
+            hooksecurefunc(tip, "SetPoint", CompareToRight)
+            -- Its width is known once shown: check again a frame later.
+            tip:HookScript("OnShow", function() C_Timer.After(0, CompareToRight) end)
+        end
     end
-    if TooltipComparisonManager and TooltipComparisonManager.AnchorShoppingTooltips then
-        hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", CompareToRight)
-    end
-    if GameTooltip_AnchorComparisonTooltips then
-        hooksecurefunc("GameTooltip_AnchorComparisonTooltips", CompareToRight)
+
+    -- Picking an instance asks the game for all its bosses' items at once,
+    -- so the next boss's loot is usually here before it's clicked.
+    local prefetched = {}
+    local function Prefetch(instanceID)
+        if prefetched[instanceID] or not (C_Item and C_Item.RequestLoadItemDataByID) then return end
+        prefetched[instanceID] = true
+        for index in ipairs(ns.INSTANCES[instanceID].bosses) do
+            for _, itemID in ipairs(Loot(instanceID, index)) do
+                if not GetItemInfo(itemID) then C_Item.RequestLoadItemDataByID(itemID) end
+            end
+        end
     end
 
     RenderItems = function()
         local instance = selected and ns.INSTANCES[selected]
+        if instance then Prefetch(selected) end
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
         local loot = {}
         for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
@@ -1021,16 +1078,19 @@ local function Build()
             row.icon:SetPoint("BOTTOMRIGHT", -px, px)
             row.icon:SetTexture(GetItemIcon(itemID) or FALLBACK_ICON)
 
+            -- An item the game hasn't sent yet keeps its place but stays
+            -- invisible, then fades in once it's here: no placeholder text.
             local name, _, quality = GetItemInfo(itemID)
+            local alpha = (allLit or ItemMatches(itemID)) and 1 or 0.3
             if name then
                 local qc = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
                 row.name:SetText(name)
                 row.name:SetTextColor(qc.r, qc.g, qc.b)
             else
                 C_Item.RequestLoadItemDataByID(itemID) -- fills in on GET_ITEM_INFO_RECEIVED
-                row.name:SetText(L.LOADING)
-                row.name:SetTextColor(unpack(colors.label))
+                row.name:SetText("")
             end
+            row:EnableMouse(name ~= nil)
             row.slot:SetText(SlotText(itemID))
             -- The border shows the item's quality, grey and white included. White
             -- (common) is at 60%, so the plainest items don't outshine the rest.
@@ -1038,7 +1098,16 @@ local function Build()
             local border = { 0, 0, 0, 1 }
             if qc then border = { qc.r, qc.g, qc.b, quality == 1 and 0.6 or 1 } end
             row.applyIcon(style, border, { 0, 0, 0, 0 })
-            row:SetAlpha((allLit or ItemMatches(itemID)) and 1 or 0.3)
+            if not name then
+                row.waiting = itemID
+                row:SetAlpha(0)
+            elseif row.waiting == itemID and UIFrameFadeIn then
+                row.waiting = nil
+                UIFrameFadeIn(row, 0.15, 0, alpha)
+            else
+                row.waiting = nil
+                row:SetAlpha(alpha)
+            end
 
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -(i - 1) * ITEM_ROW_H)
@@ -1101,7 +1170,7 @@ local function Build()
     itemEvents:SetScript("OnEvent", function(_, _, itemID, success)
         itemID, success = ns.Plain(itemID), ns.Plain(success)
         if itemID and success == false then absent[itemID] = true end
-        ScheduleRefilter(0.3)
+        ScheduleRefilter(0.05) -- soon: rows are waiting to fade in
     end)
 
     -- Style and showing -------------------------------------------------------------------------
@@ -1117,7 +1186,7 @@ local function Build()
         local bossX = sideW + PAD / 2 -- the sidebar ends halfway across the gap
         local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
-        frame:SetWidth(itemX + ItemWidth() + PAD)
+        frame:SetSize(itemX + ItemWidth() + PAD, Height())
         ApplySidebar(style.sidebarBg, sideW)
 
         search:SetShown(not compact)
@@ -1126,19 +1195,22 @@ local function Build()
 
         -- The list runs down to the hairline above the settings, or, without
         -- them, to the window's bottom inset.
-        local listBottom = compact and PAD or LINE_Y + 1
+        local listBottom = ns.Snap(compact and PAD or LINE_Y + 1, px)
+        local listTop = ns.Snap(BODY_TOP, px)
         listScroll:ClearAllPoints()
-        listScroll:SetPoint("TOPLEFT", 0, -BODY_TOP)
+        listScroll:SetPoint("TOPLEFT", 0, -listTop)
         listScroll:SetPoint("BOTTOMLEFT", 0, listBottom)
+        listHead:ClearAllPoints()
+        listHead:SetPoint("TOPLEFT", 0, -listTop)
         listScroll:SetWidth(sideW)
         list:SetWidth(sideW)
         listHead:SetWidth(sideW)
         listFoot:ClearAllPoints()
-        listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - 1)
+        listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - px)
         listFoot:SetWidth(sideW)
         lineLeft:SetShown(not compact)
         lineRight:SetShown(not compact)
-        ApplyListFoot(listBottom - 1)
+        ApplyListFoot(listBottom - px)
 
         heading:ClearAllPoints()
         heading:SetPoint("TOPLEFT", bossX + ROW_INSET, -PAD)
@@ -1151,6 +1223,7 @@ local function Build()
             area[2]:SetWidth(area[4])
         end
         local x = ns.Snap(itemX - PAD / 2, px)
+        local MID_Y = ns.Snap((Height() - BODY_TOP + PAD) / 2, px) -- halfway, from the bottom
         dividerTop:ClearAllPoints()
         dividerTop:SetPoint("TOP", frame, "TOPLEFT", x, -BODY_TOP)
         dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, MID_Y)
@@ -1214,7 +1287,7 @@ local function Build()
             measure:SetText(Sections()[i][1])
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
-        compactW = ns.Snap(math.max(CONTROL_H + 2 * PAD, math.ceil(widest) + 2 * SIDE_TEXT_X), ns.Pixel(frame))
+        compactW = ns.Snap(math.ceil(widest) + 2 * COMPACT_TEXT_X, ns.Pixel(frame))
         Layout()
     end
 

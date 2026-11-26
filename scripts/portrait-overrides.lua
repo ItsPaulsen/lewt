@@ -49,6 +49,9 @@ return {
         ["Min'loth the Serpent"] = { display = 142286, npc = 260243, source = "wowhead.com/forever/npc=260243" },
         -- The client's encounter is "Deathless Guardians", a group of these.
         ["Deathless Guardians"] = { display = 142268, npc = 260213, source = "wowhead.com/forever/npc=260213" },
+        ['"Pyromancer" Braxton'] = { display = 142457, npc = 260468, source = "wowhead.com/forever/npc=260468" },
+        ["Umbra"] = { display = 144022, npc = 264172, source = "wowhead.com/forever/npc=264172" },
+        ["Gill"] = { display = 144023, npc = 264177, source = "wowhead.com/forever/npc=264177" },
     },
     ["Alcaz Prison"] = {
         ["Tidemistress Ca'zass"] = { display = 4973, npc = 255997, source = "wowhead.com/forever/npc=255997" },
@@ -108,6 +111,7 @@ return {
         ["Bolt"] = { display = 143063, npc = 262081, source = "wowhead.com/forever/npc=262081" },
         ["Vitrix"] = { display = 147098, npc = 272561, source = "wowhead.com/forever/npc=272561" },
         ["Nanaya"] = { display = 143832, npc = 261809, source = "wowhead.com/forever/npc=261809" },
+        ["Izha'Rel and Tor'Rel"] = { display = 143039, npc = 261811, source = "wowhead.com/forever/npc=261811" }, -- Tor'Rel
     },
     ["Scholomance"] = {
         ["Kormok"] = { display = 16020, npc = 16118, source = "wowhead.com/forever/npc=16118" },
