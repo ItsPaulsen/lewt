@@ -934,6 +934,9 @@ local function Build()
         if classID == 13 then return itemType or subType or "" end
         -- Quest items (class 12): "Quest".
         if classID == 12 then return L.QUEST end
+        -- Miscellaneous (class 15): "Miscellaneous", as AtlasLoot writes it,
+        -- except pets and mounts (subclass 2, 5), which keep their own name.
+        if classID == 15 and subclassID ~= 2 and subclassID ~= 5 then return L.MISC end
         -- Crafting materials: Trade Goods (7) and the old Reagent class (5).
         if classID == 7 or classID == 5 then return L.REAGENT end
         -- Weapons as AtlasLoot names them: a staff or polearm is just
@@ -1217,14 +1220,15 @@ local function Build()
         if instance then Prefetch(selected) end
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
         -- Drops first, then a row's space, then what AtlasLoot sets apart:
-        -- recipes (plans, patterns, blueprints: class 9), quest items, keys
-        -- (class 12, 13) and items that lead to more (book halves, a box of
-        -- jewels; see ns.TOKENS) unless they're gear themselves (class 2, 4).
+        -- recipes (plans, patterns, blueprints: class 9), quest items, keys,
+        -- miscellaneous (class 12, 13, 15: Amber Voodoo Feather) and items
+        -- that lead to more (book halves, a box of jewels; see ns.TOKENS)
+        -- unless they're gear themselves (class 2, 4).
         local loot, quests = {}, {}
         for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             if not absent[itemID] then
                 local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(itemID))
-                local apart = classID == 9 or classID == 12 or classID == 13
+                local apart = classID == 9 or classID == 12 or classID == 13 or classID == 15
                     or (ns.TOKENS and ns.TOKENS[itemID] and classID ~= 2 and classID ~= 4)
                 table.insert(apart and quests or loot, itemID)
             end

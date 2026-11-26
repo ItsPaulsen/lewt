@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Miscellaneous items (Amber Voodoo Feather) say "Miscellaneous" and sit apart below the drops.
 ## 0.2.1
 
 - The dungeon list shows names only, no level ranges.
