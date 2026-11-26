@@ -61,32 +61,31 @@ for corner in ("tl", "tr", "bl", "br"):
 # a mask for item icons (3.5px corners at 28px).
 cov = [rounded_rect_coverage(x, y, SIZE, SIZE / 8) for y in range(SIZE) for x in range(SIZE)]
 write_tga(f"{OUT}/rounded-mask.tga", [round(c * 255) for c in cov])
-# shadow.tga: a soft drop shadow for windows, 128x128, drawn 9-sliced around
-# a window with 56-texel margins. Inside a rounded rect inset 48 texels it's
-# solid (hidden under the window). Outside, its alpha is EllesmereUI's panel
-# shadow, as measured from its background art (drawn there at 1:1): distance
-# from the frame edge in px -> alpha (0-255), interpolated between. Theirs
-# runs on to ~84px; past 48px it's under 5%, so ours eases to zero there and
-# the image stays small.
+# shadow-corner.tga: a window shadow's top-left corner, 64x64, mirrored for
+# the other three. The window's rounded corner sits at the image's
+# bottom-right; the shadow fades out from there like EllesmereUI's panel
+# shadow, measured from its background art (drawn there at 1:1): distance
+# from the frame edge in px -> alpha (0-255). It covers 48px past the edge
+# plus the 6px corner radius, and eases to zero over its last 8px (where
+# theirs is already under 7%). The straight edges are drawn in game as
+# gradients with the same values (UI/Style.lua).
 import math
-SHADOW, INSET = 128, 48
 EUI_SHADOW = [(0, 85), (4, 75), (9, 58), (14, 49), (19, 42), (24, 36), (29, 31), (34, 25),
               (39, 21), (44, 17), (49, 13), (54, 10), (59, 7), (64, 5), (69, 3), (74, 2),
               (79, 1), (84, 0)]
+SPREAD, CORNER_R = 48, 6
 def eui_alpha(d):
     for (d0, a0), (d1, a1) in zip(EUI_SHADOW, EUI_SHADOW[1:]):
         if d <= d1:
-            return a0 + (a1 - a0) * (d - d0) / (d1 - d0)
+            a = a0 + (a1 - a0) * (d - d0) / (d1 - d0)
+            return a * max(0.0, 1 - max(0.0, d - (SPREAD - 8)) / 8)
     return 0
-def shadow_alpha(x, y):
-    radius = 6
-    px, py = x + 0.5, y + 0.5
-    cx = min(max(px, INSET + radius), SHADOW - INSET - radius)
-    cy = min(max(py, INSET + radius), SHADOW - INSET - radius)
-    d = math.hypot(px - cx, py - cy) - radius
-    if d <= 0:
-        return 85
-    return eui_alpha(d) * max(0.0, 1 - max(0.0, d - 40) / 8)  # last 8px: ease to 0
-write_tga(f"{OUT}/shadow.tga", [round(shadow_alpha(x, y)) for y in range(SHADOW) for x in range(SHADOW)])
+def corner_alpha(x, y):
+    extent = SPREAD + CORNER_R        # the image covers this many units
+    scale = extent / 64
+    ux, uy = (64 - x - 0.5) * scale, (64 - y - 0.5) * scale  # distance from the inner corner
+    r = math.hypot(ux, uy) - CORNER_R
+    return 85 if r <= 0 else eui_alpha(r)
+write_tga(f"{OUT}/shadow-corner.tga", [round(corner_alpha(x, y)) for y in range(64) for x in range(64)])
 
 print("Wrote", OUT)

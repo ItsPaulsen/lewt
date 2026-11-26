@@ -48,7 +48,6 @@ local function Build()
     local SIDE_TEXT_X = PAD + ROW_INSET
     local SIDE_TEXT_RIGHT = PAD + ROW_INSET
     local WHEEL_STEP = 48
-    local ROW_RADIUS = 4   -- hover and selection corners, as the search box
     local BOSS_X = PAD + LIST_W + PAD
     local ITEM_X = BOSS_X + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
@@ -124,9 +123,20 @@ local function Build()
     -- Rounded, like the panels but smaller. The border lights up while the
     -- box has focus or holds text, so a filtered list always shows why.
     local ApplySearch = ns.CreateChrome(search, nil, 4)
+    -- EllesmereUI's search field: a dark, recessed surface and a faint white
+    -- border, 10% at rest and 15% on hover or focus. While it holds text the
+    -- border turns accent, so a filtered list always shows why.
+    local SEARCH_BG = { 0.030, 0.023, 0.018, 0.35 }
     local function UpdateSearchBorder()
-        local active = search:HasFocus() or search:GetText() ~= ""
-        ApplySearch(style, active and colors.title or { 0, 0, 0, 1 }, { 1, 1, 1, 0.04 })
+        local border
+        if search:GetText() ~= "" then
+            border = colors.title
+        elseif search:HasFocus() or search:IsMouseOver() then
+            border = { 1, 1, 1, 0.15 }
+        else
+            border = { 1, 1, 1, 0.10 }
+        end
+        ApplySearch(style, border, SEARCH_BG)
     end
 
     -- Clear: a drawn × inside the box, there only while it holds text.
@@ -143,7 +153,7 @@ local function Build()
         table.insert(clear.lines, line)
     end
     local function TintClear(hover)
-        for _, line in ipairs(clear.lines) do line:SetColorTexture(unpack(hover and colors.value or colors.label)) end
+        for _, line in ipairs(clear.lines) do line:SetColorTexture(1, 1, 1, hover and 1 or 0.35) end
     end
     clear:SetScript("OnEnter", function() TintClear(true) end)
     clear:SetScript("OnLeave", function() TintClear(false) end)
@@ -159,6 +169,8 @@ local function Build()
     search:SetScript("OnEnterPressed", search.ClearFocus)
     search:SetScript("OnEditFocusGained", UpdateSearchBorder)
     search:SetScript("OnEditFocusLost", UpdateSearchBorder)
+    search:SetScript("OnEnter", UpdateSearchBorder)
+    search:SetScript("OnLeave", UpdateSearchBorder)
 
     -- Scrolling areas ----------------------------------------------------------------
     -- A plain scroll frame moved by the mouse wheel: no scroll bar to style or
@@ -194,6 +206,29 @@ local function Build()
     divider:SetPoint("TOP", frame, "TOPLEFT", ITEM_X - PAD / 2, -BODY_TOP)
     divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
 
+    -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
+    -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
+    -- the left edge. Returns an object with Show and Hide.
+    local HOVER_RGB = { 0.85, 0.95, 0.90 }
+    local function AddHover(row)
+        local glow = row:CreateTexture(nil, "BACKGROUND")
+        glow:SetAllPoints()
+        glow:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(glow.SetGradient, glow, "HORIZONTAL",
+            CreateColor(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.03), CreateColor(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0))
+        if not ok then glow:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.015) end
+        local bar = row:CreateTexture(nil, "ARTWORK")
+        bar:SetPoint("TOPLEFT")
+        bar:SetPoint("BOTTOMLEFT")
+        bar:SetWidth(3)
+        bar:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.25)
+        local hover = {}
+        function hover.Show() glow:Show(); bar:Show() end
+        function hover.Hide() glow:Hide(); bar:Hide() end
+        hover.Hide()
+        return hover
+    end
+
     -- A checkbox row the width of the list, its box lined up with the list's
     -- text inset. get() reads the setting; clicking flips it and calls
     -- row.onChange (set later, where the renderers exist).
@@ -203,9 +238,7 @@ local function Build()
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(SIDE_INNER_W, CONTROL_H)
         row:SetPoint("BOTTOMLEFT", PAD, bottom)
-        row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "all")
-        row.hover:SetColor(1, 1, 1, 0.04)
-        row.hover:Hide()
+        row.hover = AddHover(row)
         row.box = CreateFrame("Frame", nil, row)
         row.box:SetSize(BOX, BOX)
         row.box:SetPoint("LEFT", ROW_INSET, 0)
@@ -366,40 +399,81 @@ local function Build()
     local rows, headers = {}, {}
     local Render -- defined below
 
-    -- Sidebar rows, as EllesmereUI's menu: full width, a flat hover, and when
-    -- selected an accent wash that fades out to the right behind a full-colour
-    -- bar on the window's edge.
-    local function StyleListRow(row)
-        ns.StyleText(row.name, "value", style, colors)
-        ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
-        row.bar:SetColorTexture(unpack(colors.title))
-        local r, g, b = unpack(colors.title)
-        row.wash:SetColorTexture(1, 1, 1, 1)
-        local ok = CreateColor and pcall(row.wash.SetGradient, row.wash, "HORIZONTAL",
-            CreateColor(r, g, b, 0.22), CreateColor(r, g, b, 0))
-        if not ok then row.wash:SetColorTexture(r, g, b, 0.10) end
+    -- Menu rows (instances and bosses) use EllesmereUI's menu values, so both
+    -- columns select alike:
+    --   text      white at 60%, 86% on hover, 100% when selected
+    --   selected  a 3px accent bar on the left edge, an accent wash fading
+    --             right from 15%, and 1px grey lines top and bottom fading
+    --             right from 50%
+    --   hover     a faint light wash (3%) and a 3px light bar at 25%
+    local NAV_BAR_W = 3
+    local NAV_TEXT_A, NAV_HOVER_A, NAV_SELECTED_A = 0.6, 0.86, 1
+    local NAV_HOVER_RGB = { 0.85, 0.95, 0.90 }
+
+    local function Fade(texture, r, g, b, startA)
+        texture:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(texture.SetGradient, texture, "HORIZONTAL",
+            CreateColor(r, g, b, startA), CreateColor(r, g, b, 0))
+        if not ok then texture:SetColorTexture(r, g, b, startA / 2) end
     end
 
-    -- Hover and selected backgrounds, and the accent bar, shared by the
-    -- instance and boss rows so selection looks the same in every column.
-    local function AddRowStates(row)
-        -- Rounded on the right only: the left edge carries the square accent bar.
-        row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "right")
-        row.hover:SetColor(1, 1, 1, 0.04)
-        row.hover:Hide()
-        row.selectedBg = ns.CreateRoundedFill(row, ROW_RADIUS, "right", "BACKGROUND", 1)
-        row.selectedBg:SetColor(1, 1, 1, 0.08)
-        row.bar = row:CreateTexture(nil, "ARTWORK")
-        row.bar:SetPoint("TOPLEFT")
-        row.bar:SetPoint("BOTTOMLEFT")
-        row.bar:SetWidth(2)
-        row:SetScript("OnEnter", function(self) self.hover:Show() end)
-        row:SetScript("OnLeave", function(self) self.hover:Hide() end)
+    local function UpdateNav(row)
+        local on, hovered = row.selected, row.hovered and not row.selected
+        row.glow:SetShown(on)
+        row.lineTop:SetShown(on)
+        row.lineBottom:SetShown(on)
+        row.bar:SetShown(on)
+        row.hoverGlow:SetShown(hovered)
+        row.hoverBar:SetShown(hovered)
+        row.name:SetAlpha(on and NAV_SELECTED_A or hovered and NAV_HOVER_A or NAV_TEXT_A)
+    end
+
+    local function AddNavStates(row)
+        local function Edge(texture, point)
+            texture:SetPoint("TOP" .. point)
+            texture:SetPoint("BOTTOM" .. point)
+            texture:SetWidth(NAV_BAR_W)
+        end
+        row.hoverGlow = row:CreateTexture(nil, "BACKGROUND")
+        row.hoverGlow:SetAllPoints()
+        row.glow = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        row.glow:SetAllPoints()
+        row.lineTop = row:CreateTexture(nil, "BORDER")
+        row.lineTop:SetPoint("TOPLEFT")
+        row.lineTop:SetPoint("TOPRIGHT")
+        row.lineBottom = row:CreateTexture(nil, "BORDER")
+        row.lineBottom:SetPoint("BOTTOMLEFT")
+        row.lineBottom:SetPoint("BOTTOMRIGHT")
+        row.hoverBar = row:CreateTexture(nil, "ARTWORK")
+        Edge(row.hoverBar, "LEFT")
+        row.bar = row:CreateTexture(nil, "ARTWORK", nil, 1)
+        Edge(row.bar, "LEFT")
+        row:SetScript("OnEnter", function(self) self.hovered = true; UpdateNav(self) end)
+        row:SetScript("OnLeave", function(self) self.hovered = false; UpdateNav(self) end)
+    end
+
+    local function StyleNav(row)
+        local r, g, b = unpack(colors.title)
+        row.bar:SetColorTexture(r, g, b, 1)
+        Fade(row.glow, r, g, b, 0.15)
+        local px = ns.Pixel(row)
+        for _, line in ipairs({ row.lineTop, row.lineBottom }) do
+            Fade(line, 0.7, 0.7, 0.7, 0.5)
+            line:SetHeight(px)
+        end
+        Fade(row.hoverGlow, NAV_HOVER_RGB[1], NAV_HOVER_RGB[2], NAV_HOVER_RGB[3], 0.03)
+        row.hoverBar:SetColorTexture(NAV_HOVER_RGB[1], NAV_HOVER_RGB[2], NAV_HOVER_RGB[3], 0.25)
     end
 
     local function SetRowSelected(row, on)
-        row.selectedBg:SetShown(on)
-        row.bar:SetShown(on)
+        row.selected = on
+        UpdateNav(row)
+    end
+
+    local function StyleListRow(row)
+        ns.StyleText(row.name, "value", style, colors)
+        ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
+        StyleNav(row)
     end
 
     local function ListRow(i)
@@ -407,19 +481,7 @@ local function Build()
         if row then return row end
         row = CreateFrame("Button", nil, list)
         row:SetSize(SIDEBAR_W - 1, ROW_H)
-        row.hover = row:CreateTexture(nil, "BACKGROUND")
-        row.hover:SetAllPoints()
-        row.hover:SetColorTexture(1, 1, 1, 0.04)
-        row.hover:Hide()
-        row.wash = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-        row.wash:SetAllPoints()
-        row.bar = row:CreateTexture(nil, "ARTWORK")
-        row.bar:SetPoint("TOPLEFT")
-        row.bar:SetPoint("BOTTOMLEFT")
-        row.bar:SetWidth(2)
-        row.selectedBg = row.wash -- SetRowSelected shows it with the bar
-        row:SetScript("OnEnter", function(self) self.hover:Show() end)
-        row:SetScript("OnLeave", function(self) self.hover:Hide() end)
+        AddNavStates(row)
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetPoint("LEFT", SIDE_TEXT_X - 1, 0)
         row.name:SetJustifyH("LEFT")
@@ -509,7 +571,7 @@ local function Build()
         if row then return row end
         row = CreateFrame("Button", nil, bossList)
         row:SetSize(BOSS_W, BOSS_ROW_H)
-        AddRowStates(row)
+        AddNavStates(row)
         -- Round avatar with a 1px ring; a letter tile until there's a portrait.
         row.portrait = CreateFrame("Frame", nil, row)
         row.portrait:SetSize(PORTRAIT, PORTRAIT)
@@ -562,7 +624,7 @@ local function Build()
             ns.StyleText(row.name, "value", style, colors)
             ns.StyleText(row.tag, "label", style, colors)
             ns.StyleText(row.avatar.initial, "label", style, colors)
-            row.bar:SetColorTexture(unpack(colors.title))
+            StyleNav(row)
 
             row.avatar:Draw(selected, boss)
             row.name:SetText(boss.name)
@@ -617,9 +679,7 @@ local function Build()
         if row then return row end
         row = CreateFrame("Button", nil, itemList)
         row:SetSize(ITEM_W, ITEM_ROW_H)
-        row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "all")
-        row.hover:SetColor(1, 1, 1, 0.04)
-        row.hover:Hide()
+        row.hover = AddHover(row)
         -- Slightly rounded: a 3px-radius border in the item's quality colour,
         -- the icon inside it clipped by a rounded mask to the inner curve.
         row.iconFrame = CreateFrame("Frame", nil, row)

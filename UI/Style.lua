@@ -218,65 +218,60 @@ function ns.CreateChrome(frame, kind, radius)
     return Apply
 end
 
--- A fill with rounded corners, for row hover and selection. corners "all"
--- rounds all four; "right" only the right two, for rows whose left edge
--- carries a square accent bar. Pieces, so nothing overlaps (it's translucent).
--- Returns an object with SetColor, SetShown, Show and Hide.
-function ns.CreateRoundedFill(frame, radius, corners, layer, sublevel)
-    local function Texture() return frame:CreateTexture(nil, layer or "BACKGROUND", nil, sublevel or 0) end
-    local all = corners == "all"
-    local mid, right, left = Texture(), Texture(), all and Texture() or nil
-    mid:SetPoint("TOPLEFT", all and radius or 0, 0)
-    mid:SetPoint("BOTTOMRIGHT", -radius, 0)
-    right:SetPoint("TOPRIGHT", 0, -radius)
-    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -radius, radius)
-    if left then
-        left:SetPoint("TOPLEFT", 0, -radius)
-        left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", radius, radius)
-    end
-    local pieces, cornerTextures = { mid, right, left }, {}
-    for _, key in ipairs(all and CORNER_KEYS or { "tr", "br" }) do
-        local corner = Texture()
-        corner:SetTexture(CORNERS .. "fill-" .. key)
-        corner:SetPoint(CORNER_POINT[key])
-        corner:SetSize(radius, radius)
-        table.insert(cornerTextures, corner)
-    end
-    local fill = {}
-    function fill.SetColor(_, r, g, b, a)
-        for _, piece in ipairs(pieces) do piece:SetColorTexture(r, g, b, a) end
-        for _, corner in ipairs(cornerTextures) do corner:SetVertexColor(r, g, b, a) end
-    end
-    function fill.SetShown(_, shown)
-        for _, piece in ipairs(pieces) do piece:SetShown(shown) end
-        for _, corner in ipairs(cornerTextures) do corner:SetShown(shown) end
-    end
-    function fill:Show() self:SetShown(true) end
-    function fill:Hide() self:SetShown(false) end
-    return fill
-end
+-- A soft drop shadow around a window, matching EllesmereUI's panel shadow
+-- (measured from its art): a third black at the edge, fading out over 48
+-- units, centred. The straight sides are gradient strips, one per stretch of
+-- the curve below, so they size exactly at any scale; the four corners are
+-- one small image (Media/Corners/shadow-corner), mirrored.
+local SHADOW_SPREAD, SHADOW_RADIUS = 48, 6
+local SHADOW_STOPS = { { 0, 85 }, { 12, 52 }, { 24, 36 }, { 34, 25 }, { 40, 20 }, { 44, 8 }, { 48, 0 } }
 
--- A soft drop shadow around a window (Media/Corners/shadow, 9-sliced: the
--- corners keep their shape, the edges stretch). EllesmereUI's panel shadow,
--- measured from its art: a third black at the edge, fading out over 48 units
--- (theirs trails on, under 5%), centred. The image holds the alpha; it's
--- drawn in plain black. Clients without
--- sliced textures get no shadow rather than a stretched blur.
 function ns.CreateShadow(frame)
-    local shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
-    if not shadow.SetTextureSliceMargins then
-        shadow:Hide()
-        return shadow
+    local function Texture() return frame:CreateTexture(nil, "BACKGROUND", nil, -8) end
+    local function Fade(texture, orientation, fromA, toA)
+        texture:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(texture.SetGradient, texture, orientation,
+            CreateColor(0, 0, 0, fromA / 255), CreateColor(0, 0, 0, toA / 255))
+        if not ok then texture:SetColorTexture(0, 0, 0, (fromA + toA) / 510) end
     end
-    shadow:SetTexture(CORNERS .. "shadow")
-    shadow:SetTextureSliceMargins(56, 56, 56, 56)
-    if shadow.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
-        shadow:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+    local r = SHADOW_RADIUS
+    for k = 1, #SHADOW_STOPS - 1 do
+        local d0, a0 = SHADOW_STOPS[k][1], SHADOW_STOPS[k][2]
+        local d1, a1 = SHADOW_STOPS[k + 1][1], SHADOW_STOPS[k + 1][2]
+        -- Gradients run left to right (HORIZONTAL) or bottom to top (VERTICAL).
+        local top = Texture()
+        top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", r, d0)
+        top:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -r, d1)
+        Fade(top, "VERTICAL", a0, a1)
+        local bottom = Texture()
+        bottom:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", r, -d0)
+        bottom:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -r, -d1)
+        Fade(bottom, "VERTICAL", a1, a0)
+        local left = Texture()
+        left:SetPoint("TOPRIGHT", frame, "TOPLEFT", -d0, -r)
+        left:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -d1, r)
+        Fade(left, "HORIZONTAL", a1, a0)
+        local right = Texture()
+        right:SetPoint("TOPLEFT", frame, "TOPRIGHT", d0, -r)
+        right:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", d1, r)
+        Fade(right, "HORIZONTAL", a0, a1)
     end
-    shadow:SetPoint("TOPLEFT", -48, 48)
-    shadow:SetPoint("BOTTOMRIGHT", 48, -48)
-    shadow:SetVertexColor(0, 0, 0, 1)
-    return shadow
+    -- Corners: the image is the top-left one; texcoords mirror it for the rest.
+    local size = SHADOW_SPREAD + r
+    local corners = {
+        { "BOTTOMRIGHT", "TOPLEFT", r, -r, 0, 1, 0, 1 },
+        { "BOTTOMLEFT", "TOPRIGHT", -r, -r, 1, 0, 0, 1 },
+        { "TOPRIGHT", "BOTTOMLEFT", r, r, 0, 1, 1, 0 },
+        { "TOPLEFT", "BOTTOMRIGHT", -r, r, 1, 0, 1, 0 },
+    }
+    for _, c in ipairs(corners) do
+        local corner = Texture()
+        corner:SetTexture(CORNERS .. "shadow-corner")
+        corner:SetVertexColor(0, 0, 0, 1)
+        corner:SetSize(size, size)
+        corner:SetPoint(c[1], frame, c[2], c[3], c[4])
+        corner:SetTexCoord(c[5], c[6], c[7], c[8])
+    end
 end
 
 -- Item icons: a square with slightly rounded corners (Media/Corners).
