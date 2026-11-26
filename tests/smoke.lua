@@ -236,6 +236,11 @@ end
 local okBrowse, errBrowse = pcall(SlashCmdList.LEWT, "browse rhahk")
 Check(okBrowse, "/lewt browse rhahk: " .. tostring(errBrowse))
 
+local shownBefore = LewtDB.shown
+SlashCmdList.LEWT("")
+Check(LewtDB.shown == not shownBefore, "plain /lewt toggles the widget")
+SlashCmdList.LEWT("")
+
 for _, style in ipairs({ "standard", "ellesmere", "auto" }) do
     local okStyle, errStyle = pcall(SlashCmdList.LEWT, "style " .. style)
     Check(okStyle, "/lewt style " .. style .. ": " .. tostring(errStyle))

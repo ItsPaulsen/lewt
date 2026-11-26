@@ -57,6 +57,11 @@ local commands = {
 SLASH_LEWT1 = "/lewt"
 SlashCmdList.LEWT = function(input)
     local command, rest = strtrim(input or ""):lower():match("^(%S*)%s*(.-)$")
+    if command == "" then
+        -- Plain /lewt shows or hides the widget.
+        SetShown(not ns.db.shown)
+        return
+    end
     local fn = commands[command]
     if fn then
         fn(rest)

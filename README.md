@@ -34,9 +34,10 @@ A near-black panel with a 1px black border, square portraits and the Expressway 
 
 | | |
 |---|---|
+| `/lewt` | Show or hide the widget |
+| `/lewt help` | List the commands |
 | `/lewt browse [text]` | Open the loot browser, optionally searching |
 | `/lewt demo` | Show the widget anywhere with a made-up run, and how long it took to draw. `demo next` cycles instances, `demo raid` shows a big raid, `demo` again stops |
-| `/lewt show` / `hide` | Show or hide the widget in instances |
 | `/lewt lock` / `unlock` | Stop or allow dragging |
 | `/lewt reset` | Start the current run over |
 | `/lewt position` | Move the widget back to its default spot |
