@@ -253,6 +253,20 @@ local function ItemIDs(boss)
     return ids
 end
 
+-- AtlasLoot entries folded into one boss, named as the game's kill event
+-- names it, so the event ticks it off and the browser lists it once with all
+-- the loot. The merged boss takes its portrait from the overrides.
+local MERGE = {
+    -- Blackrock Depths: the Ring of Law sends one of six challengers; one event.
+    ["Gorosh the Dervish"] = "Ring of Law", ["Grizzle"] = "Ring of Law",
+    ["Eviscerator"] = "Ring of Law", ["Ok'thor the Breaker"] = "Ring of Law",
+    ["Anub'shiah"] = "Ring of Law", ["Hedrum the Creeper"] = "Ring of Law",
+    -- The Seven: seven dwarves, one event, their loot in a chest.
+    ["Chest of The Seven"] = "The Seven",
+    -- The Vault: the Dark Coffer and Watchman Doomgrip, who guards it.
+    ["Dark Coffer"] = "The Vault", ["Watchman Doomgrip"] = "The Vault",
+}
+
 local function IsBoss(entry)
     if type(entry) ~= "table" or type(entry.name) ~= "string" then return false end
     if entry.ExtraList or entry.IgnoreAsSource then return false end
@@ -327,9 +341,12 @@ for _, item in ipairs(entries) do
 
         for _, bossEntry in ipairs(entry.items) do
             if IsBoss(bossEntry) then
+                local cleanName = (bossEntry.name:gsub("%s+$", ""))
+                local merged = MERGE[cleanName]
+                local name = merged or cleanName
                 local existing
                 for _, boss in ipairs(instance.bosses) do
-                    if SameName(boss.name, bossEntry.name) then existing = boss; break end
+                    if SameName(boss.name, name) then existing = boss; break end
                 end
                 local loot = ItemIDs(bossEntry)
                 if existing then
@@ -343,9 +360,9 @@ for _, item in ipairs(entries) do
                 else
                     local npc = bossEntry.npcID
                     table.insert(instance.bosses, {
-                        name = (bossEntry.name:gsub("%s+$", "")),
-                        npc = tonumber(npc) or (type(npc) == "table" and tonumber(npc[1])) or nil,
-                        display = type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
+                        name = name,
+                        npc = not merged and (tonumber(npc) or (type(npc) == "table" and tonumber(npc[1]))) or nil,
+                        display = not merged and type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
                             and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
                         rare = bossEntry.specialType == "rare" or nil,
                         subArea = tonumber(bossEntry.SubAreaID), -- the subzone it stands in
@@ -376,12 +393,20 @@ local ALIASES = {
     ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
 }
 
+-- Client encounters that aren't bosses on Forever: left over from other
+-- versions of the game the client shares its data with.
+local SKIP = {
+    [2935] = true, -- Mechanical Menagerie: Season of Discovery's Gnomeregan raid, not the 5-man
+    [2953] = true, -- Festering Rotslime: Season of Discovery's Sunken Temple raid
+    [2954] = true, -- Atal'ai Defenders: the same
+}
+
 -- Attach the client's encounter IDs to bosses by name. A client boss with no
 -- AtlasLoot entry is added too (no loot), so its kill still counts.
 for id, instance in pairs(instances) do
     for _, encounter in ipairs(encountersByMap[id] or {}) do
         -- "The Molten Core": an event for the whole raid, not a boss.
-        if Key(encounter.name) ~= Key(instance.name) then
+        if Key(encounter.name) ~= Key(instance.name) and not SKIP[encounter.id] then
             local matches = {}
             for _, boss in ipairs(instance.bosses) do
                 if SameName(boss.name, encounter.name) then matches = { boss }; break end

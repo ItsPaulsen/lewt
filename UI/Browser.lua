@@ -23,8 +23,7 @@
 local _, ns = ...
 local L = ns.L
 
--- The compact sidebar's names: the common short forms players write. Forever's
--- own dungeons have none yet, so they keep a short word of their name.
+-- The compact sidebar's names: the common short forms players write.
 local SHORT = {
     [389] = "RFC", [43] = "WC", [36] = "DM", [33] = "SFK", [34] = "Stocks",
     [48] = "BFD", [90] = "Gnomer", [47] = "RFK", [129] = "RFD", [70] = "Ulda",
@@ -34,9 +33,9 @@ local SHORT = {
     [329001] = "Strat:L", [329002] = "Strat:UD",
     [229001] = "LBRS", [229002] = "UBRS",
     [249] = "Ony", [409] = "MC", [469] = "BWL", [509] = "AQ20", [531] = "AQ40", [309] = "ZG",
-    [2999] = "Ruins", [3065] = "Thanes", [2998] = "Wetlands", [2959] = "Dalaran",
-    [2970] = "Drowned", [3039] = "Krol'dok", [2994] = "Alcaz", [2974] = "Blackmaw",
-    [3001] = "Shaper's",
+    -- Forever's own, as Warcraft Tavern's Forever dungeon guide writes them.
+    [2999] = "RoL", [3065] = "HoT", [2998] = "ESW", [2959] = "CoD", [2970] = "DC",
+    [3039] = "KDS", [2994] = "Alcaz", [2974] = "BMH", [3001] = "Terrace",
 }
 local function ShortName(id, instance)
     return SHORT[id] or (instance.name:match("^[^%s:]+") or instance.name)
@@ -75,6 +74,9 @@ local function Build()
     local BOSS_X = PAD + LIST_W + PAD
     local ITEM_X = BOSS_X + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
+    -- Compact: bosses without avatars in plain rows, and both columns
+    -- narrower; long names end in "...".
+    local COMPACT_BOSS_W, COMPACT_ITEM_W = 150, 220
 
     local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark" -- an item icon the game hasn't sent yet
     local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -88,6 +90,9 @@ local function Build()
     -- sidebar's text inset on both sides. Measured when the style is applied.
     local compactW = SIDEBAR_W
     local function SideWidth() return ns.db.compact and compactW or SIDEBAR_W end
+    local function BossWidth() return ns.db.compact and COMPACT_BOSS_W or BOSS_W end
+    local function BossRowHeight() return ns.db.compact and ROW_H or BOSS_ROW_H end
+    local function ItemWidth() return ns.db.compact and COMPACT_ITEM_W or ITEM_W end
 
     -- Frame ----------------------------------------------------------------------
 
@@ -136,14 +141,16 @@ local function Build()
     close:SetScript("OnLeave", function() TintClose(false) end)
     close:SetScript("OnClick", function() frame:Hide() end)
 
-    -- Collapse: a ‹ that folds the sidebar to short names, › to unfold it.
-    -- Boxed exactly like the close button. Clicked in Layout's section below.
+    -- Compact: a ↙ beside the close, as EllesmereUI's window controls, that
+    -- shrinks the window (short names, no avatars, narrower columns); ↗ grows
+    -- it back. Boxed exactly like the close. Its click is set up with Layout.
     local collapse = CreateFrame("Button", nil, frame)
     collapse:SetSize(CONTROL_H, CONTROL_H)
+    collapse:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
     collapse.icon = collapse:CreateTexture(nil, "ARTWORK")
     collapse.icon:SetSize(12, 12)
     collapse.icon:SetPoint("CENTER")
-    collapse.icon:SetTexture(ns.CHEVRON)
+    collapse.icon:SetTexture(ns.ARROW)
     local ApplyCollapseBox = ns.CreateChrome(collapse, nil, 3)
     local function TintCollapse(hover)
         collapse.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
@@ -158,13 +165,12 @@ local function Build()
     heading:SetHeight(CONTROL_H)
     heading:SetJustifyH("LEFT")
     heading:SetWordWrap(false)
-    heading:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
+    heading:SetPoint("RIGHT", collapse, "LEFT", -GAP, 0)
 
     -- Search -----------------------------------------------------------------------
 
     local search = CreateFrame("EditBox", nil, frame)
-    -- The search shares its row with the collapse button, at the row's end.
-    search:SetSize(SIDE_INNER_W - CONTROL_H - GAP, CONTROL_H)
+    search:SetSize(SIDE_INNER_W, CONTROL_H)
     search:SetPoint("TOPLEFT", PAD, -PAD)
     search:SetAutoFocus(false)
     search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
@@ -423,9 +429,15 @@ local function Build()
     emptyText:SetHeight(ROW_H)
     emptyText:SetText(L.NO_RESULTS)
     local noLoot = itemList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    noLoot:SetPoint("TOPLEFT", (ITEM_ROW_H - ITEM_ICON) / 2, 0) -- in line with the item icons
-    noLoot:SetHeight(ROW_H)
+    noLoot:SetPoint("TOPLEFT", (ITEM_ROW_H - ITEM_ICON) / 2, -(ROW_H - 12) / 2) -- in line with the item icons
+    noLoot:SetPoint("RIGHT", -ROW_INSET, 0) -- the longer note wraps
+    noLoot:SetJustifyH("LEFT")
+    noLoot:SetWordWrap(true)
     noLoot:SetText(L.NO_LOOT)
+    -- Items the server says it doesn't have (AtlasLoot lists some that
+    -- Forever's version of a boss doesn't drop): left out, not "Loading…"
+    -- for ever.
+    local absent = {}
 
     -- Data -----------------------------------------------------------------------------
 
@@ -621,7 +633,7 @@ local function Build()
     end
 
     -- Compact: the sidebar shrinks to short names, centred, without level
-    -- ranges; the full name and range show on hover.
+    -- ranges; the full name shows on hover.
     local function StyleListRow(row)
         ns.StyleText(row.name, "value", style, colors)
         ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
@@ -657,9 +669,7 @@ local function Build()
             if not ns.db.compact then return end
             local instance = ns.INSTANCES[self.instanceID]
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(instance.name, 1, 1, 1)
-            local level = LevelText(instance)
-            if level ~= "" then GameTooltip:AddLine(level, 0.6, 0.6, 0.6) end
+            GameTooltip:AddLine(instance.name, 1, 1, 1) -- the full name only
             GameTooltip:Show()
         end)
         row:HookScript("OnLeave", function(self)
@@ -688,27 +698,13 @@ local function Build()
         return header
     end
 
-    -- Compact has no room for section titles: a hairline between sections
-    -- instead, the same 0-12-0% line as above the settings, inset to the text.
-    local separators = {}
-    local function Separator(i)
-        local sep = separators[i]
-        if sep then return sep end
-        sep = { left = list:CreateTexture(nil, "ARTWORK"), right = list:CreateTexture(nil, "ARTWORK") }
-        Gradient(sep.left, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
-        Gradient(sep.right, "HORIZONTAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
-        separators[i] = sep
-        return sep
-    end
-
     local rowY = {} -- instance ID -> its row's offset in the list, from the last render
 
     local function RenderList()
         wipe(rowY)
         local y, rowIndex, headerIndex = 0, 0, 0
         local firstMatch
-        local compact, sideW = ns.db.compact, SideWidth()
-        local sepIndex = 0
+        local compact = ns.db.compact
         for _, section in ipairs(Sections()) do
             local shown = {}
             for _, id in ipairs(section[2]) do
@@ -721,27 +717,23 @@ local function Build()
                 -- than the rows, in the accent colour.
                 ns.StyleText(header, "title", style, colors, style.fontSize + 1)
                 header:SetText(section[1])
+                -- Compact keeps the headers centred over the short names, all
+                -- but the first: the list plainly starts with dungeons, and
+                -- "Raids" is what tells Ony apart from them.
                 header:ClearAllPoints()
                 header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
-                header:SetShown(not compact)
-                if not compact then
+                if compact then
+                    header:SetPoint("TOPRIGHT", -SIDE_TEXT_X, -y)
+                    header:SetJustifyH("CENTER")
+                else
+                    header:SetWidth(0)
+                    header:SetJustifyH("LEFT")
+                end
+                if compact and headerIndex == 1 then
+                    header:Hide()
+                else
+                    header:Show()
                     y = y + ROW_H
-                elseif headerIndex > 1 then
-                    -- Centred in a doubled gap: the one after the last section and one more.
-                    sepIndex = sepIndex + 1
-                    local sep, px = Separator(sepIndex), ns.Pixel(list)
-                    local lineY = ns.Snap(y, px)
-                    sep.left:ClearAllPoints()
-                    sep.left:SetPoint("TOPLEFT", SIDE_TEXT_X, -lineY)
-                    sep.left:SetPoint("TOPRIGHT", list, "TOPLEFT", sideW / 2, -lineY)
-                    sep.right:ClearAllPoints()
-                    sep.right:SetPoint("TOPLEFT", list, "TOPLEFT", sideW / 2, -lineY)
-                    sep.right:SetPoint("TOPRIGHT", list, "TOPLEFT", sideW - SIDE_TEXT_X, -lineY)
-                    sep.left:SetHeight(px)
-                    sep.right:SetHeight(px)
-                    sep.left:Show()
-                    sep.right:Show()
-                    y = y + GAP
                 end
                 for _, id in ipairs(shown) do
                     firstMatch = firstMatch or id
@@ -763,10 +755,6 @@ local function Build()
         for i = rowIndex + 1, #rows do rows[i]:Hide() end
         C_Timer.After(0, UpdateListFades) -- once the new height has settled
         for i = headerIndex + 1, #headers do headers[i]:Hide() end
-        for i = sepIndex + 1, #separators do
-            separators[i].left:Hide()
-            separators[i].right:Hide()
-        end
         list:SetHeight(math.max(1, y))
 
         -- Show the picked instance, or the first match while a search hides it.
@@ -833,7 +821,9 @@ local function Build()
         -- Searching shows only the bosses that match; a match on the
         -- instance's name shows them all.
         local wholeInstance = query == "" or Matches(instance.name)
-        local nameX = ROW_INSET + PORTRAIT + GAP
+        local compact = ns.db.compact
+        local nameX = compact and ROW_INSET or ROW_INSET + PORTRAIT + GAP
+        local rowH = BossRowHeight()
 
         local shown = {}
         for index, boss in ipairs(instance.bosses) do
@@ -860,7 +850,9 @@ local function Build()
             ns.StyleText(row.avatar.initial, "label", style, colors)
             StyleNav(row)
 
-            row.avatar:Draw(selected, boss)
+            row:SetSize(BossWidth(), rowH)
+            row.portrait:SetShown(not compact)
+            if not compact then row.avatar:Draw(selected, boss) end
             row.name:SetText(boss.name)
             row.name:ClearAllPoints()
             row.name:SetPoint("LEFT", nameX, 0)
@@ -873,7 +865,7 @@ local function Build()
             SetRowSelected(row, index == selectedBoss)
             if index == selectedBoss then selectedY = y end
             row:Show()
-            y = y + BOSS_ROW_H
+            y = y + rowH
         end
         for i = #shown + 1, #bossRows do bossRows[i]:Hide() end
         bossList:SetHeight(math.max(1, y))
@@ -883,7 +875,7 @@ local function Build()
             scrollToBoss = false
             if bossScroll.UpdateScrollChildRect then bossScroll:UpdateScrollChildRect() end
             local top, height = bossScroll:GetVerticalScroll(), bossScroll:GetHeight()
-            if selectedY < top or selectedY + BOSS_ROW_H > top + height then
+            if selectedY < top or selectedY + rowH > top + height then
                 local max = math.max(0, y - height)
                 bossScroll:SetVerticalScroll(math.min(max, selectedY))
             end
@@ -949,7 +941,9 @@ local function Build()
             -- Right beside the item's text, as AtlasLoot does, not at the far
             -- end of the row: just past the longer of the name and slot line,
             -- level with the row's top.
-            local textWidth = math.max(self.name:GetStringWidth() or 0, self.slot:GetStringWidth() or 0)
+            -- A name cut short with "..." ends at its box, not its full length.
+            local function Shown(fs) return math.min(fs:GetStringWidth() or 0, fs:GetWidth() or math.huge) end
+            local textWidth = math.max(Shown(self.name), Shown(self.slot))
             GameTooltip:SetOwner(self, "ANCHOR_NONE")
             GameTooltip:SetPoint("TOPLEFT", self.iconFrame, "TOPRIGHT", GAP + textWidth + 12, 0)
             GameTooltip:SetItemByID(self.itemID)
@@ -1003,7 +997,10 @@ local function Build()
     RenderItems = function()
         local instance = selected and ns.INSTANCES[selected]
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
-        local loot = boss and Loot(selected, selectedBoss) or {}
+        local loot = {}
+        for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
+            if not absent[itemID] then table.insert(loot, itemID) end
+        end
         -- While searching, items that don't match dim, unless the instance or
         -- boss itself is what matched.
         local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
@@ -1011,6 +1008,7 @@ local function Build()
 
         for i, itemID in ipairs(loot) do
             local row = ItemRow(i)
+            row:SetWidth(ItemWidth())
             row.itemID = itemID
             -- Item names a step larger than the slot line under them, as in AtlasLoot.
             ns.StyleText(row.name, "value", style, colors, style.fontSize + 1)
@@ -1047,6 +1045,12 @@ local function Build()
             row:Show()
         end
         for i = #loot + 1, #itemRows do itemRows[i]:Hide() end
+        -- No loot: for a Forever dungeon without any yet, say it's coming.
+        local anyLoot = false
+        for index in ipairs(instance and instance.bosses or {}) do
+            anyLoot = anyLoot or #Loot(selected, index) > 0
+        end
+        noLoot:SetText((instance and instance.forever and not anyLoot) and L.LOOT_NOT_READY or L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0)
         itemList:SetHeight(math.max(1, #loot * ITEM_ROW_H))
     end
@@ -1094,7 +1098,11 @@ local function Build()
 
     -- Item data arriving: icons, quality borders and search results fill in.
     local itemEvents = CreateFrame("Frame")
-    itemEvents:SetScript("OnEvent", function() ScheduleRefilter(0.3) end)
+    itemEvents:SetScript("OnEvent", function(_, _, itemID, success)
+        itemID, success = ns.Plain(itemID), ns.Plain(success)
+        if itemID and success == false then absent[itemID] = true end
+        ScheduleRefilter(0.3)
+    end)
 
     -- Style and showing -------------------------------------------------------------------------
 
@@ -1106,20 +1114,15 @@ local function Build()
     local function Layout()
         local compact = ns.db.compact
         local sideW = SideWidth()
-        local dx = SIDEBAR_W - sideW
+        local bossX = sideW + PAD / 2 -- the sidebar ends halfway across the gap
+        local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
-        frame:SetWidth(W - dx)
+        frame:SetWidth(itemX + ItemWidth() + PAD)
         ApplySidebar(style.sidebarBg, sideW)
 
         search:SetShown(not compact)
         for _, row in ipairs(checkboxes) do row:SetShown(not compact) end
-        collapse:ClearAllPoints()
-        if compact then
-            collapse:SetPoint("TOPLEFT", ns.Snap((sideW - CONTROL_H) / 2, px), -PAD) -- centred over the names
-        else
-            collapse:SetPoint("TOPLEFT", PAD + SIDE_INNER_W - CONTROL_H, -PAD) -- ends where the settings end
-        end
-        collapse.icon:SetTexCoord(compact and 1 or 0, compact and 0 or 1, 0, 1) -- › when compact
+        collapse.icon:SetTexCoord(compact and 1 or 0, compact and 0 or 1, compact and 1 or 0, compact and 0 or 1) -- ↗ when compact
 
         -- The list runs down to the hairline above the settings, or, without
         -- them, to the window's bottom inset.
@@ -1138,14 +1141,16 @@ local function Build()
         ApplyListFoot(listBottom - 1)
 
         heading:ClearAllPoints()
-        heading:SetPoint("TOPLEFT", BOSS_X - dx + ROW_INSET, -PAD)
-        heading:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
-        for _, area in ipairs({ { bossScroll, BOSS_X }, { itemScroll, ITEM_X } }) do
+        heading:SetPoint("TOPLEFT", bossX + ROW_INSET, -PAD)
+        heading:SetPoint("RIGHT", collapse, "LEFT", -GAP, 0)
+        for _, area in ipairs({ { bossScroll, bossList, bossX, BossWidth() }, { itemScroll, itemList, itemX, ItemWidth() } }) do
             area[1]:ClearAllPoints()
-            area[1]:SetPoint("TOPLEFT", area[2] - dx, -BODY_TOP)
-            area[1]:SetPoint("BOTTOMLEFT", area[2] - dx, PAD)
+            area[1]:SetPoint("TOPLEFT", area[3], -BODY_TOP)
+            area[1]:SetPoint("BOTTOMLEFT", area[3], PAD)
+            area[1]:SetWidth(area[4])
+            area[2]:SetWidth(area[4])
         end
-        local x = DIVIDER_X - dx
+        local x = ns.Snap(itemX - PAD / 2, px)
         dividerTop:ClearAllPoints()
         dividerTop:SetPoint("TOP", frame, "TOPLEFT", x, -BODY_TOP)
         dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, MID_Y)
@@ -1154,17 +1159,18 @@ local function Build()
         dividerBottom:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, PAD)
     end
 
-    -- Folding keeps the window's left edge in place; its right edge moves.
+    -- Shrinking keeps the window's right edge in place, so the button stays
+    -- under the mouse.
     collapse:SetScript("OnClick", function()
-        local left, top = frame:GetLeft(), frame:GetTop()
+        local right, top = frame:GetRight(), frame:GetTop()
         ns.db.compact = not ns.db.compact
         -- A search can't stay hidden while it filters the list.
         if ns.db.compact and search:GetText() ~= "" then search:SetText("") end
         search:ClearFocus()
-        if left and top then
+        if right and top then
             frame:ClearAllPoints()
-            frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-            ns.db.browserPoint = { "TOPLEFT", "BOTTOMLEFT", left, top }
+            frame:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right, top)
+            ns.db.browserPoint = { "TOPRIGHT", "BOTTOMLEFT", right, top }
         end
         Layout()
         Render()
@@ -1201,6 +1207,11 @@ local function Build()
         ns.StyleText(measure, "value", style, colors)
         for id, instance in pairs(ns.INSTANCES) do
             measure:SetText(ShortName(id, instance))
+            widest = math.max(widest, measure:GetStringWidth() or 0)
+        end
+        ns.StyleText(measure, "title", style, colors, style.fontSize + 1)
+        for i = 2, #Sections() do
+            measure:SetText(Sections()[i][1])
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
         compactW = ns.Snap(math.max(CONTROL_H + 2 * PAD, math.ceil(widest) + 2 * SIDE_TEXT_X), ns.Pixel(frame))

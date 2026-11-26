@@ -38,5 +38,7 @@ L.ALL_LEVELS = "All levels"
 L.DUNGEONS = "Dungeons"
 L.RAIDS = "Raids"
 L.NO_LOOT = "No loot listed"
+-- A Forever dungeon whose loot isn't in the data yet.
+L.LOOT_NOT_READY = "This dungeon's loot isn't in Lewt yet. It will come in an update."
 L.NO_RESULTS = "Nothing matches"
 L.RARE = "Rare"

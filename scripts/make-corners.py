@@ -100,23 +100,23 @@ def cross_alpha(x, y):
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/cross.tga", [round(cross_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
-# chevron.tga: a white ‹ (pointing left), 32x32, the same stroke as the ×,
-# for the sidebar's collapse button; flipped for expand. Its two strokes meet
-# at (11, 16) and reach out to (19, 8) and (19, 24).
+# arrow.tga: a white ↙, 32x32, the same stroke as the ×, for the browser's
+# compact button beside it; flipped both ways for ↗. A shaft from the top
+# right to the bottom left, its head two strokes along the edges it points to.
 def seg_dist(px, py, ax, ay, bx, by):
     dx, dy = bx - ax, by - ay
     t = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
-def chevron_alpha(x, y):
+ARROW = [(24, 8, 9, 23), (9, 23, 9, 13), (9, 23, 19, 23)]
+def arrow_alpha(x, y):
     inside = 0
     for sy in range(SAMPLES):
         for sx in range(SAMPLES):
             px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
-            d = min(seg_dist(px, py, 19, 8, 11, 16), seg_dist(px, py, 11, 16, 19, 24))
-            if d <= 1.5:
+            if min(seg_dist(px, py, *seg) for seg in ARROW) <= 1.5:
                 inside += 1
     return inside / (SAMPLES * SAMPLES)
-write_tga(f"{OUT}/chevron.tga", [round(chevron_alpha(x, y) * 255) for y in range(32) for x in range(32)])
+write_tga(f"{OUT}/arrow.tga", [round(arrow_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
 print("Wrote", OUT)

@@ -214,15 +214,19 @@ Check(ns.CurrentRun() ~= run, "after a reset, entering starts a new run")
 -- Portraits: a Forever boss with no display ID is learned from its nameplate.
 instance.inside, instance.id, instance.name = true, 2974, "Blackmaw Hold"
 Fire("PLAYER_ENTERING_WORLD")
-local matriarch -- a Blackmaw Hold boss with no portrait in the data
+-- Every Blackmaw Hold boss has one now, so one is made to lack it here.
+local matriarch, savedDisplay
 for _, boss in ipairs(ns.INSTANCES[2974].bosses) do
     if boss.name == "Tunnelweb Matriarch" then matriarch = boss end
 end
+Check(matriarch.display == 2424, "Tunnelweb Matriarch's portrait comes from the overrides")
+savedDisplay, matriarch.display = matriarch.display, nil
 Check(ns.INSTANCES[2974].bosses[1].display == 140708, "Withermaw's portrait comes from the overrides")
 Check(matriarch.display == nil and ns.PortraitFor(2974, matriarch) == nil, "Tunnelweb Matriarch starts without a portrait")
 units.nameplate1 = "Tunnelweb Matriarch"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
 Check(ns.PortraitFor(2974, matriarch) == 70001, "Tunnelweb Matriarch's portrait is learned from its nameplate")
+matriarch.display = savedDisplay
 units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 instance.id, instance.name = 36, "Deadmines"
