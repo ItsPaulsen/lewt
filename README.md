@@ -6,14 +6,13 @@ A small widget for WoW Forever dungeons and raids. It shows the bosses, the run 
 ┌──────────────────────────────────────┐
 │ The Deadmines                  12:34 │
 │ (●)(●)(●)(●)(●)(●)(●)                │
-│ Coin 1g 20s              Items 3g 4s │
+│ Loot value                    4g 24s │
 └──────────────────────────────────────┘
 ```
 
 - **Bosses:** one portrait each, in order. Killed bosses turn grey and get a tick. Hover a boss to see its name and loot.
 - **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead.
-- **Coin:** money you looted, including your share of party loot. Vendor sales, mail, trades and quest rewards don't count.
-- **Items:** vendor value of the items you looted.
+- **Loot value:** coin you looted plus what a vendor pays for the items you looted. Hover it to see the two parts. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
 
 It shows only inside a dungeon or raid.
 

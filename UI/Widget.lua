@@ -3,11 +3,11 @@
 --   ┌──────────────────────────────────────┐
 --   │ The Deadmines                  12:34 │  title · run time
 --   │ (●)(●)(●)(●)(●)(●)(●)                │  bosses, grey + tick once killed
---   │ Coin 1g 20s              Items 3g 4s │  looted coin · vendor value of items
+--   │ Loot value                    4g 24s │  coin + items' vendor value; hover splits it
 --   └──────────────────────────────────────┘
 --
 -- One content inset (PAD) on every side. Text on the left and the icon row
--- share the left edge; the run time and item value share the right edge.
+-- share the left edge; the run time and loot total share the right edge.
 local _, ns = ...
 local L = ns.L
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -17,13 +17,12 @@ local LINE = 12        -- height of a small text line
 local ICON = 28        -- boss portrait size
 local GAP = 6          -- between portraits, and between rows
 local PER_ROW = 8      -- portraits per row before wrapping
-local MIN_CONTENT = 200 -- narrowest content width: room for the title and both amounts
+local MIN_CONTENT = 200 -- narrowest content width, so the title has room
 local CHECK = 12       -- killed tick size
 
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
-local MUTED = "|cff9d9d9d%s|r"
 
 local frame = CreateFrame("Frame", "LewtWidget", UIParent, "BackdropTemplate")
 frame:Hide()
@@ -58,14 +57,23 @@ empty:SetHeight(ICON)
 empty:SetJustifyH("LEFT")
 empty:SetText(L.EMPTY)
 
-local coin = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-local items = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-coin:SetPoint("BOTTOMLEFT", PAD, PAD)
-coin:SetHeight(LINE)
-coin:SetJustifyH("LEFT")
-items:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-items:SetHeight(LINE)
-items:SetJustifyH("RIGHT")
+-- Footer: the same label-left, value-right pair as the header above it.
+local lootLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+local lootTotal = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+lootLabel:SetPoint("BOTTOMLEFT", PAD, PAD)
+lootLabel:SetHeight(LINE)
+lootLabel:SetJustifyH("LEFT")
+lootLabel:SetText(L.LOOT_VALUE)
+lootTotal:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+lootTotal:SetHeight(LINE)
+lootTotal:SetJustifyH("RIGHT")
+
+-- Hovering the footer line splits the total into coin and items.
+local footer = CreateFrame("Frame", nil, frame)
+footer:SetPoint("BOTTOMLEFT", PAD, PAD)
+footer:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+footer:SetHeight(LINE)
+footer:EnableMouse(true)
 
 -- Boss portraits -----------------------------------------------------------
 
@@ -163,6 +171,21 @@ local function Money(copper)
     return (text and text ~= "") and text or "0"
 end
 
+footer:SetScript("OnEnter", function(self)
+    local run = ns.CurrentRun()
+    if not run then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
+    GameTooltip:AddLine(L.LOOT_VALUE, 1, 1, 1)
+    GameTooltip:AddDoubleLine(L.COIN, Money(run.money), 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddDoubleLine(L.ITEMS_COUNT:format(run.itemCount), Money(run.itemValue), 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddLine(L.LOOT_VALUE_HINT, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end)
+footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
+footer:RegisterForDrag("LeftButton")
+footer:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
+footer:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+
 -- The list of portraits to show: the instance's bosses in order, then any
 -- boss the data doesn't know, as it dies.
 local function Entries(run)
@@ -199,8 +222,7 @@ local function Layout()
 
     title:SetText(run.name or "")
     UpdateTimer()
-    coin:SetText(MUTED:format(L.COIN) .. "  " .. Money(run.money))
-    items:SetText(MUTED:format(L.ITEMS) .. "  " .. Money(run.itemValue))
+    lootTotal:SetText(Money(run.money + run.itemValue))
 
     local entries = Entries(run)
     for i, entry in ipairs(entries) do

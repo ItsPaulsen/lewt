@@ -12,8 +12,10 @@ ns.L = setmetatable({}, {
 local L = ns.L
 
 L.EMPTY = "Kills show up here"
+L.LOOT_VALUE = "Loot value"
 L.COIN = "Coin"
-L.ITEMS = "Items"
+L.ITEMS_COUNT = "Items (%d)"
+L.LOOT_VALUE_HINT = "Items count at what a vendor pays for them."
 L.KILLED_AT = "Killed at %s"
 L.ALIVE = "Not killed yet"
 L.LOOT = "Loot"
