@@ -1,0 +1,18 @@
+## Interface: 16001
+## Title: Lewt
+## Notes: A small dungeon and raid widget: bosses, run time and what you looted.
+## Author: Kristian Paulsen
+## Version: @project-version@
+## IconTexture: Interface\Icons\INV_Misc_Bag_10
+## SavedVariables: LewtDB
+## SavedVariablesPerCharacter: LewtCharDB
+## AddonCompartmentFunc: Lewt_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: Lewt_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: Lewt_OnAddonCompartmentLeave
+
+Locales\enUS.lua
+Core\Init.lua
+Data\Instances.lua
+Core\Run.lua
+UI\Widget.lua
+Core\Slash.lua

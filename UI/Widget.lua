@@ -1,0 +1,273 @@
+-- The widget. Shown only inside a dungeon or raid.
+--
+--   ┌──────────────────────────────────────┐
+--   │ The Deadmines                  12:34 │  title · run time
+--   │ (●)(●)(●)(●)(●)(●)(●)                │  bosses, grey + tick once killed
+--   │ Coin 1g 20s              Items 3g 4s │  looted coin · vendor value of items
+--   └──────────────────────────────────────┘
+--
+-- One content inset (PAD) on every side. Text on the left and the icon row
+-- share the left edge; the run time and item value share the right edge.
+local _, ns = ...
+local L = ns.L
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+
+local PAD = 8          -- content inset, all sides
+local LINE = 12        -- height of a small text line
+local ICON = 28        -- boss portrait size
+local GAP = 6          -- between portraits, and between rows
+local PER_ROW = 8      -- portraits per row before wrapping
+local MIN_CONTENT = 200 -- narrowest content width: room for the title and both amounts
+local CHECK = 12       -- killed tick size
+
+local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
+local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local MUTED = "|cff9d9d9d%s|r"
+
+local frame = CreateFrame("Frame", "LewtWidget", UIParent, "BackdropTemplate")
+frame:Hide()
+frame:SetFrameStrata("MEDIUM")
+frame:SetClampedToScreen(true)
+frame:SetMovable(true)
+frame:EnableMouse(true)
+frame:RegisterForDrag("LeftButton")
+if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
+frame:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8",
+    edgeFile = "Interface\\Buttons\\WHITE8X8",
+    edgeSize = 1,
+})
+frame:SetBackdropColor(0.05, 0.05, 0.06, 0.82)
+frame:SetBackdropBorderColor(1, 1, 1, 0.10)
+
+local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+local timer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+timer:SetPoint("TOPRIGHT", -PAD, -PAD)
+timer:SetHeight(LINE)
+timer:SetJustifyH("RIGHT")
+title:SetPoint("TOPLEFT", PAD, -PAD)
+title:SetPoint("RIGHT", timer, "LEFT", -PAD, 0)
+title:SetHeight(LINE)
+title:SetJustifyH("LEFT")
+title:SetWordWrap(false)
+
+local empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+empty:SetPoint("TOPLEFT", PAD, -(PAD + LINE + GAP))
+empty:SetHeight(ICON)
+empty:SetJustifyH("LEFT")
+empty:SetText(L.EMPTY)
+
+local coin = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local items = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+coin:SetPoint("BOTTOMLEFT", PAD, PAD)
+coin:SetHeight(LINE)
+coin:SetJustifyH("LEFT")
+items:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+items:SetHeight(LINE)
+items:SetJustifyH("RIGHT")
+
+-- Boss portraits -----------------------------------------------------------
+
+local portraits = {}
+
+local function Portrait_OnEnter(self)
+    local boss, kill, run = self.boss, self.kill, self.run
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
+    GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
+    if kill then
+        GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - run.startedAt)), 0.6, 0.6, 0.6)
+    else
+        GameTooltip:AddLine(L.ALIVE, 0.6, 0.6, 0.6)
+    end
+    if boss.loot and #boss.loot > 0 then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L.LOOT, NORMAL_FONT_COLOR:GetRGB())
+        for _, itemID in ipairs(boss.loot) do
+            local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
+            if name then
+                local color = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
+                GameTooltip:AddLine(("|T%s:0|t %s"):format(icon, name), color.r, color.g, color.b)
+            else
+                C_Item.RequestLoadItemDataByID(itemID)
+                GameTooltip:AddLine(L.LOADING, 0.6, 0.6, 0.6)
+            end
+        end
+    end
+    GameTooltip:Show()
+end
+
+local function Portrait_OnLeave()
+    GameTooltip:Hide()
+end
+
+local function GetPortrait(index)
+    local p = portraits[index]
+    if p then return p end
+
+    p = CreateFrame("Frame", nil, frame)
+    p:SetSize(ICON, ICON)
+    p:EnableMouse(true)
+    p:SetScript("OnEnter", Portrait_OnEnter)
+    p:SetScript("OnLeave", Portrait_OnLeave)
+    -- The widget can be dragged by its portraits too.
+    p:RegisterForDrag("LeftButton")
+    p:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
+    p:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+
+    p.art = p:CreateTexture(nil, "ARTWORK")
+    p.art:SetAllPoints()
+
+    p.check = p:CreateTexture(nil, "OVERLAY")
+    p.check:SetSize(CHECK, CHECK)
+    p.check:SetPoint("BOTTOMRIGHT")  -- inside the portrait's square, on the circle's edge
+    p.check:SetTexture(CHECK_TEXTURE)
+
+    portraits[index] = p
+    return p
+end
+
+local function SetArt(p, boss)
+    local art = p.art
+    if boss.display and SetPortraitTextureFromCreatureDisplayID then
+        art:SetTexCoord(0, 1, 0, 1)
+        SetPortraitTextureFromCreatureDisplayID(art, boss.display)
+    else
+        -- Same round shape as a portrait, so the row reads as one set.
+        art:SetTexture(FALLBACK_ICON)
+        art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        if art.SetMask and not p.masked then
+            art:SetMask(ROUND_MASK)
+            p.masked = true
+        end
+    end
+end
+
+local function SetKilled(p, killed)
+    p.art:SetDesaturated(killed)
+    p.art:SetAlpha(killed and 0.45 or 1)
+    p.check:SetShown(killed)
+end
+
+-- Layout -------------------------------------------------------------------
+
+function ns.FormatDuration(seconds)
+    seconds = math.floor(seconds)
+    local h, m, s = math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60
+    if h > 0 then return ("%d:%02d:%02d"):format(h, m, s) end
+    return ("%d:%02d"):format(m, s)
+end
+
+local function Money(copper)
+    local text = copper > 0 and GetCoinTextureString(copper)
+    return (text and text ~= "") and text or "0"
+end
+
+-- The list of portraits to show: the instance's bosses in order, then any
+-- boss the data doesn't know, as it dies.
+local function Entries(run)
+    local list = {}
+    local data = ns.InstanceData(run)
+    if data then
+        for index, boss in ipairs(data.bosses) do
+            table.insert(list, { boss = boss, kill = run.kills[index] })
+        end
+    end
+    for _, kill in ipairs(run.extra) do
+        table.insert(list, { boss = { name = kill.name or "?" }, kill = kill })
+    end
+    return list
+end
+
+local function UpdateTimer()
+    local run = ns.CurrentRun()
+    if not run then return end
+    timer:SetText(ns.FormatDuration(ns.RunElapsed(run)))
+    if run.completedAt then
+        timer:SetTextColor(GREEN_FONT_COLOR:GetRGB())
+    else
+        timer:SetTextColor(HIGHLIGHT_FONT_COLOR:GetRGB())
+    end
+end
+
+local function Layout()
+    local run = ns.CurrentRun()
+    if not run or not ns.db.shown then
+        frame:Hide()
+        return
+    end
+
+    title:SetText(run.name or "")
+    UpdateTimer()
+    coin:SetText(MUTED:format(L.COIN) .. "  " .. Money(run.money))
+    items:SetText(MUTED:format(L.ITEMS) .. "  " .. Money(run.itemValue))
+
+    local entries = Entries(run)
+    for i, entry in ipairs(entries) do
+        local p = GetPortrait(i)
+        local row, col = math.floor((i - 1) / PER_ROW), (i - 1) % PER_ROW
+        p:ClearAllPoints()
+        p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
+        p.boss, p.kill, p.run = entry.boss, entry.kill, run
+        SetArt(p, entry.boss)
+        SetKilled(p, entry.kill ~= nil)
+        p:Show()
+    end
+    for i = #entries + 1, #portraits do
+        portraits[i]:Hide()
+    end
+    empty:SetShown(#entries == 0)
+
+    local columns = math.min(math.max(#entries, 1), PER_ROW)
+    local rows = math.max(1, math.ceil(#entries / PER_ROW))
+    local iconsWidth = columns * ICON + (columns - 1) * GAP
+    local iconsHeight = rows * ICON + (rows - 1) * GAP
+
+    frame:SetSize(
+        PAD + math.max(iconsWidth, MIN_CONTENT) + PAD,
+        PAD + LINE + GAP + iconsHeight + GAP + LINE + PAD
+    )
+    frame:Show()
+end
+
+-- Position -----------------------------------------------------------------
+
+local function RestorePosition()
+    local point, relativePoint, x, y = unpack(ns.db.point)
+    frame:ClearAllPoints()
+    frame:SetPoint(point, UIParent, relativePoint, x, y)
+    frame:SetScale(ns.db.scale)
+end
+
+function ns.ResetPosition()
+    ns.db.point = CopyTable(ns.DEFAULTS.point)
+    RestorePosition()
+end
+
+frame:SetScript("OnDragStart", function(self)
+    if not ns.db.locked then self:StartMoving() end
+end)
+
+frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, relativePoint, x, y = self:GetPoint()
+    ns.db.point = { point, relativePoint, x, y }
+end)
+
+-- The run time ticks once a second while the widget is visible.
+local ticker
+frame:SetScript("OnShow", function()
+    ticker = ticker or C_Timer.NewTicker(1, UpdateTimer)
+end)
+frame:SetScript("OnHide", function()
+    if ticker then ticker:Cancel() end
+    ticker = nil
+    GameTooltip:Hide()
+end)
+
+ns.Listen("READY", RestorePosition)
+ns.Listen("RUN_UPDATED", Layout)
+ns.Listen("SETTINGS_CHANGED", function()
+    RestorePosition()
+    Layout()
+end)

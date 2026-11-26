@@ -1,0 +1,9 @@
+package-as: Lewt
+
+ignore:
+  - README.md
+  - CHANGELOG.md
+  - .github
+  - .luacheckrc
+  - .editorconfig
+  - scripts

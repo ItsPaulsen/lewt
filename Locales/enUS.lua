@@ -1,0 +1,31 @@
+-- English strings. Other locales go in their own file and only override what
+-- they translate: a missing key falls back to the English text (the key itself).
+local _, ns = ...
+
+ns.L = setmetatable({}, {
+    __index = function(t, key)
+        rawset(t, key, key)
+        return key
+    end,
+})
+
+local L = ns.L
+
+L.EMPTY = "Kills show up here"
+L.COIN = "Coin"
+L.ITEMS = "Items"
+L.KILLED_AT = "Killed at %s"
+L.ALIVE = "Not killed yet"
+L.LOOT = "Loot"
+L.LOADING = "Loading…"
+L.RUN_COMPLETE = "Run complete"
+
+L.CMD_HELP = "Commands: /lewt show, hide, lock, unlock, reset, position, scale <0.5-2>"
+L.CMD_SHOWN = "Widget shown in dungeons and raids."
+L.CMD_HIDDEN = "Widget hidden. /lewt show brings it back."
+L.CMD_LOCKED = "Widget locked."
+L.CMD_UNLOCKED = "Widget unlocked. Drag it to move."
+L.CMD_RESET = "Run reset."
+L.CMD_SCALE = "Scale set to %s."
+L.CMD_POSITION = "Position reset."
+L.COMPARTMENT_HINT = "Click to show or hide the widget"
