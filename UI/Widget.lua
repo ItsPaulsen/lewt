@@ -2,14 +2,14 @@
 --
 --   ┌──────────────────────────────────────┐
 --   │ The Deadmines                  12:34 │  title · run time
---   │ (●)(●)(●)(●)(●)(●)(●)                │  bosses, grey + tick once killed
+--   │ [■][■][■][■][■][■][■]                │  bosses, grey + tick once killed
 --   │ Loot value                    4g 24s │  coin + items' vendor value; hover splits it
 --   └──────────────────────────────────────┘
 --
 -- One content inset (PAD) on every side. Text on the left and the icon row
 -- share the left edge; the run time and loot total share the right edge.
--- Colours, fonts and chrome come from the active style (Style.lua); the
--- text line height does too, because it follows the font.
+-- Colours, fonts and chrome come from Style.lua; the text line height does
+-- too, because it follows the font.
 local _, ns = ...
 local L = ns.L
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -23,7 +23,6 @@ local MIN_CONTENT = 200 -- narrowest content width, so the title has room
 local CHECK = 12       -- killed tick size
 
 local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
-local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
 local frame = CreateFrame("Frame", "LewtWidget", UIParent)
@@ -125,19 +124,15 @@ local function GetPortrait(index)
         end
     end)
 
-    -- Two art textures, one per shape, so switching style never has to
-    -- undo a mask: round (game look) and square (EllesmereUI look).
-    p.round = p:CreateTexture(nil, "ARTWORK")
-    p.round:SetAllPoints()
-    p.square = p:CreateTexture(nil, "ARTWORK")
-    p.square:SetAllPoints()
+    p.art = p:CreateTexture(nil, "ARTWORK")
+    p.art:SetAllPoints()
 
-    -- The square shape's 1px black edge, drawn inside the portrait.
+    -- A 1px black edge, drawn inside the portrait.
     p.edge = ns.CreatePixelBorder(p, "OVERLAY", -1)
 
     p.check = p:CreateTexture(nil, "OVERLAY")
     p.check:SetSize(CHECK, CHECK)
-    p.check:SetPoint("BOTTOMRIGHT")  -- inside the portrait's square, on the circle's edge
+    p.check:SetPoint("BOTTOMRIGHT")
     p.check:SetTexture(CHECK_TEXTURE)
 
     portraits[index] = p
@@ -148,29 +143,15 @@ end
 -- largest square inside that circle, so no transparent corners show.
 local SQUARE_CROP = 0.1464  -- (1 - 1/sqrt(2)) / 2
 
-local function SetArt(p, boss, round)
-    p.round:SetShown(round)
-    p.square:SetShown(not round)
-    p.edge:SetShown(not round)
+local function SetArt(p, boss)
     p.edge:SetColor(0, 0, 0, 1)
-    p.art = round and p.round or p.square
-
     local art = p.art
     if boss.display and SetPortraitTextureFromCreatureDisplayID then
         SetPortraitTextureFromCreatureDisplayID(art, boss.display)
-        if round then
-            art:SetTexCoord(0, 1, 0, 1)
-        else
-            art:SetTexCoord(SQUARE_CROP, 1 - SQUARE_CROP, SQUARE_CROP, 1 - SQUARE_CROP)
-        end
+        art:SetTexCoord(SQUARE_CROP, 1 - SQUARE_CROP, SQUARE_CROP, 1 - SQUARE_CROP)
     else
         art:SetTexture(FALLBACK_ICON)
         art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        -- Round, like a portrait, so the row reads as one set.
-        if round and art.SetMask and not p.masked then
-            art:SetMask(ROUND_MASK)
-            p.masked = true
-        end
     end
 end
 
@@ -195,7 +176,7 @@ local function Money(copper)
 end
 
 footer:SetScript("OnEnter", function(self)
-    local run = ns.CurrentRun()
+    local run = ns.DisplayRun()
     if not run then return end
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
     GameTooltip:AddLine(L.LOOT_VALUE, 1, 1, 1)
@@ -232,7 +213,7 @@ end
 local colors -- the active style's colours, set in ApplyStyle()
 
 local function UpdateTimer()
-    local run = ns.CurrentRun()
+    local run = ns.DisplayRun()
     if not run or not colors then return end
     timer:SetText(ns.FormatDuration(ns.RunElapsed(run)))
     timer:SetTextColor(unpack(run.completedAt and colors.complete or colors.value))
@@ -262,13 +243,17 @@ local function ApplyStyle()
 end
 
 local function Layout()
-    local run = ns.CurrentRun()
+    local run = ns.DisplayRun()
     if not run or (not ns.db.shown and not run.demo) then
         frame:Hide()
         return
     end
 
     if not style then ApplyStyle() end
+    -- A bronze border while the browser is open says "you can move this now",
+    -- and it sits above the browser so it can always be grabbed.
+    ApplyChrome(style, ns.preview and colors.title or nil)
+    frame:SetFrameStrata(ns.preview and "DIALOG" or "MEDIUM")
     title:SetText(run.name or "")
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))
@@ -280,7 +265,7 @@ local function Layout()
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
         p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
-        SetArt(p, entry.boss, style.roundPortraits)
+        SetArt(p, entry.boss)
         SetKilled(p, entry.kill ~= nil)
         p:Show()
     end
@@ -310,13 +295,11 @@ local function RestorePosition()
     frame:SetScale(ns.db.scale)
 end
 
-function ns.ResetPosition()
-    ns.db.point = CopyTable(ns.DEFAULTS.point)
-    RestorePosition()
-end
-
 frame:SetScript("OnDragStart", function(self)
-    if not ns.db.locked then
+    -- Movable only while the browser is open (or in the demo), so it never
+    -- moves by accident during a run.
+    local run = ns.DisplayRun()
+    if ns.preview or (run and run.demo) then
         self.dragging = true
         self:StartMoving()
     end

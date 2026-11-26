@@ -4,7 +4,6 @@
 ## Author: Kristian Paulsen
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10
-## OptionalDeps: EllesmereUI
 ## SavedVariables: LewtDB
 ## SavedVariablesPerCharacter: LewtCharDB
 ## AddonCompartmentFunc: Lewt_OnAddonCompartmentClick

@@ -21,7 +21,6 @@ read_globals = {
     "GetCoinTextureString", "GetInstanceInfo", "GetItemInfo", "GetMoney",
     "GetServerTime", "GetTime", "GetLocale", "GetPhysicalScreenSize", "IsInInstance", "Item", "issecretvalue",
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",
-    "EllesmereUI", "EUI_CLIENT_BLOCKED",
     "GameFontNormalSmall", "GameFontHighlightSmall", "GameFontDisableSmall",
     "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "NORMAL_FONT_COLOR", "ITEM_QUALITY_COLORS",
     "C_AddOns", "debugprofilestop", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",

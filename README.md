@@ -20,31 +20,29 @@ Shown only inside a dungeon or raid.
 
 ## The browser
 
-`/lewt browse`, or click Lewt in the addons button by the minimap. Every dungeon and raid, grouped and sorted by level, with each boss's loot as item icons. Hover an icon for the item, shift-click to link it, ctrl-click to try it on.
+`/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Every dungeon and raid, grouped and sorted by level, with each boss's loot as item icons. Hover an icon for the item, shift-click to link it, ctrl-click to try it on.
 
-One search box finds instances, bosses and items: `/lewt browse vancleef` opens it already searching. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
+One search box finds instances, bosses and items. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
 
 The browser is its own addon, `Lewt_Browser`, loaded on demand. Until you open it or hover a boss for loot, its code and loot data aren't loaded at all.
 
-## Looks
+## Look
 
-A near-black panel with a 1px black border, square portraits and the Expressway font. With EllesmereUI installed, Lewt follows it by default: its font setting and its accent colour. `/lewt style standard` turns that off.
+One look, always the same: a near-black panel with a 1px black border, square portraits, the Expressway font and a soft bronze accent (#DCA77F).
 
 ## Commands
 
 | | |
 |---|---|
-| `/lewt` | Show or hide the widget |
+| `/lewt` | Open the loot browser |
 | `/lewt help` | List the commands |
-| `/lewt browse [text]` | Open the loot browser, optionally searching |
 | `/lewt demo` | Show the widget anywhere with a made-up run, and how long it took to draw. `demo next` cycles instances, `demo raid` shows a big raid, `demo` again stops |
-| `/lewt lock` / `unlock` | Stop or allow dragging |
 | `/lewt reset` | Start the current run over |
-| `/lewt position` | Move the widget back to its default spot |
-| `/lewt style auto` | `auto` (EllesmereUI's look when it's loaded), `ellesmere` or `standard` |
 | `/lewt scale 1.2` | Size, 0.5 to 2 |
 
 In the addons button by the minimap: click for the browser, right-click to show or hide the widget.
+
+While the browser is open, the widget shows too (a sample run when you're not in an instance) with a bronze border, and you can drag it into place. "Show widget" at the bottom of the browser's list turns it on or off.
 
 ## Install (development)
 
@@ -67,7 +65,7 @@ ln -s "$PWD/Lewt_Browser" "/Applications/World of Warcraft/_forever_/Interface/A
 | `Core/Run.lua` | The current run: kills, time, coin, items; opening the browser |
 | `Core/Demo.lua` | `/lewt demo` |
 | `Core/Slash.lua` | `/lewt` and the addon compartment |
-| `UI/Style.lua` | The two looks, and the shared panel and border helpers |
+| `UI/Style.lua` | The look, and the shared panel and border helpers |
 | `UI/Widget.lua` | The widget |
 | `Data/Instances.lua` | Instances and bosses. Generated |
 | `Lewt_Browser/` | The browser addon: `Browser.lua`, and `Data/Loot.lua` (generated) |

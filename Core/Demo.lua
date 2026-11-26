@@ -23,8 +23,9 @@ local function Order()
     return order
 end
 
--- A run 18 minutes in, with the first half of the bosses dead.
-local function FakeRun(instanceID)
+-- A run 18 minutes in, with the first half of the bosses dead. Also the
+-- sample run the widget shows while the browser is open.
+function ns.FakeRun(instanceID)
     local data = ns.INSTANCES[instanceID]
     local now = ns.Now()
     local run = {
@@ -36,7 +37,6 @@ local function FakeRun(instanceID)
         money = 12408,
         itemValue = 30400,
         itemCount = 9,
-        demo = true,
     }
     local tracked = {}
     for index, boss in ipairs(data.bosses) do
@@ -49,7 +49,8 @@ local function FakeRun(instanceID)
 end
 
 local function Show(instanceID)
-    ns.demoRun = FakeRun(instanceID)
+    ns.demoRun = ns.FakeRun(instanceID)
+    ns.demoRun.demo = true -- shown even when the widget is turned off
     local started = debugprofilestop()
     ns.Fire("RUN_UPDATED")
     local ms = debugprofilestop() - started

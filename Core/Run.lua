@@ -33,6 +33,24 @@ function ns.CurrentRun()
     return ns.inside and ns.charDB.run or nil
 end
 
+-- What the widget shows: the demo, the real run, or, while the browser is
+-- open outside an instance, a sample run so the widget can be seen and moved.
+function ns.DisplayRun()
+    return ns.demoRun or (ns.inside and ns.charDB.run) or ns.previewRun
+end
+
+-- Preview mode, on while the browser is open: the widget shows (a sample run
+-- of the browser's instance when not in one) and can be dragged.
+function ns.SetPreview(on, instanceID)
+    ns.preview = on
+    ns.previewRun = nil
+    if on and not (ns.inside and ns.charDB.run) then
+        local id = instanceID and ns.INSTANCES[instanceID] and instanceID or 36
+        ns.previewRun = ns.FakeRun(id)
+    end
+    ns.Fire("RUN_UPDATED")
+end
+
 function ns.InstanceData(run)
     return run and ns.INSTANCES[run.instanceID]
 end
@@ -48,13 +66,12 @@ function ns.GetLoot(instanceID, bossIndex)
 end
 
 -- Open (or close) the loot browser, loading it first if needed.
-function ns.OpenBrowser(instanceID, searchText)
+function ns.OpenBrowser(instanceID)
     if not LewtLoot and C_AddOns.LoadAddOn then
         C_AddOns.LoadAddOn("Lewt_Browser")
     end
     if ns.Browser then
         ns.Browser.Toggle(instanceID)
-        if searchText and searchText ~= "" then ns.Browser.Search(searchText) end
     else
         ns.Print(ns.L.BROWSER_MISSING)
     end

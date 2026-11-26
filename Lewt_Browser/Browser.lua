@@ -9,11 +9,15 @@
 --   │  Wailing Caverns     17–24   ┌──┐ Sneed                      │
 --   │ Raids                        └──┘ [■][■][■]                  │
 --   │  Molten Core         60–60                                   │
+--   │ [✓] Show widget                                              │
 --   └──────────────────────────────────────────────────────────────┘
 --
 -- Left: instances by type and level. Right: the selected instance's bosses,
 -- each a portrait with its loot as item icons. Hover an icon for the item,
 -- shift-click to link it, ctrl-click to try it on.
+--
+-- While the browser is open the widget shows too (a sample run when not in
+-- an instance) with a bronze border, and can be dragged into place.
 local ns = Lewt
 if not ns then return end
 local L = ns.L
@@ -119,10 +123,10 @@ search:SetScript("OnEditFocusLost", function(self) self.border:SetColor(0, 0, 0,
 -- A plain scroll frame moved by the mouse wheel: no scroll bar to style or
 -- draw, and nothing to update while it isn't scrolling.
 
-local function CreateScrollArea(left, width)
+local function CreateScrollArea(left, width, bottom)
     local scroll = CreateFrame("ScrollFrame", nil, frame)
     scroll:SetPoint("TOPLEFT", left, -BODY_TOP)
-    scroll:SetPoint("BOTTOMLEFT", left, PAD)
+    scroll:SetPoint("BOTTOMLEFT", left, bottom)
     scroll:SetWidth(width)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(width, 1)
@@ -135,9 +139,42 @@ local function CreateScrollArea(left, width)
     return scroll, child
 end
 
-local listScroll, list = CreateScrollArea(PAD, LIST_W)
+-- The list stops above the "Show widget" row at the bottom of its column.
+local listScroll, list = CreateScrollArea(PAD, LIST_W, PAD + CONTROL_H + GAP)
 local CONTENT_W = W - CONTENT_X - PAD
-local contentScroll, content = CreateScrollArea(CONTENT_X, CONTENT_W)
+local contentScroll, content = CreateScrollArea(CONTENT_X, CONTENT_W, PAD)
+
+-- "Show widget": the widget's on/off switch, at the bottom of the list column.
+-- Its box lines up with the list's text inset.
+local BOX = 12
+local widgetToggle = CreateFrame("Button", nil, frame)
+widgetToggle:SetSize(LIST_W, CONTROL_H)
+widgetToggle:SetPoint("BOTTOMLEFT", PAD, PAD)
+widgetToggle.hover = widgetToggle:CreateTexture(nil, "BACKGROUND")
+widgetToggle.hover:SetAllPoints()
+widgetToggle.hover:SetColorTexture(1, 1, 1, 0.04)
+widgetToggle.hover:Hide()
+widgetToggle.box = CreateFrame("Frame", nil, widgetToggle)
+widgetToggle.box:SetSize(BOX, BOX)
+widgetToggle.box:SetPoint("LEFT", ROW_INSET, 0)
+widgetToggle.boxBg = widgetToggle.box:CreateTexture(nil, "BACKGROUND")
+widgetToggle.boxBg:SetAllPoints()
+widgetToggle.boxBorder = ns.CreatePixelBorder(widgetToggle.box, "BORDER")
+widgetToggle.fill = widgetToggle.box:CreateTexture(nil, "ARTWORK")
+widgetToggle.fill:SetPoint("TOPLEFT", 3, -3)
+widgetToggle.fill:SetPoint("BOTTOMRIGHT", -3, 3)
+widgetToggle.label = widgetToggle:CreateFontString(nil, "OVERLAY")
+widgetToggle.label:SetPoint("LEFT", widgetToggle.box, "RIGHT", GAP, 0)
+widgetToggle:SetScript("OnEnter", function(self) self.hover:Show() end)
+widgetToggle:SetScript("OnLeave", function(self) self.hover:Hide() end)
+local function UpdateWidgetToggle()
+    widgetToggle.fill:SetShown(ns.db.shown)
+end
+widgetToggle:SetScript("OnClick", function()
+    ns.db.shown = not ns.db.shown
+    UpdateWidgetToggle()
+    ns.Fire("SETTINGS_CHANGED")
+end)
 
 local emptyText = content:CreateFontString(nil, "OVERLAY")
 emptyText:SetPoint("TOPLEFT")
@@ -274,6 +311,7 @@ local function ListRow(i)
         chosen = self.instanceID
         ns.db.browserInstance = chosen
         contentScroll:SetVerticalScroll(0)
+        ns.SetPreview(true, chosen) -- the sample widget shows this instance
         Render()
     end)
     rows[i] = row
@@ -503,6 +541,11 @@ local function ApplyStyle()
     ns.StyleText(search.placeholder, "label", style, colors)
     ns.StyleText(emptyText, "label", style, colors)
     search.placeholder:SetText(L.SEARCH)
+    ns.StyleText(widgetToggle.label, "value", style, colors)
+    widgetToggle.label:SetText(L.SHOW_WIDGET)
+    widgetToggle.boxBg:SetColorTexture(1, 1, 1, 0.04)
+    widgetToggle.boxBorder:SetColor(0, 0, 0, 1)
+    widgetToggle.fill:SetColorTexture(unpack(colors.title))
     search.bg:SetColorTexture(1, 1, 1, 0.04)
     search.border:SetColor(0, 0, 0, 1)
     TintClose(false)
@@ -510,10 +553,13 @@ end
 
 frame:SetScript("OnShow", function()
     ApplyStyle()
+    UpdateWidgetToggle()
+    ns.SetPreview(true, chosen)
     pcall(itemEvents.RegisterEvent, itemEvents, "GET_ITEM_INFO_RECEIVED")
     Render()
 end)
 frame:SetScript("OnHide", function()
+    ns.SetPreview(false)
     itemEvents:UnregisterAllEvents()
     search:ClearFocus()
 end)
@@ -523,7 +569,7 @@ ns.Listen("STYLE_CHANGED", function()
 end)
 
 ns.Browser = {
-    -- Fill the search box ("/lewt browse thunderfury").
+    -- Fill the search box (used by the tests).
     Search = function(text)
         search:SetText(text or "")
     end,

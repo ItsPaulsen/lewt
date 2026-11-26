@@ -156,7 +156,7 @@ local printed = {}
 ns.Print = function(text) table.insert(printed, text) end
 
 Fire("ADDON_LOADED", "Lewt")
-Check(LewtDB and LewtDB.style == "auto", "saved settings get defaults")
+Check(LewtDB and LewtDB.shown == true, "saved settings get defaults")
 
 -- A Deadmines run --------------------------------------------------------------
 
@@ -233,18 +233,22 @@ for _, text in ipairs({ "vancleef", "item 273289", "zzz-nothing", "" }) do
     local okSearch, errSearch = pcall(ns.Browser.Search, text)
     Check(okSearch, "searching for '" .. text .. "': " .. tostring(errSearch))
 end
-local okBrowse, errBrowse = pcall(SlashCmdList.LEWT, "browse rhahk")
-Check(okBrowse, "/lewt browse rhahk: " .. tostring(errBrowse))
-
-local shownBefore = LewtDB.shown
-SlashCmdList.LEWT("")
-Check(LewtDB.shown == not shownBefore, "plain /lewt toggles the widget")
-SlashCmdList.LEWT("")
-
-for _, style in ipairs({ "standard", "ellesmere", "auto" }) do
-    local okStyle, errStyle = pcall(SlashCmdList.LEWT, "style " .. style)
-    Check(okStyle, "/lewt style " .. style .. ": " .. tostring(errStyle))
+local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
+Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
+for _, command in ipairs({ "scale 1.2", "help", "reset" }) do
+    local okCmd, errCmd = pcall(SlashCmdList.LEWT, command)
+    Check(okCmd, "/lewt " .. command .. ": " .. tostring(errCmd))
 end
+
+-- Preview: with the browser open outside an instance, the widget shows a
+-- sample run; closing the browser ends it.
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+ns.SetPreview(true, 36)
+Check(ns.DisplayRun() and ns.DisplayRun().instanceID == 36, "preview shows a sample run")
+Check(ns.CurrentRun() == nil, "the sample run isn't tracked as a real run")
+ns.SetPreview(false)
+Check(ns.DisplayRun() == nil, "closing the browser ends the preview")
 
 print(failures == 0 and "All checks passed." or (failures .. " check(s) failed."))
 os.exit(failures == 0 and 0 or 1)
