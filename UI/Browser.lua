@@ -105,9 +105,8 @@ local function Build()
     local ApplyCloseBox = ns.CreateChrome(close, nil, 3)
     local function TintClose(hover)
         close.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
-        -- On hover the surface lightens too, and the × turns white.
-        ApplyCloseBox(style, hover and BORDER_HOVER or BORDER_REST,
-            hover and { 1, 1, 1, 0.06 } or SEARCH_BG)
+        -- On hover only the border lifts (and the × turns white); the surface stays.
+        ApplyCloseBox(style, hover and BORDER_HOVER or BORDER_REST, SEARCH_BG)
     end
     close:SetScript("OnEnter", function() TintClose(true) end)
     close:SetScript("OnLeave", function() TintClose(false) end)
@@ -132,13 +131,16 @@ local function Build()
     -- box has focus or holds text, so a filtered list always shows why.
     local ApplySearch = ns.CreateChrome(search, nil, 3)
     -- EllesmereUI's search field: a dark, recessed surface and a faint white
-    -- border, 10% at rest and 15% on hover or focus. While it holds text the
-    -- border turns accent, so a filtered list always shows why.
+    -- border (10% at rest, 20% on hover). It turns accent while it has focus
+    -- or holds text, so it's clear where typing goes and why a list is
+    -- filtered.
     local function UpdateSearchBorder()
+        -- Accent while you're typing in it, or while a search is filtering the
+        -- list; otherwise the shared border, lifting on hover.
         local border
-        if search:GetText() ~= "" then
+        if search:HasFocus() or search:GetText() ~= "" then
             border = colors.title
-        elseif search:HasFocus() or search:IsMouseOver() then
+        elseif search:IsMouseOver() then
             border = BORDER_HOVER
         else
             border = BORDER_REST
@@ -316,14 +318,14 @@ local function Build()
 
     -- A setting row: a checkbox, lined up with the list's text, then its label.
     -- EllesmereUI's checkbox logic at our scale: a 14px box with 3px corners,
-    -- an accent square inset 3px when checked. Unchecked, the fill and label
-    -- rest dimmer and come up on hover; checked, they're full and the border
-    -- takes the accent. Our fill is a step lighter than EllesmereUI's, to sit
-    -- clear of the darker sidebar. The whole row toggles it; no hover surface.
+    -- an accent square inset 3px when checked. The fill never changes; the
+    -- border lifts on hover, and takes the accent when checked. The label rests
+    -- at 80% and comes up on hover or when checked. Our fill is a step lighter
+    -- than EllesmereUI's, to sit clear of the darker sidebar. The whole row toggles it; no hover surface.
     -- get() reads the setting; a click flips it and calls row.onChange (set
     -- later, where the renderers exist).
     local BOX, BOX_INSET = 14, 3
-    local BOX_BG, BOX_BG_HOVER = { 0.15, 0.14, 0.13, 1 }, { 0.19, 0.18, 0.17, 1 }
+    local BOX_BG = { 0.15, 0.14, 0.13, 1 }
     local function UpdateCheckbox(row)
         local on = row.get()
         row.fill:SetShown(on)
@@ -334,7 +336,7 @@ local function Build()
         else
             border = row.hovered and BORDER_HOVER or BORDER_REST
         end
-        row.applyBox(style, border, (on or row.hovered) and BOX_BG_HOVER or BOX_BG)
+        row.applyBox(style, border, BOX_BG) -- the fill stays; only the border responds
         row.label:SetAlpha((on or row.hovered) and 1 or 0.8)
     end
     local checkboxes = {}
@@ -380,7 +382,7 @@ local function Build()
     emptyText:SetHeight(ROW_H)
     emptyText:SetText(L.NO_RESULTS)
     local noLoot = itemList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    noLoot:SetPoint("TOPLEFT", ROW_INSET, 0)
+    noLoot:SetPoint("TOPLEFT", (ITEM_ROW_H - ITEM_ICON) / 2, 0) -- in line with the item icons
     noLoot:SetHeight(ROW_H)
     noLoot:SetText(L.NO_LOOT)
 
@@ -818,7 +820,9 @@ local function Build()
         -- the icon inside it clipped by a rounded mask to the inner curve.
         row.iconFrame = CreateFrame("Frame", nil, row)
         row.iconFrame:SetSize(ITEM_ICON, ITEM_ICON)
-        row.iconFrame:SetPoint("LEFT", ROW_INSET, 0)
+        -- Inset as much from the left as from the top and bottom, so the
+        -- hover frames the icon evenly.
+        row.iconFrame:SetPoint("LEFT", (ITEM_ROW_H - ITEM_ICON) / 2, 0)
         row.applyIcon = ns.CreateChrome(row.iconFrame, nil, 3)
         row.icon = row.iconFrame:CreateTexture(nil, "ARTWORK")
         row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -839,7 +843,12 @@ local function Build()
         row.slot:SetWordWrap(false)
         row:SetScript("OnEnter", function(self)
             self.hover:Show()
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            -- Right beside the item's text, as AtlasLoot does, not at the far
+            -- end of the row: just past the longer of the name and slot line,
+            -- level with the row's top.
+            local textWidth = math.max(self.name:GetStringWidth() or 0, self.slot:GetStringWidth() or 0)
+            GameTooltip:SetOwner(self, "ANCHOR_NONE")
+            GameTooltip:SetPoint("TOPLEFT", self.iconFrame, "TOPRIGHT", GAP + textWidth + 12, 0)
             GameTooltip:SetItemByID(self.itemID)
             GameTooltip:Show()
         end)
