@@ -33,13 +33,18 @@ local function Build()
     local LIST_W = 170     -- column 1: instances
     local BOSS_W = 190     -- column 2: bosses
     local ROW_H = 20       -- instance row
-    local BOSS_ROW_H = 32
-    local PORTRAIT = 24
-    local LEVEL_W = 13     -- the boss level column: two digits, right-aligned
-    local LEVEL_GAP = 4    -- between a boss's level and its name
-    local ITEM_ROW_H = 36
-    local ITEM_ICON = 28
+    local BOSS_ROW_H = 34
+    local PORTRAIT = 28    -- boss avatars, a little larger than item icons
+    local ITEM_ROW_H = 34
+    local ITEM_ICON = 26
+    -- The sidebar: column 1, full height from the window's left edge to
+    -- halfway across the gap to the bosses. Its rows run the full width,
+    -- their text kept where the column's content starts.
+    local SIDEBAR_W = PAD + LIST_W + PAD / 2
+    local SIDE_TEXT_X = PAD + ROW_INSET
+    local SIDE_TEXT_RIGHT = SIDEBAR_W - (PAD + LIST_W) + ROW_INSET
     local WHEEL_STEP = 48
+    local ROW_RADIUS = 4   -- hover and selection corners, as the search box
     local BOSS_X = PAD + LIST_W + PAD
     local ITEM_X = BOSS_X + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
@@ -66,6 +71,7 @@ local function Build()
     if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
     table.insert(UISpecialFrames, "LewtBrowser") -- Escape closes it
     local ApplyChrome = ns.CreateChrome(frame, "window")
+    ns.CreateShadow(frame)
 
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", function(self)
@@ -102,11 +108,7 @@ local function Build()
     heading:SetHeight(CONTROL_H)
     heading:SetJustifyH("LEFT")
     heading:SetWordWrap(false)
-    local levels = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    levels:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
-    levels:SetHeight(CONTROL_H)
-    levels:SetJustifyH("RIGHT")
-    heading:SetPoint("RIGHT", levels, "LEFT", -GAP, 0)
+    heading:SetPoint("RIGHT", close, "LEFT", -GAP, 0)
 
     -- Search -----------------------------------------------------------------------
 
@@ -114,18 +116,45 @@ local function Build()
     search:SetSize(LIST_W, CONTROL_H)
     search:SetPoint("TOPLEFT", PAD, -PAD)
     search:SetAutoFocus(false)
-    search:SetTextInsets(ROW_INSET, ROW_INSET, 0, 0)
-    search.bg = search:CreateTexture(nil, "BACKGROUND")
-    search.bg:SetAllPoints()
-    search.border = ns.CreatePixelBorder(search, "BORDER")
+    search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
+    -- Rounded, like the panels but smaller. The border lights up while the
+    -- box has focus or holds text, so a filtered list always shows why.
+    local ApplySearch = ns.CreateChrome(search, nil, 4)
+    local function UpdateSearchBorder()
+        local active = search:HasFocus() or search:GetText() ~= ""
+        ApplySearch(style, active and colors.title or { 0, 0, 0, 1 }, { 1, 1, 1, 0.04 })
+    end
+
+    -- Clear: a drawn × inside the box, there only while it holds text.
+    local clear = CreateFrame("Button", nil, search)
+    clear:SetSize(CONTROL_H, CONTROL_H)
+    clear:SetPoint("RIGHT")
+    clear:Hide()
+    clear.lines = {}
+    for _, angle in ipairs({ 45, -45 }) do
+        local line = clear:CreateTexture(nil, "ARTWORK")
+        line:SetSize(9, 1.5)
+        line:SetPoint("CENTER")
+        line:SetRotation(math.rad(angle))
+        table.insert(clear.lines, line)
+    end
+    local function TintClear(hover)
+        for _, line in ipairs(clear.lines) do line:SetColorTexture(unpack(hover and colors.value or colors.label)) end
+    end
+    clear:SetScript("OnEnter", function() TintClear(true) end)
+    clear:SetScript("OnLeave", function() TintClear(false) end)
+    clear:SetScript("OnClick", function()
+        search:SetText("")
+        search:ClearFocus()
+    end)
     search.placeholder = search:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     search.placeholder:SetPoint("LEFT", ROW_INSET, 0)
     search:SetScript("OnEscapePressed", function(self)
         if self:GetText() ~= "" then self:SetText("") else self:ClearFocus() end
     end)
     search:SetScript("OnEnterPressed", search.ClearFocus)
-    search:SetScript("OnEditFocusGained", function(self) self.border:SetColor(unpack(colors.title)) end)
-    search:SetScript("OnEditFocusLost", function(self) self.border:SetColor(0, 0, 0, 1) end)
+    search:SetScript("OnEditFocusGained", UpdateSearchBorder)
+    search:SetScript("OnEditFocusLost", UpdateSearchBorder)
 
     -- Scrolling areas ----------------------------------------------------------------
     -- A plain scroll frame moved by the mouse wheel: no scroll bar to style or
@@ -149,14 +178,14 @@ local function Build()
 
     -- Two checkbox rows sit at the bottom of the list column; the list stops
     -- above them.
-    local listScroll, list = CreateScrollArea(PAD, LIST_W, PAD + 2 * CONTROL_H + GAP)
+    local listScroll, list = CreateScrollArea(1, SIDEBAR_W - 1, PAD + 2 * CONTROL_H + GAP)
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
     -- Column 1 is navigation: a darker sidebar, full height, ending halfway
     -- across the gap to the bosses. Bosses and loot are split by one 1px
     -- line, inset to the content's top and bottom.
-    local ApplySidebar = ns.CreateSidebar(frame, PAD + LIST_W + PAD / 2)
+    local ApplySidebar = ns.CreateSidebar(frame, SIDEBAR_W)
     local divider = frame:CreateTexture(nil, "ARTWORK")
     divider:SetPoint("TOP", frame, "TOPLEFT", ITEM_X - PAD / 2, -BODY_TOP)
     divider:SetPoint("BOTTOM", frame, "BOTTOMLEFT", ITEM_X - PAD / 2, PAD)
@@ -170,9 +199,8 @@ local function Build()
         local row = CreateFrame("Button", nil, frame)
         row:SetSize(LIST_W, CONTROL_H)
         row:SetPoint("BOTTOMLEFT", PAD, bottom)
-        row.hover = row:CreateTexture(nil, "BACKGROUND")
-        row.hover:SetAllPoints()
-        row.hover:SetColorTexture(1, 1, 1, 0.04)
+        row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "all")
+        row.hover:SetColor(1, 1, 1, 0.04)
         row.hover:Hide()
         row.box = CreateFrame("Frame", nil, row)
         row.box:SetSize(BOX, BOX)
@@ -334,22 +362,29 @@ local function Build()
     local rows, headers = {}, {}
     local Render -- defined below
 
+    -- Sidebar rows, as EllesmereUI's menu: full width, a flat hover, and when
+    -- selected an accent wash that fades out to the right behind a full-colour
+    -- bar on the window's edge.
     local function StyleListRow(row)
         ns.StyleText(row.name, "value", style, colors)
         ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
         row.bar:SetColorTexture(unpack(colors.title))
+        local r, g, b = unpack(colors.title)
+        row.wash:SetColorTexture(1, 1, 1, 1)
+        local ok = CreateColor and pcall(row.wash.SetGradient, row.wash, "HORIZONTAL",
+            CreateColor(r, g, b, 0.22), CreateColor(r, g, b, 0))
+        if not ok then row.wash:SetColorTexture(r, g, b, 0.10) end
     end
 
     -- Hover and selected backgrounds, and the accent bar, shared by the
     -- instance and boss rows so selection looks the same in every column.
     local function AddRowStates(row)
-        row.hover = row:CreateTexture(nil, "BACKGROUND")
-        row.hover:SetAllPoints()
-        row.hover:SetColorTexture(1, 1, 1, 0.04)
+        -- Rounded on the right only: the left edge carries the square accent bar.
+        row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "right")
+        row.hover:SetColor(1, 1, 1, 0.04)
         row.hover:Hide()
-        row.selectedBg = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-        row.selectedBg:SetAllPoints()
-        row.selectedBg:SetColorTexture(1, 1, 1, 0.08)
+        row.selectedBg = ns.CreateRoundedFill(row, ROW_RADIUS, "right", "BACKGROUND", 1)
+        row.selectedBg:SetColor(1, 1, 1, 0.08)
         row.bar = row:CreateTexture(nil, "ARTWORK")
         row.bar:SetPoint("TOPLEFT")
         row.bar:SetPoint("BOTTOMLEFT")
@@ -367,14 +402,26 @@ local function Build()
         local row = rows[i]
         if row then return row end
         row = CreateFrame("Button", nil, list)
-        row:SetSize(LIST_W, ROW_H)
-        AddRowStates(row)
+        row:SetSize(SIDEBAR_W - 1, ROW_H)
+        row.hover = row:CreateTexture(nil, "BACKGROUND")
+        row.hover:SetAllPoints()
+        row.hover:SetColorTexture(1, 1, 1, 0.04)
+        row.hover:Hide()
+        row.wash = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        row.wash:SetAllPoints()
+        row.bar = row:CreateTexture(nil, "ARTWORK")
+        row.bar:SetPoint("TOPLEFT")
+        row.bar:SetPoint("BOTTOMLEFT")
+        row.bar:SetWidth(2)
+        row.selectedBg = row.wash -- SetRowSelected shows it with the bar
+        row:SetScript("OnEnter", function(self) self.hover:Show() end)
+        row:SetScript("OnLeave", function(self) self.hover:Hide() end)
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.name:SetPoint("LEFT", ROW_INSET, 0)
+        row.name:SetPoint("LEFT", SIDE_TEXT_X - 1, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
         row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.level:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.level:SetPoint("RIGHT", -SIDE_TEXT_RIGHT, 0)
         row.level:SetJustifyH("RIGHT")
         row.name:SetPoint("RIGHT", row.level, "LEFT", -GAP, 0)
         row:SetScript("OnClick", function(self)
@@ -417,7 +464,7 @@ local function Build()
                 ns.StyleText(header, "label", style, colors)
                 header:SetText(section[1])
                 header:ClearAllPoints()
-                header:SetPoint("TOPLEFT", ROW_INSET, -y)
+                header:SetPoint("TOPLEFT", SIDE_TEXT_X - 1, -y)
                 header:Show()
                 y = y + ROW_H
                 for _, id in ipairs(shown) do
@@ -464,12 +511,6 @@ local function Build()
         row.portrait:SetSize(PORTRAIT, PORTRAIT)
         row.portrait:SetPoint("LEFT", ROW_INSET, 0)
         row.avatar = ns.CreateAvatar(row.portrait)
-        -- The level, in the game's difficulty colour for your level, in a fixed
-        -- column so the names line up.
-        row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.level:SetPoint("LEFT", row.portrait, "RIGHT", GAP, 0)
-        row.level:SetWidth(LEVEL_W)
-        row.level:SetJustifyH("RIGHT")
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
@@ -488,7 +529,6 @@ local function Build()
     local function RenderBosses()
         local instance = selected and ns.INSTANCES[selected]
         heading:SetText(instance and instance.name or "")
-        levels:SetText(instance and instance.level and L.LEVELS:format(instance.level[2] or instance.level[1], instance.level[3] or instance.level[2]) or "")
         emptyText:SetShown(not instance)
         selectedBoss = nil
         if not instance then
@@ -500,13 +540,7 @@ local function Build()
         -- Searching shows only the bosses that match; a match on the
         -- instance's name shows them all.
         local wholeInstance = query == "" or Matches(instance.name)
-        -- A level column only when some boss here has a level; Forever's new
-        -- dungeons may have none until you've met their bosses.
-        local hasLevels = false
-        for _, boss in ipairs(instance.bosses) do
-            if ns.LevelFor(selected, boss) then hasLevels = true; break end
-        end
-        local nameX = ROW_INSET + PORTRAIT + GAP + (hasLevels and LEVEL_W + LEVEL_GAP or 0)
+        local nameX = ROW_INSET + PORTRAIT + GAP
 
         local shown = {}
         for index, boss in ipairs(instance.bosses) do
@@ -523,17 +557,10 @@ local function Build()
             row.index = index
             ns.StyleText(row.name, "value", style, colors)
             ns.StyleText(row.tag, "label", style, colors)
-            ns.StyleText(row.level, "value", style, colors) -- part of the name: same size
             ns.StyleText(row.avatar.initial, "label", style, colors)
             row.bar:SetColorTexture(unpack(colors.title))
 
             row.avatar:Draw(selected, boss)
-            local level = ns.LevelFor(selected, boss)
-            row.level:SetShown(level ~= nil)
-            if level then
-                row.level:SetText(ns.LevelText(level))
-                row.level:SetTextColor(ns.LevelColor(level))
-            end
             row.name:SetText(boss.name)
             row.name:ClearAllPoints()
             row.name:SetPoint("LEFT", nameX, 0)
@@ -586,25 +613,29 @@ local function Build()
         if row then return row end
         row = CreateFrame("Button", nil, itemList)
         row:SetSize(ITEM_W, ITEM_ROW_H)
-        row.hover = row:CreateTexture(nil, "BACKGROUND")
-        row.hover:SetAllPoints()
-        row.hover:SetColorTexture(1, 1, 1, 0.04)
+        row.hover = ns.CreateRoundedFill(row, ROW_RADIUS, "all")
+        row.hover:SetColor(1, 1, 1, 0.04)
         row.hover:Hide()
-        row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(ITEM_ICON, ITEM_ICON)
-        row.icon:SetPoint("LEFT", ROW_INSET, 0)
+        -- Slightly rounded: a 3px-radius border in the item's quality colour,
+        -- the icon inside it clipped by a rounded mask to the inner curve.
+        row.iconFrame = CreateFrame("Frame", nil, row)
+        row.iconFrame:SetSize(ITEM_ICON, ITEM_ICON)
+        row.iconFrame:SetPoint("LEFT", ROW_INSET, 0)
+        row.applyIcon = ns.CreateChrome(row.iconFrame, nil, 3)
+        row.icon = row.iconFrame:CreateTexture(nil, "ARTWORK")
         row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        local holder = CreateFrame("Frame", nil, row)
-        holder:SetAllPoints(row.icon)
-        row.border = ns.CreatePixelBorder(holder, "OVERLAY")
+        local mask = row.iconFrame:CreateMaskTexture()
+        mask:SetTexture(ns.ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(row.icon)
+        row.icon:AddMaskTexture(mask)
         -- Name over slot, the pair centred on the icon.
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.name:SetPoint("BOTTOMLEFT", row.icon, "RIGHT", GAP, 0)
+        row.name:SetPoint("BOTTOMLEFT", row.iconFrame, "RIGHT", GAP, 0)
         row.name:SetPoint("RIGHT", -ROW_INSET, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
         row.slot = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.slot:SetPoint("TOPLEFT", row.icon, "RIGHT", GAP, 0)
+        row.slot:SetPoint("TOPLEFT", row.iconFrame, "RIGHT", GAP, 0)
         row.slot:SetPoint("RIGHT", -ROW_INSET, 0)
         row.slot:SetJustifyH("LEFT")
         row.slot:SetWordWrap(false)
@@ -638,10 +669,15 @@ local function Build()
         for i, itemID in ipairs(loot) do
             local row = ItemRow(i)
             row.itemID = itemID
-            ns.StyleText(row.name, "value", style, colors)
+            -- Item names a step larger than the slot line under them, as in AtlasLoot.
+            ns.StyleText(row.name, "value", style, colors, style.fontSize + 1)
             ns.StyleText(row.slot, "label", style, colors)
-            row.name:SetHeight(line)
+            row.name:SetHeight(line + 1)
             row.slot:SetHeight(line)
+            local px = ns.Pixel(row.iconFrame)
+            row.icon:ClearAllPoints()
+            row.icon:SetPoint("TOPLEFT", px, -px)
+            row.icon:SetPoint("BOTTOMRIGHT", -px, px)
             row.icon:SetTexture(GetItemIcon(itemID) or FALLBACK_ICON)
 
             local name, _, quality = GetItemInfo(itemID)
@@ -656,7 +692,7 @@ local function Build()
             end
             row.slot:SetText(SlotText(itemID))
             local qc = quality and quality >= 2 and ITEM_QUALITY_COLORS[quality]
-            if qc then row.border:SetColor(qc.r, qc.g, qc.b, 1) else row.border:SetColor(0, 0, 0, 1) end
+            row.applyIcon(style, qc and { qc.r, qc.g, qc.b, 1 } or { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
             row:SetAlpha((allLit or ItemMatches(itemID)) and 1 or 0.3)
 
             row:ClearAllPoints()
@@ -700,6 +736,8 @@ local function Build()
     search:SetScript("OnTextChanged", function(self)
         query = strtrim(self:GetText() or ""):lower()
         search.placeholder:SetShown(self:GetText() == "")
+        clear:SetShown(self:GetText() ~= "")
+        UpdateSearchBorder()
         if query ~= "" then WarmItemNames() end
         listScroll:SetVerticalScroll(0)
         bossScroll:SetVerticalScroll(0)
@@ -721,7 +759,6 @@ local function Build()
         divider:SetColorTexture(1, 1, 1, 0.07)
         divider:SetWidth(ns.Pixel(frame))
         ns.StyleText(heading, "title", style, colors)
-        ns.StyleText(levels, "label", style, colors)
         ns.StyleText(search, "value", style, colors)
         ns.StyleText(search.placeholder, "label", style, colors)
         ns.StyleText(emptyText, "label", style, colors)
@@ -734,8 +771,8 @@ local function Build()
             row.boxBorder:SetColor(0, 0, 0, 1)
             row.fill:SetColorTexture(unpack(colors.title))
         end
-        search.bg:SetColorTexture(1, 1, 1, 0.04)
-        search.border:SetColor(0, 0, 0, 1)
+        UpdateSearchBorder()
+        TintClear(false)
         TintClose(false)
     end
 

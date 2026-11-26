@@ -25,7 +25,7 @@ Shown only inside a dungeon or raid.
 `/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Three columns, each pick filling the next:
 
 - **Instances:** dungeons and raids, grouped and sorted by level, each with its level range. The list keeps to instances near your level (within 5 levels; at 60 it starts at Maraudon); "All levels" shows the rest.
-- **Bosses:** portrait, level and name. The level is in the game's difficulty colour against your character (grey, green, yellow, orange, red; "??" for skull bosses). Forever's new bosses get their level and portrait once you've seen them in game.
+- **Bosses:** a round portrait and the name. Forever's new bosses' portraits come from creature caches and hand-checked Wowhead IDs (`scripts/portrait-overrides.lua`); any still missing are learned the first time you see the boss in game.
 - **Loot:** the picked boss's items, each with its icon, name in its quality colour and slot ("Head, Cloth", "Trinket"). Hover for the item's tooltip, shift-click to link it, ctrl-click to try it on.
 
 One search box finds instances, bosses and items, and shows only the bosses that match. Item names match once the game has the item's data; the first search asks for it, and results fill in as it arrives.
@@ -34,7 +34,7 @@ The browser's frames aren't built until you first open it, so it costs nothing b
 
 ## Look
 
-One look, always the same: panels with rounded corners and a 1px black border, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the browser's is near-opaque (#110F0C at 96%, with a faint gradient) for reading. In the browser, the instance list sits in a darker sidebar, and a 1px line separates bosses from loot.
+One look, always the same: panels with rounded corners and a 1px black border, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the browser's is near-opaque (#110F0C at 96%, with a faint gradient) for reading. In the browser, the instance list sits in a darker full-width sidebar (the selected row gets a bronze bar and a wash that fades to the right, as in EllesmereUI's menu), a 1px line separates bosses from loot, and the window casts a soft shadow.
 
 ## Commands
 

@@ -211,14 +211,15 @@ Check(ns.CurrentRun() ~= run, "after a reset, entering starts a new run")
 -- Portraits: a Forever boss with no display ID is learned from its nameplate.
 instance.inside, instance.id, instance.name = true, 2974, "Blackmaw Hold"
 Fire("PLAYER_ENTERING_WORLD")
-local withermaw = ns.INSTANCES[2974].bosses[1]
-Check(withermaw.display == nil and ns.PortraitFor(2974, withermaw) == nil, "Withermaw starts without a portrait")
-units.nameplate1 = "Withermaw"
+local matriarch -- a Blackmaw Hold boss with no portrait in the data
+for _, boss in ipairs(ns.INSTANCES[2974].bosses) do
+    if boss.name == "Tunnelweb Matriarch" then matriarch = boss end
+end
+Check(ns.INSTANCES[2974].bosses[1].display == 140708, "Withermaw's portrait comes from the overrides")
+Check(matriarch.display == nil and ns.PortraitFor(2974, matriarch) == nil, "Tunnelweb Matriarch starts without a portrait")
+units.nameplate1 = "Tunnelweb Matriarch"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
-Check(ns.PortraitFor(2974, withermaw) == 70001, "Withermaw's portrait is learned from its nameplate")
-Check(ns.LevelFor(2974, withermaw) == 60, "Withermaw's level is learned from its nameplate")
-Check(ns.LevelFor(36, ns.INSTANCES[36].bosses[1]) == 19, "Rhahk'Zor is level 19")
-Check(ns.LevelText(999) == "??", "skull bosses read ??")
+Check(ns.PortraitFor(2974, matriarch) == 70001, "Tunnelweb Matriarch's portrait is learned from its nameplate")
 units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 instance.id, instance.name = 36, "Deadmines"

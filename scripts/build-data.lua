@@ -570,7 +570,6 @@ for _, id in ipairs(ids) do
         if boss.npc then table.insert(fields, "npc = " .. boss.npc) end
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
-        if boss.level then table.insert(fields, "level = " .. boss.level) end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")
     end
     table.insert(out, "        },")

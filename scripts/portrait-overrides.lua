@@ -1,12 +1,82 @@
 -- Boss portraits typed in by hand, for bosses the game cache doesn't have yet
 -- (a raid nobody here has entered, say). The data job uses these only where
 -- neither AtlasLoot nor a creature cache gives a display ID, and its report
--- flags any override a cache later disagrees with.
+-- flags any override a cache disagrees with.
 --
--- Note where each number came from, so it can be checked again later:
---
---   ["Blackmaw Hold"] = {
---       ["Withermaw"] = { display = 140708, source = "wowhead.com/forever/npc=247195" },
---   },
+-- Each entry notes where its number came from, so it can be checked again.
+-- The ones below were read from Wowhead's Forever NPC pages on 2026-11-26
+-- (the boss links in its "Dungeons Overview" and "Blackmaw Hold" guides).
+-- A boss's own display is the one in its page's "View in 3D" button (next to
+-- its NPC ID); other display IDs on the page belong to its loot.
+-- Not yet read: Krol'dok Stronghold and Shaper's Terrace (no Wowhead guides
+-- yet). Left out, as their pages showed only loot displays: Mana Devourer,
+-- Blazeroar, Kormok, Lord Valthalak.
 return {
+    ["The Hall of Thanes"] = {
+        ["Faldrim Anvilmar"] = { display = 142826, npc = 261306, source = "wowhead.com/forever/npc=261306" },
+        ["Magmatus"] = { display = 1070, npc = 261316, source = "wowhead.com/forever/npc=261316" },
+        ["Plunder"] = { display = 142840, npc = 261311, source = "wowhead.com/forever/npc=261311" },
+        ["Durgen Dirgehammer"] = { display = 142837, npc = 261319, source = "wowhead.com/forever/npc=261319" },
+    },
+    ["Ruins of Lordaeron"] = {
+        ["Witherfang"] = { display = 144189, npc = 250483, source = "wowhead.com/forever/npc=250483" },
+        ["The Baron"] = { display = 144188, npc = 250660, source = "wowhead.com/forever/npc=250660" },
+        ["Viktor the Vile"] = { display = 139455, npc = 256035, source = "wowhead.com/forever/npc=256035" },
+        ["The Abandoned"] = { display = 138667, npc = 250631, source = "wowhead.com/forever/npc=250631" },
+        ["Bjork"] = { display = 144170, npc = 256097, source = "wowhead.com/forever/npc=256097" },
+        ["Rath'mael"] = { display = 144175, npc = 250657, source = "wowhead.com/forever/npc=250657" },
+    },
+    ["Excavation Site: Wetlands"] = {
+        ["Saltspine"] = { display = 144209, npc = 260322, source = "wowhead.com/forever/npc=260322" },
+        ["Shadetooth"] = { display = 144210, npc = 260325, source = "wowhead.com/forever/npc=260325" },
+        ["Relic Guardian"] = { display = 144224, npc = 260326, source = "wowhead.com/forever/npc=260326" },
+        ["Highland Horror"] = { display = 9010, npc = 260808, source = "wowhead.com/forever/npc=260808" },
+    },
+    ["City of Dalaran"] = {
+        ["Atrexis the Grave Knight"] = { display = 145787, npc = 247126, source = "wowhead.com/forever/npc=247126" },
+        ["Arcane Anomaly"] = { display = 129891, npc = 245999, source = "wowhead.com/forever/npc=245999" },
+        ["Arcanic Enigma"] = { display = 129900, npc = 246016, source = "wowhead.com/forever/npc=246016" },
+        ["Unstable Sentinel"] = { display = 129954, npc = 246017, source = "wowhead.com/forever/npc=246017" },
+        ["Fel Ancient"] = { display = 129894, npc = 246003, source = "wowhead.com/forever/npc=246003" },
+        ["Lyn the Ignored"] = { display = 130235, npc = 247032, source = "wowhead.com/forever/npc=247032" },
+        ["Shade of the Archmage"] = { display = 130061, npc = 246020, source = "wowhead.com/forever/npc=246020" },
+    },
+    ["The Drowned City"] = {
+        ["Zul'Alai"] = { display = 144475, npc = 258905, source = "wowhead.com/forever/npc=258905" },
+        ["Var'Taka"] = { display = 144487, npc = 258924, source = "wowhead.com/forever/npc=258924" },
+        ["Primeval Elemental"] = { display = 143898, npc = 263886, source = "wowhead.com/forever/npc=263886" },
+        ["Captain Dreadrise"] = { display = 142144, npc = 260042, source = "wowhead.com/forever/npc=260042" },
+        ["Min'loth the Serpent"] = { display = 142286, npc = 260243, source = "wowhead.com/forever/npc=260243" },
+    },
+    ["Alcaz Prison"] = {
+        ["Tidemistress Ca'zass"] = { display = 4973, npc = 255997, source = "wowhead.com/forever/npc=255997" },
+        ["Overseer Wrex"] = { display = 7914, npc = 255391, source = "wowhead.com/forever/npc=255391" },
+        ["The Questioner"] = { display = 140092, npc = 256236, source = "wowhead.com/forever/npc=256236" },
+        ["Katerina the Cleaner"] = { display = 2317, npc = 257016, source = "wowhead.com/forever/npc=257016" },
+        ["Zarla Ober"] = { display = 139053, npc = 255707, source = "wowhead.com/forever/npc=255707" },
+    },
+    ["Blackmaw Hold"] = {
+        ["Withermaw"] = { display = 140708, npc = 247195, source = "wowhead.com/forever/npc=247195" },
+        ["Impaan the Imprisoner"] = { display = 130432, npc = 247206, source = "wowhead.com/forever/npc=247206" },
+        ["Bonesnout the Unbroken"] = { display = 130427, npc = 247198, source = "wowhead.com/forever/npc=247198" },
+        ["Unbound Spirit"] = { display = 131644, npc = 247231, source = "wowhead.com/forever/npc=247231" },
+        ["Clawbert"] = { display = 131321, npc = 247996, source = "wowhead.com/forever/npc=247996" },
+        ["Blackmaw Behemoth"] = { display = 130436, npc = 247207, source = "wowhead.com/forever/npc=247207" },
+        ["Elder Shaman Bloodmane"] = { display = 130440, npc = 247209, source = "wowhead.com/forever/npc=247209" },
+        ["Varrox Bleakhoof"] = { display = 130447, npc = 247234, source = "wowhead.com/forever/npc=247234" },
+        ["Moontouched Wanderer"] = { display = 12235, npc = 269104, source = "wowhead.com/forever/npc=269104" },
+        ["Mopes"] = { display = 130499, npc = 247412, source = "wowhead.com/forever/npc=247412" },
+        ["Gortek the Apprentice"] = { display = 145808, npc = 269111, source = "wowhead.com/forever/npc=269111" },
+    },
+    ["Stormwind Stockade"] = {
+        ["Dextren Ward"] = { display = 2149, npc = 1663, source = "wowhead.com/forever/npc=1663" },
+    },
+    ["Blackrock Depths"] = {
+        ["Hurley Blackbreath"] = { display = 8658, npc = 9537, source = "wowhead.com/forever/npc=9537" },
+        ["Ribbly Screwspigot"] = { display = 8667, npc = 9543, source = "wowhead.com/forever/npc=9543" },
+        ["Plugger Spazzring"] = { display = 8652, npc = 9499, source = "wowhead.com/forever/npc=9499" },
+    },
+    ["Dire Maul"] = {
+        ["Lord Hel'nurath"] = { display = 14556, npc = 14506, source = "wowhead.com/forever/npc=14506" },
+    },
 }

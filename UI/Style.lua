@@ -122,7 +122,9 @@ local function SetGradient(texture, bottom, top)
     if not ok then texture:SetColorTexture(unpack(Lerp(bottom, top, 0.5))) end
 end
 
-function ns.CreateChrome(frame, kind)
+-- radius defaults to the panels' 6; smaller boxes (the search box, item
+-- icons) pass their own.
+function ns.CreateChrome(frame, kind, radius)
     local function Texture(layer) return frame:CreateTexture(nil, layer) end
     local mid, left, right = Texture("BACKGROUND"), Texture("BACKGROUND"), Texture("BACKGROUND")
     local edges = { top = Texture("BORDER"), bottom = Texture("BORDER"), left = Texture("BORDER"), right = Texture("BORDER") }
@@ -139,9 +141,10 @@ function ns.CreateChrome(frame, kind)
 
     local last -- the last style and border colour, to redraw on resize
 
-    local function Apply(style, borderColor)
-        last = { style, borderColor }
-        local px, r = Pixel(frame), RADIUS
+    -- bgColor overrides the HUD surface colour (the search box's, or clear).
+    local function Apply(style, borderColor, bgColor)
+        last = { style, borderColor, bgColor }
+        local px, r = Pixel(frame), radius or RADIUS
         local inner = r - px
 
         -- Placement.
@@ -197,8 +200,9 @@ function ns.CreateChrome(frame, kind)
                 fills[key]:SetVertexColor(unpack(At(y)))
             end
         else
-            for _, piece in ipairs({ mid, left, right }) do piece:SetColorTexture(unpack(style.bg)) end
-            for _, key in ipairs(CORNER_KEYS) do fills[key]:SetVertexColor(unpack(style.bg)) end
+            local bg = bgColor or style.bg
+            for _, piece in ipairs({ mid, left, right }) do piece:SetColorTexture(unpack(bg)) end
+            for _, key in ipairs(CORNER_KEYS) do fills[key]:SetVertexColor(unpack(bg)) end
         end
 
         -- Border colour.
@@ -209,10 +213,72 @@ function ns.CreateChrome(frame, kind)
 
     -- The window's gradient depends on its height; the widget changes size.
     frame:HookScript("OnSizeChanged", function()
-        if last then Apply(last[1], last[2]) end
+        if last then Apply(last[1], last[2], last[3]) end
     end)
     return Apply
 end
+
+-- A fill with rounded corners, for row hover and selection. corners "all"
+-- rounds all four; "right" only the right two, for rows whose left edge
+-- carries a square accent bar. Pieces, so nothing overlaps (it's translucent).
+-- Returns an object with SetColor, SetShown, Show and Hide.
+function ns.CreateRoundedFill(frame, radius, corners, layer, sublevel)
+    local function Texture() return frame:CreateTexture(nil, layer or "BACKGROUND", nil, sublevel or 0) end
+    local all = corners == "all"
+    local mid, right, left = Texture(), Texture(), all and Texture() or nil
+    mid:SetPoint("TOPLEFT", all and radius or 0, 0)
+    mid:SetPoint("BOTTOMRIGHT", -radius, 0)
+    right:SetPoint("TOPRIGHT", 0, -radius)
+    right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -radius, radius)
+    if left then
+        left:SetPoint("TOPLEFT", 0, -radius)
+        left:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", radius, radius)
+    end
+    local pieces, cornerTextures = { mid, right, left }, {}
+    for _, key in ipairs(all and CORNER_KEYS or { "tr", "br" }) do
+        local corner = Texture()
+        corner:SetTexture(CORNERS .. "fill-" .. key)
+        corner:SetPoint(CORNER_POINT[key])
+        corner:SetSize(radius, radius)
+        table.insert(cornerTextures, corner)
+    end
+    local fill = {}
+    function fill.SetColor(_, r, g, b, a)
+        for _, piece in ipairs(pieces) do piece:SetColorTexture(r, g, b, a) end
+        for _, corner in ipairs(cornerTextures) do corner:SetVertexColor(r, g, b, a) end
+    end
+    function fill.SetShown(_, shown)
+        for _, piece in ipairs(pieces) do piece:SetShown(shown) end
+        for _, corner in ipairs(cornerTextures) do corner:SetShown(shown) end
+    end
+    function fill:Show() self:SetShown(true) end
+    function fill:Hide() self:SetShown(false) end
+    return fill
+end
+
+-- A soft drop shadow around a window (Media/Corners/shadow, 9-sliced: the
+-- corners keep their shape, the edges stretch). It reaches 16 units out and
+-- sits a little low, as light from above would cast it. Clients without
+-- sliced textures get no shadow rather than a stretched blur.
+function ns.CreateShadow(frame)
+    local shadow = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    if not shadow.SetTextureSliceMargins then
+        shadow:Hide()
+        return shadow
+    end
+    shadow:SetTexture(CORNERS .. "shadow")
+    shadow:SetTextureSliceMargins(24, 24, 24, 24)
+    if shadow.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+        shadow:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+    end
+    shadow:SetPoint("TOPLEFT", -16, 14)
+    shadow:SetPoint("BOTTOMRIGHT", 16, -18)
+    shadow:SetVertexColor(0, 0, 0, 0.55)
+    return shadow
+end
+
+-- Item icons: a square with slightly rounded corners (Media/Corners).
+ns.ICON_MASK = CORNERS .. "rounded-mask"
 
 -- A sidebar: a darker, full-height strip down a window's left side, inside its
 -- border, its outer corners rounded to fit the window's. Pieces, so nothing
