@@ -46,6 +46,9 @@ L.WEAPON_ALONE = { [2] = true, [3] = true, [6] = true, [10] = true, [16] = true,
 L.WEAPON_TWO_HAND = { [1] = true, [5] = true, [8] = true }
 L.TWO_HAND = "Two-Hand %s"
 L.SHIELD = "Shield"
+L.QUEST = "Quest" -- an item's sub-line for quest items
+L.SET_ITEM = "Set item:" -- before a set piece's slot line, in green
+L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a book half, a quest item)
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).
 L.LOOT_PENDING = "Loot will be updated soon"
 L.NO_RESULTS = "Nothing matches"

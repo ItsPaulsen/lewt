@@ -320,10 +320,13 @@ local function Entries(run)
             local key = ns.KillKey(dataID, index)
             local entry = { boss = boss, kill = run.kills[key], index = index, key = key }
             if boss.rare then entry.spotted = run.spotted and run.spotted[key] end
-            if boss.rare then
-                table.insert(rares, entry)
-            elseif ns.IsTracked(boss) then
-                table.insert(list, entry)
+            -- The other faction's bosses are friendly to you: not shown.
+            if ns.ForMyFaction(boss) then
+                if boss.rare then
+                    table.insert(rares, entry)
+                elseif ns.IsTracked(boss) then
+                    table.insert(list, entry)
+                end
             end
         end
     end

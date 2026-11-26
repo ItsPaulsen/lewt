@@ -901,13 +901,50 @@ local function Build()
     -- Items (column 3) ------------------------------------------------------------------------
 
     local itemRows = {}
+    local ToggleDrawer -- the "show more" drawer, below
+
+    -- Set pieces: item ID -> its set's ID (from ns.SETS), built once.
+    local setOf
+    local function SetOf(itemID)
+        if not setOf then
+            setOf = {}
+            for setID, pieces in pairs(ns.SETS or {}) do
+                for _, id in ipairs(pieces) do setOf[id] = setID end
+            end
+        end
+        return setOf[itemID]
+    end
+    local MORE_SIZE = 12 -- the › on rows that open a drawer, as the breadcrumb's
+    local drawer -- the "show more" panel, built on first use (below)
+    local function UpdateMore(row)
+        if not row.more then return end
+        local open = drawer and drawer:IsShown() and drawer.row == row
+        row.more:SetVertexColor(unpack((row.hovered or open) and colors.value or colors.label))
+        row.more:SetRotation(open and -math.pi / 2 or 0) -- › turns to point down
+    end
+
+    -- What an item's drawer shows: the items it leads to (ns.TOKENS), or the
+    -- rest of its set. nil when it has none.
+    local function DrawerEntries(itemID)
+        if not itemID then return nil end
+        if ns.TOKENS and ns.TOKENS[itemID] then return ns.TOKENS[itemID] end
+        local setID = SetOf(itemID)
+        return setID and ns.SETS[setID] or nil
+    end
 
     -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring", "Key",
     -- "Reagent": the slot, for armour and weapons their type, for recipes
     -- their profession, for keys "Key", for crafting materials "Reagent" (as
     -- AtlasLoot labels them). Known at once, even for items the game hasn't
     -- sent yet.
+    local PlainSlotText
+    -- A set piece's line starts "Set item:" in green, as AtlasLoot writes it.
     local function SlotText(itemID)
+        local text = PlainSlotText(itemID)
+        if SetOf(itemID) then return "|cff00ff00" .. L.SET_ITEM .. "|r " .. text end
+        return text
+    end
+    PlainSlotText = function(itemID)
         if not GetItemInfoInstant then return "" end
         local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
         local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
@@ -915,6 +952,8 @@ local function Build()
         if classID == 9 and subType then return subType end
         -- Keys (class 13): "Key", in the game's word for it.
         if classID == 13 then return itemType or subType or "" end
+        -- Quest items (class 12): "Quest".
+        if classID == 12 then return L.QUEST end
         -- Crafting materials: Trade Goods (7) and the old Reagent class (5).
         if classID == 7 or classID == 5 then return L.REAGENT end
         -- Weapons as AtlasLoot names them: a staff or polearm is just
@@ -931,11 +970,125 @@ local function Build()
         if classID == 4 and subclassID == 6 then
             return slot and (slot .. ", " .. L.SHIELD) or L.SHIELD
         end
+        -- Cloaks: just "Back"; they're always cloth.
+        if equipLoc == "INVTYPE_CLOAK" and slot then return slot end
         local armour = classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
         if (armour or classID == 2) and subType then
             return slot and (slot .. ", " .. subType) or subType
         end
         return slot or subType or itemType or ""
+    end
+
+    -- The drawer: AtlasLoot's "show more" for items that lead to more items
+    -- (a book half to the whole book and its plans, a quest item to its
+    -- rewards). A small panel under the item, the linked items as icons in
+    -- lines (0 in the data starts a new line). Built on first use.
+    local DRAWER_ICON, DRAWER_GAP, DRAWER_PAD = 24, 4, 6
+    local function DrawerIcon(i)
+        drawer.icons = drawer.icons or {}
+        local b = drawer.icons[i]
+        if b then return b end
+        b = CreateFrame("Button", nil, drawer)
+        b:SetSize(DRAWER_ICON, DRAWER_ICON)
+        b.applyBorder = ns.CreateChrome(b, nil, 3)
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local mask = b:CreateMaskTexture()
+        mask:SetTexture(ns.ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(b.icon)
+        b.icon:AddMaskTexture(mask)
+        b:SetScript("OnEnter", function(self)
+            if not self.itemID then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetItemByID(self.itemID)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b:SetScript("OnClick", function(self)
+            local link = self.itemID and select(2, GetItemInfo(self.itemID))
+            if link and IsModifiedClick() then HandleModifiedItemClick(link) end
+        end)
+        drawer.icons[i] = b
+        return b
+    end
+    local function LayoutDrawer(row)
+        if not drawer then
+            drawer = CreateFrame("Frame", nil, frame)
+            drawer:SetFrameLevel(frame:GetFrameLevel() + 30)
+            drawer:EnableMouse(true)
+            -- Corners concentric with the icons': their 3px plus the padding.
+            drawer.applyChrome = ns.CreateChrome(drawer, nil, 3 + DRAWER_PAD)
+            drawer:SetScript("OnHide", function(self)
+                if self.row then UpdateMore(self.row) end
+            end)
+        end
+        local previous = drawer.row
+        drawer.row, drawer.itemID = row, row.itemID
+        if previous and previous ~= row then UpdateMore(previous) end
+        drawer.applyChrome(style, BORDER_HOVER, style.windowBg)
+        local x, y, width, used = 0, 0, 0, 0
+        for _, entry in ipairs(DrawerEntries(row.itemID) or {}) do
+            if entry == 0 then
+                if x > 0 then x, y = 0, y + DRAWER_ICON + DRAWER_GAP end
+            else
+                used = used + 1
+                local b = DrawerIcon(used)
+                local class = type(entry) == "string" and entry:match("^CLASS_(.+)")
+                b.itemID = not class and entry or nil
+                if class then
+                    -- A class icon, marking the items after it as that class's.
+                    b.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+                    local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+                    if c then b.icon:SetTexCoord(c[1], c[2], c[3], c[4]) end
+                    b.applyBorder(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
+                else
+                    b.icon:SetTexture(GetItemIcon(entry) or FALLBACK_ICON)
+                    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    if not GetItemInfo(entry) and C_Item and C_Item.RequestLoadItemDataByID then
+                        C_Item.RequestLoadItemDataByID(entry)
+                    end
+                    local _, _, quality = GetItemInfo(entry)
+                    local qc = quality and ITEM_QUALITY_COLORS[quality]
+                    b.applyBorder(style, qc and { qc.r, qc.g, qc.b, quality == 1 and 0.6 or 1 } or { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
+                end
+                local px = ns.Pixel(b)
+                b.icon:ClearAllPoints()
+                b.icon:SetPoint("TOPLEFT", px, -px)
+                b.icon:SetPoint("BOTTOMRIGHT", -px, px)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", DRAWER_PAD + x, -(DRAWER_PAD + y))
+                b:Show()
+                x = x + DRAWER_ICON + DRAWER_GAP
+                width = math.max(width, x - DRAWER_GAP)
+            end
+        end
+        for i = used + 1, #(drawer.icons or {}) do drawer.icons[i]:Hide() end
+        drawer:SetSize(2 * DRAWER_PAD + width, 2 * DRAWER_PAD + y + DRAWER_ICON)
+        -- Under the item's icon, its left edge on the icon's.
+        drawer:ClearAllPoints()
+        drawer:SetPoint("TOPLEFT", row.iconFrame, "BOTTOMLEFT", 0, -GAP / 2)
+        drawer:Show()
+        UpdateMore(row)
+    end
+    ToggleDrawer = function(row)
+        if drawer and drawer:IsShown() and drawer.row == row then
+            drawer:Hide()
+            return
+        end
+        LayoutDrawer(row)
+        GameTooltip:Hide()
+    end
+    -- After the list redraws: keep an open drawer while its item is still
+    -- in its row (item data arriving redraws the list), redrawn so quality
+    -- borders fill in; close it otherwise.
+    local function RefreshDrawer()
+        if not (drawer and drawer:IsShown()) then return end
+        local row = drawer.row
+        if row and row:IsShown() and row.itemID == drawer.itemID then
+            LayoutDrawer(row)
+        else
+            drawer:Hide()
+        end
     end
 
     local TIP_INDENT = 48 -- an item tooltip above its row starts this far in from the name
@@ -976,6 +1129,13 @@ local function Build()
         -- Name over slot, the pair centred on the icon.
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetPoint("BOTTOMLEFT", row.iconFrame, "RIGHT", GAP, 0)
+        -- "More": a muted › at the row's end on items that open a drawer,
+        -- brighter on hover, pointing down while its drawer is open.
+        row.more = row:CreateTexture(nil, "OVERLAY")
+        row.more:SetSize(MORE_SIZE, MORE_SIZE)
+        row.more:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.more:SetTexture(ns.CHEVRON)
+        row.more:Hide()
         row.name:SetPoint("RIGHT", -ROW_INSET, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
@@ -986,11 +1146,16 @@ local function Build()
         row.slot:SetWordWrap(false)
         row:SetScript("OnEnter", function(self)
             self.hover:Show()
+            self.hovered = true
+            UpdateMore(self)
             modifierWatch.row = self
             pcall(modifierWatch.RegisterEvent, modifierWatch, "MODIFIER_STATE_CHANGED")
             GameTooltip:SetOwner(self, "ANCHOR_NONE")
             GameTooltip:SetPoint("BOTTOMLEFT", self.name, "TOPLEFT", 0, 0) -- placed below, once sized
             GameTooltip:SetItemByID(self.itemID)
+            if DrawerEntries(self.itemID) then
+                GameTooltip:AddLine(L.CLICK_SHOW_MORE, 0.6, 0.6, 0.6)
+            end
             GameTooltip:Show()
             -- Above the item, its left edge 48 in from the item's name, as
             -- AtlasLoot does: the lists beside stay clear, and a comparison opens on
@@ -1011,13 +1176,22 @@ local function Build()
         end)
         row:SetScript("OnLeave", function(self)
             self.hover:Hide()
+            self.hovered = false
+            UpdateMore(self)
             modifierWatch.row = nil
             modifierWatch:UnregisterAllEvents()
             GameTooltip:Hide()
         end)
+        -- Shift/Ctrl-click: link or try on, as anywhere in the game. A plain
+        -- click on an item that leads to more items opens its drawer.
         row:SetScript("OnClick", function(self)
-            local link = select(2, GetItemInfo(self.itemID))
-            if link then HandleModifiedItemClick(link) end
+            if not self.itemID then return end
+            if IsModifiedClick() then
+                local link = select(2, GetItemInfo(self.itemID))
+                if link then HandleModifiedItemClick(link) end
+            elseif DrawerEntries(self.itemID) then
+                ToggleDrawer(self)
+            end
         end)
         row.isLewtItem = true
         itemRows[i] = row
@@ -1079,10 +1253,22 @@ local function Build()
         local instance = selected and ns.INSTANCES[selected]
         if instance then Prefetch(selected) end
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
-        local loot = {}
+        -- Drops first, then a row's space, then what AtlasLoot sets apart:
+        -- quest items, keys (class 12, 13) and items that lead to more
+        -- (book halves, a box of jewels; see ns.TOKENS) unless they're gear
+        -- themselves (class 2, 4).
+        local loot, quests = {}, {}
         for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
-            if not absent[itemID] then table.insert(loot, itemID) end
+            if not absent[itemID] then
+                local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(itemID))
+                local apart = classID == 12 or classID == 13
+                    or (ns.TOKENS and ns.TOKENS[itemID] and classID ~= 2 and classID ~= 4)
+                table.insert(apart and quests or loot, itemID)
+            end
         end
+        local questStart = (#loot > 0 and #quests > 0) and #loot + 1 or nil
+        for _, itemID in ipairs(quests) do table.insert(loot, itemID) end
+        local function RowY(i) return (i - 1) * ITEM_ROW_H + ((questStart and i >= questStart) and ITEM_ROW_H or 0) end
         -- While searching, items that don't match dim, unless the instance or
         -- boss itself is what matched.
         local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
@@ -1118,6 +1304,21 @@ local function Build()
             end
             row:EnableMouse(name ~= nil)
             row.slot:SetText(SlotText(itemID))
+            -- Room for the › when there's one; the text ends a gap before it.
+            local hasMore = DrawerEntries(itemID) ~= nil
+            row.more:SetShown(hasMore)
+            row.name:ClearAllPoints()
+            row.name:SetPoint("BOTTOMLEFT", row.iconFrame, "RIGHT", GAP, 0)
+            row.slot:ClearAllPoints()
+            row.slot:SetPoint("TOPLEFT", row.iconFrame, "RIGHT", GAP, 0)
+            for _, text in ipairs({ row.name, row.slot }) do
+                if hasMore then
+                    text:SetPoint("RIGHT", row.more, "LEFT", -GAP, 0)
+                else
+                    text:SetPoint("RIGHT", -ROW_INSET, 0)
+                end
+            end
+            UpdateMore(row)
             -- The border shows the item's quality, grey and white included. White
             -- (common) is at 60%, so the plainest items don't outshine the rest.
             local qc = quality and ITEM_QUALITY_COLORS[quality]
@@ -1136,7 +1337,7 @@ local function Build()
             end
 
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -(i - 1) * ITEM_ROW_H)
+            row:SetPoint("TOPLEFT", 0, -RowY(i))
             row:Show()
         end
         for i = #loot + 1, #itemRows do itemRows[i]:Hide() end
@@ -1158,6 +1359,7 @@ local function Build()
             row.name:SetText(L.LOOT_PENDING)
             row.slot:SetText("")
             row.icon:SetTexture(FALLBACK_ICON)
+            row.more:Hide()
             row.applyIcon(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
             row:EnableMouse(false)
             row:SetAlpha(1)
@@ -1167,7 +1369,8 @@ local function Build()
         end
         noLoot:SetText(L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)
-        itemList:SetHeight(math.max(1, #loot * ITEM_ROW_H))
+        itemList:SetHeight(math.max(1, #loot * ITEM_ROW_H + (questStart and ITEM_ROW_H or 0)))
+        RefreshDrawer()
     end
 
     Render = function()

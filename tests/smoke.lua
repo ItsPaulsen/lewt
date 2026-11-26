@@ -38,6 +38,7 @@ local units = {} -- unit token -> NPC name
 UnitExists = function(unit) return units[unit] ~= nil end
 UnitIsPlayer = function() return false end
 UnitIsDead = function() return false end
+UnitFactionGroup = function() return "Alliance", "Alliance" end
 UnitName = function(unit) return units[unit] end
 
 local money = 1000
@@ -325,6 +326,18 @@ for _, compact in ipairs({ true, false }) do
         ns.Browser.Toggle(229001) -- reopen, laid out for the new mode
     end)
     Check(okCompact, (compact and "compact" or "expanded") .. " browser: " .. tostring(errCompact))
+end
+
+-- Optional and other-faction bosses don't hold a run open (as DungeonJournal).
+do
+    local function Boss(instanceID, name)
+        for _, boss in ipairs(ns.INSTANCES[instanceID].bosses) do
+            if boss.name == name then return boss end
+        end
+    end
+    Check(not ns.IsNeeded(Boss(48, "Baron Aquanis")), "a summoned boss isn't needed to finish a run")
+    Check(not ns.IsNeeded(Boss(70, "Baelog")), "the Lost Dwarves aren't needed by the Alliance")
+    Check(ns.IsNeeded(Boss(70, "Archaedas")), "Uldaman's last boss is needed")
 end
 
 -- The browser opens on the next boss still alive.

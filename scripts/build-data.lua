@@ -9,6 +9,8 @@
 -- Writes:
 --   Data/Instances.lua               instances and bosses, loaded at login
 --   Data/Loot.lua                    item IDs per boss
+--   Data/Tokens.lua                  items that lead to more items (book
+--                                    halves, quest items, tokens)
 --
 -- Run it through scripts/build-data.sh, which fetches the client tables.
 -- Usage: lua scripts/build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build> [creaturecache.wdb ...]
@@ -295,6 +297,7 @@ local DROP = {
     ["Razorfen Spearhide"] = true, -- Razorfen Kraul: Armor Piercer only
     ["Arugal's Voidwalker"] = true, -- Shadowfang Keep: Rift Bracers only
     ["Stratholme Courier"] = true, -- Stratholme: postbox keys
+    ["Blood Steward of Kirtonos"] = true, -- Scholomance: Blood of Innocents, to summon Kirtonos
 }
 
 local function IsBoss(entry)
@@ -522,6 +525,28 @@ local ALIASES = {
 
 -- Client encounters that aren't bosses on Forever: left over from other
 -- versions of the game the client shares its data with.
+-- Bosses a run can end without, as DungeonJournal decides: summoned with an
+-- item or at an object, spawned by a quest, or optional side fights. They
+-- stay in the widget and the loot list; they just don't hold a run open.
+local OPTIONAL = {
+    ["Baron Aquanis"] = true,            -- Blackfathom Deeps: summoned at the Fathom Stone
+    ["Plaguemaw the Rotting"] = true,    -- Razorfen Downs: comes with a quest
+    ["Gahz'rilla"] = true,               -- Zul'Farrak: summoned with the Mallet of Zul'Farrak
+    ["Avatar of Hakkar"] = true,         -- Sunken Temple: needs the Filled Egg of Hakkar
+    ["Princess Moira Bronzebeard"] = true, -- Blackrock Depths
+    ["Kormok"] = true,                   -- Scholomance: summoned with an item
+    ["Lord Valthalak"] = true,           -- Upper Blackrock Spire: summoned with an item
+    ["Lord Hel'nurath"] = true,          -- Dire Maul: a warlock summon
+    ["Malor the Zealous"] = true, ["Postmaster Malown"] = true, ["Ezra Grimm"] = true, -- Stratholme
+    ["Lyn the Ignored"] = true,          -- City of Dalaran: summoned with the Tome of Dalaran
+}
+-- Bosses only one faction fights (the other finds them friendly): left off
+-- the widget for the other faction, and never needed by it.
+local FACTION_ONLY = {
+    ["Baelog"] = "Horde", ["Olaf"] = "Horde", ['Eric "The Swift"'] = "Horde", -- Uldaman's Lost Dwarves
+    ["Lordaeron Captain"] = "Horde", -- Ruins of Lordaeron
+}
+
 local SKIP = {
     [2935] = true, -- Mechanical Menagerie: Season of Discovery's Gnomeregan raid, not the 5-man
     [2953] = true, -- Festering Rotslime: Season of Discovery's Sunken Temple raid
@@ -530,6 +555,8 @@ local SKIP = {
     -- among them); kept, they'd stop the run from ever completing.
     [3301] = true, -- Mana Elemental
     [3312] = true, -- Mana Wraith
+    [2805] = true, -- Blood Steward of Kirtonos: drops the item that summons Kirtonos
+    [3644] = true, -- Highland Horror (Excavation Site): not in AtlasLoot, no loot on Wowhead
     -- The Shaper's Terrace: not among the guides' ten bosses.
     [3499] = true, -- Ravasaur Hunters
 }
@@ -857,6 +884,8 @@ for _, inst in ipairs(entries) do
         -- (npc IDs aren't written: nothing in game reads them.)
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
+        if OPTIONAL[boss.name] then table.insert(fields, "optional = true") end
+        if FACTION_ONLY[boss.name] then table.insert(fields, ("faction = %q"):format(FACTION_ONLY[boss.name])) end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")
     end
     table.insert(out, "        },")
@@ -905,6 +934,93 @@ end
 
 Write("Data/Instances.lua", out)
 Write("Data/Loot.lua", loot)
+
+-- Tokens: AtlasLoot's list of items that lead to more items (a book half to
+-- the whole book and its plans, a quest item to its rewards, a token to the
+-- class items it buys), from AtlasLootClassic/Data/Token.lua's Classic
+-- table. Only items Lewt's loot has. Each entry keeps item IDs, 0 (a new
+-- line) and "CLASS_<CLASS>" (a class icon); counts and profession spells
+-- are left out.
+local tokens = {}
+do
+    local inLoot = {}
+    for _, inst in ipairs(entries) do
+        for _, boss in ipairs(inst.bosses) do
+            for _, id in ipairs(boss.loot) do inLoot[id] = true end
+        end
+    end
+    local handle = io.open(addonsDir .. "/AtlasLootClassic/Data/Token.lua", "r")
+    local source = handle and handle:read("a") or ""
+    if handle then handle:close() end
+    local classic = source:match("TOKEN_DATA%.CLASSIC = (%b{})") or ""
+    local icons = setmetatable({}, { __index = function(_, class) return "CLASS_" .. class end })
+    for idText, body in classic:gmatch("%[(%d+)%]%s*=%s*(%b{})") do
+        local id = tonumber(idText)
+        if inLoot[id] then
+            local chunk = load("return " .. body, "token", "t", { ICONS = icons })
+            local ok, list = pcall(chunk or error)
+            if ok and type(list) == "table" then
+                local keep = {}
+                for _, v in ipairs(list) do
+                    if type(v) == "table" then v = v[1] end -- { itemID, count }
+                    if type(v) == "number" or (type(v) == "string" and v:find("^CLASS_")) then
+                        table.insert(keep, v)
+                    end
+                end
+                -- Worth a drawer only if it shows something besides itself.
+                local other = false
+                for _, v in ipairs(keep) do other = other or (v ~= 0 and v ~= id) end
+                if other then tokens[id] = keep end
+            end
+        end
+    end
+end
+local tokenLines = { HEADER:format(build, atlasLootVersion),
+    "-- [item ID] = { item IDs; 0 starts a new line; \"CLASS_<CLASS>\" a class icon }", "local _, ns = ...", "", "ns.TOKENS = {" }
+local tokenIDs = {}
+for id in pairs(tokens) do table.insert(tokenIDs, id) end
+table.sort(tokenIDs)
+for _, id in ipairs(tokenIDs) do
+    local parts = {}
+    for _, v in ipairs(tokens[id]) do table.insert(parts, type(v) == "string" and ("%q"):format(v) or tostring(v)) end
+    table.insert(tokenLines, ("    [%d] = { %s },"):format(id, table.concat(parts, ", ")))
+end
+table.insert(tokenLines, "}")
+-- Item sets that Lewt's loot has pieces of, from AtlasLoot's item set list
+-- (AtlasLootClassic/Data/ItemSet.lua, Classic table): every piece, so a
+-- set item's drawer can show the rest of its set.
+local sets = {}
+do
+    local inLoot = {}
+    for _, inst in ipairs(entries) do
+        for _, boss in ipairs(inst.bosses) do
+            for _, id in ipairs(boss.loot) do inLoot[id] = true end
+        end
+    end
+    local handle = io.open(addonsDir .. "/AtlasLootClassic/Data/ItemSet.lua", "r")
+    local source = handle and handle:read("a") or ""
+    if handle then handle:close() end
+    local classic = source:match("ITEM_SET_DATA_RAW%.CLASSIC = (%b{})") or ""
+    for setText, body in classic:gmatch("%[(%d+)%]%s*=%s*(%b{})") do
+        local chunk = load("return " .. body, "set", "t", {})
+        local ok, data = pcall(chunk or error)
+        local pieces = ok and type(data) == "table" and type(data[1]) == "table" and data[1] or {}
+        local touched = false
+        for _, id in ipairs(pieces) do touched = touched or inLoot[id] == true end
+        if touched and #pieces > 1 then sets[tonumber(setText)] = pieces end
+    end
+end
+table.insert(tokenLines, "")
+table.insert(tokenLines, "-- [set ID] = { its pieces' item IDs }, for sets Lewt's loot has pieces of.")
+table.insert(tokenLines, "ns.SETS = {")
+local setIDs = {}
+for id in pairs(sets) do table.insert(setIDs, id) end
+table.sort(setIDs)
+for _, id in ipairs(setIDs) do
+    table.insert(tokenLines, ("    [%d] = %s,"):format(id, List(sets[id])))
+end
+table.insert(tokenLines, "}")
+Write("Data/Tokens.lua", tokenLines)
 
 -- Report -------------------------------------------------------------------------------
 

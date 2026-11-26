@@ -14,6 +14,7 @@ Locales\enUS.lua
 Core\Init.lua
 Data\Instances.lua
 Data\Loot.lua
+Data\Tokens.lua
 Core\Run.lua
 Core\Portraits.lua
 Core\Sample.lua

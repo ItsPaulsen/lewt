@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.2.0
+
+**Loot**
+- Click to show more: set pieces ("Set item:" in green) open the rest of their set; book halves, quest items and tokens open what they lead to. A › marks these items.
+- Item lines as AtlasLoot writes them: "Staff", "Wand", "Two-Hand Sword", "One-Hand, Axe", "Off Hand, Shield", "Back", "Reagent", "Quest".
+- Quest items, keys and book halves sit a row apart below the drops.
+- Hold Shift while hovering an item to compare it with what you wear.
+- Smaller item rows, the item name leading.
+- Forever's new dungeons get the drops Wowhead records that AtlasLoot doesn't list yet. Onyxia's Lair, remade on Forever, shows its loot as not known yet.
+
+**Runs**
+- A run is complete once every needed boss is dead, as DungeonJournal decides: summoned, quest-spawned and optional bosses don't hold it open, and the Lost Dwarves (friendly to the Alliance) are left off for Alliance players.
+- Removed bosses that aren't fights of their own: Blood Steward of Kirtonos, Highland Horror, Ravasaur Hunters; King Op is a rare.
+
 ## 0.1.0
 
 First release.

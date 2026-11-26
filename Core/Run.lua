@@ -79,12 +79,12 @@ end
 
 -- Open (or close) the loot browser, optionally on a boss. Its frames are
 -- built on first open.
--- The first boss the widget tracks that isn't dead yet (rares aside), or nil
--- once they all are.
+-- The first boss the run still needs (see IsNeeded) that isn't dead yet, or
+-- nil once they all are.
 function ns.NextBoss(run)
     local data, dataID = ns.InstanceData(run), ns.DataID(run)
     for index, boss in ipairs(data and data.bosses or {}) do
-        if ns.IsTracked(boss) and not boss.rare and not run.kills[ns.KillKey(dataID, index)] then
+        if ns.IsNeeded(boss) and not run.kills[ns.KillKey(dataID, index)] then
             return index
         end
     end
@@ -193,15 +193,29 @@ function ns.IsTracked(boss)
     return boss.encounters ~= nil and #boss.encounters > 0
 end
 
--- Complete when every tracked boss that isn't a rare is dead. Instances with
--- wings (Scarlet Monastery, Dire Maul) never complete: no run clears them all.
--- Complete when every tracked boss that isn't a rare is dead, in the instance
--- or, for one with wings, in the wing you're in.
+-- A boss for your faction: some (Uldaman's Lost Dwarves) are friendly to
+-- the other one, so it never fights them.
+function ns.ForMyFaction(boss)
+    if not boss.faction then return true end
+    local ok, faction = pcall(UnitFactionGroup, "player")
+    faction = ok and Plain(faction)
+    return not faction or faction == boss.faction
+end
+
+-- A boss a run needs dead to count as complete: tracked, and not a rare, an
+-- optional fight (summoned, quest-spawned) or the other faction's. As
+-- DungeonJournal decides.
+function ns.IsNeeded(boss)
+    return ns.IsTracked(boss) and not boss.rare and not boss.optional and ns.ForMyFaction(boss)
+end
+
+-- Complete when every needed boss is dead, in the instance or, for one with
+-- wings, in the wing you're in.
 local function CheckComplete(run)
     local data, dataID = ns.InstanceData(run), ns.DataID(run)
     if not data or run.completedAt then return end
     for index, boss in ipairs(data.bosses) do
-        if ns.IsTracked(boss) and not boss.rare and not run.kills[ns.KillKey(dataID, index)] then return end
+        if ns.IsNeeded(boss) and not run.kills[ns.KillKey(dataID, index)] then return end
     end
     run.completedAt = Now()
 end

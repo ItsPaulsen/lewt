@@ -29,7 +29,6 @@ return {
         ["Saltspine"] = { display = 144209, npc = 260322, source = "wowhead.com/forever/npc=260322" },
         ["Shadetooth"] = { display = 144210, npc = 260325, source = "wowhead.com/forever/npc=260325" },
         ["Relic Guardian"] = { display = 144224, npc = 260326, source = "wowhead.com/forever/npc=260326" },
-        ["Highland Horror"] = { display = 9010, npc = 260808, source = "wowhead.com/forever/npc=260808" },
     },
     ["City of Dalaran"] = {
         ["Atrexis the Grave Knight"] = { display = 145787, npc = 247126, source = "wowhead.com/forever/npc=247126" },
