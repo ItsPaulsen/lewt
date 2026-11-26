@@ -197,8 +197,6 @@ ns.INSTANCES = {
             { name = "Fel Ancient", encounters = { 3299 }, display = 129894 },
             { name = "Lyn the Ignored", encounters = { 3310 }, display = 130235 },
             { name = "Shade of the Archmage", encounters = { 3303 }, display = 130061 },
-            { name = "Mana Elemental", encounters = { 3301 } },
-            { name = "Mana Wraith", encounters = { 3312 }, display = 130220 },
         },
     },
     [349] = {

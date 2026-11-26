@@ -40,7 +40,6 @@ return {
         ["Lyn the Ignored"] = { display = 130235, npc = 247032, source = "wowhead.com/forever/npc=247032" },
         ["Shade of the Archmage"] = { display = 130061, npc = 246020, source = "wowhead.com/forever/npc=246020" },
         ["Mana Devourer"] = { display = 129895, npc = 246008, source = "wowhead.com/forever/npc=246008" },
-        ["Mana Wraith"] = { display = 130220, npc = 246931, source = "wowhead.com/forever/npc=246931" },
     },
     ["The Drowned City"] = {
         ["Zul'Alai"] = { display = 144475, npc = 258905, source = "wowhead.com/forever/npc=258905" },

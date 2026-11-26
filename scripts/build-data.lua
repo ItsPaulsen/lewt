@@ -417,6 +417,10 @@ local SKIP = {
     [2935] = true, -- Mechanical Menagerie: Season of Discovery's Gnomeregan raid, not the 5-man
     [2953] = true, -- Festering Rotslime: Season of Discovery's Sunken Temple raid
     [2954] = true, -- Atal'ai Defenders: the same
+    -- City of Dalaran: events with no boss in any guide (8 bosses, these not
+    -- among them); kept, they'd stop the run from ever completing.
+    [3301] = true, -- Mana Elemental
+    [3312] = true, -- Mana Wraith
 }
 
 -- Attach the client's encounter IDs to bosses by name. A client boss with no
