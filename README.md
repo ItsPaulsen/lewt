@@ -26,7 +26,7 @@ Shown only inside a dungeon or raid.
 
 `/lewt`, or click Lewt in the addons button by the minimap. Inside an instance it opens on that instance. Three columns, each pick filling the next:
 
-- **Instances:** dungeons and raids, grouped and sorted by level, each with its level range. The list keeps to instances near your level (within 5 levels; at 60 it starts at Maraudon); "All levels" shows the rest. The ↙ beside the close button makes the window compact: short names in the sidebar (RFC, DM:W, UBRS, Ony), bosses without portraits, narrower columns, and no search or settings; ↗ brings it back.
+- **Instances:** dungeons and raids, grouped and sorted by level. The list keeps to instances near your level (within 5 levels; at 60 it starts at Maraudon); "All levels" shows the rest. The ↙ beside the close button makes the window compact: short names in the sidebar (RFC, DM:W, UBRS, Ony), bosses without portraits, narrower columns, and no search or settings; ↗ brings it back.
 - **Bosses:** a round portrait and the name. Forever's new bosses' portraits come from creature caches and hand-checked Wowhead IDs (`scripts/portrait-overrides.lua`); any still missing are learned the first time you see the boss in game.
 - **Loot:** the picked boss's items, each with its icon, name in its quality colour and slot ("Head, Cloth", "Trinket"). Hover for the item's tooltip, shift-click to link it, ctrl-click to try it on.
 

@@ -72,9 +72,26 @@ function ns.KillKey(dataID, index)
 end
 
 -- Item IDs for one boss (Data/Loot.lua).
+-- A boss's loot as Lewt shows it: shirts left out (a cosmetic slot, never
+-- worth listing). Worked out once per boss; the slot is known at once, even
+-- for items the game hasn't sent yet.
+local shownLoot = {}
+local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 function ns.GetLoot(instanceID, bossIndex)
     local instance = ns.LOOT and ns.LOOT[instanceID]
-    return instance and instance[bossIndex]
+    local raw = instance and instance[bossIndex]
+    if not raw then return nil end
+    shownLoot[instanceID] = shownLoot[instanceID] or {}
+    local list = shownLoot[instanceID][bossIndex]
+    if not list then
+        list = {}
+        for _, itemID in ipairs(raw) do
+            local equipLoc = GetItemInfoInstant and select(4, GetItemInfoInstant(itemID))
+            if equipLoc ~= "INVTYPE_BODY" then table.insert(list, itemID) end
+        end
+        shownLoot[instanceID][bossIndex] = list
+    end
+    return list
 end
 
 -- Open (or close) the loot browser, optionally on a boss. Its frames are

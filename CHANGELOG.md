@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The dungeon list shows names only, no level ranges.
+- The › on items with more to show is gone; their tooltip says "Click to show more".
+- Shirts are left out of boss loot (Master Builder's Shirt, Sawbones Shirt).
+- Recipes (plans, patterns, blueprints) sit apart below the drops, with quest items and keys.
+- Loot not known yet (Onyxia's Lair) reads "Loot unknown", "Not known for Forever yet" under it.
+
 ## 0.2.0
 
 **Loot**

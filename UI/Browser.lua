@@ -474,14 +474,7 @@ local function Build()
     end
 
     local function Loot(instanceID, index)
-        return ns.LOOT[instanceID] and ns.LOOT[instanceID][index] or {}
-    end
-
-    local function LevelText(instance)
-        local level = instance.level
-        if not level then return "" end
-        local low, high = level[2] or level[1], level[3] or level[2] or level[1]
-        return low == high and tostring(low) or ("%d–%d"):format(low, high)
+        return ns.GetLoot(instanceID, index) or {}
     end
 
     local chosen   -- the instance the player picked
@@ -642,15 +635,13 @@ local function Build()
         UpdateNav(row)
     end
 
-    -- Compact: the sidebar shrinks to short names, centred, without level
-    -- ranges; the full name shows on hover.
+    -- Names only, no level ranges. Compact: short names, centred; the full
+    -- name shows on hover.
     local function StyleListRow(row)
         ns.StyleText(row.name, "value", style, colors)
-        ns.StyleText(row.level, "label", style, colors, style.fontSize - 1) -- numbers by text: one smaller
         StyleNav(row)
         local compact = ns.db.compact
         row:SetWidth(SideWidth())
-        row.level:SetShown(not compact)
         row.name:ClearAllPoints()
         if compact then
             row.name:SetPoint("LEFT", COMPACT_TEXT_X, 0)
@@ -658,7 +649,7 @@ local function Build()
             row.name:SetJustifyH("CENTER")
         else
             row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
-            row.name:SetPoint("RIGHT", row.level, "LEFT", -GAP, 0)
+            row.name:SetPoint("RIGHT", -SIDE_TEXT_RIGHT, 0)
             row.name:SetJustifyH("LEFT")
         end
     end
@@ -673,9 +664,6 @@ local function Build()
         row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
-        row.level = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        row.level:SetPoint("RIGHT", -SIDE_TEXT_RIGHT, 0)
-        row.level:SetJustifyH("RIGHT")
         row:HookScript("OnEnter", function(self)
             if not ns.db.compact then return end
             local instance = ns.INSTANCES[self.instanceID]
@@ -754,7 +742,6 @@ local function Build()
                     StyleListRow(row)
                     row.instanceID = id
                     row.name:SetText(compact and ShortName(id, ns.INSTANCES[id]) or ns.INSTANCES[id].name)
-                    row.level:SetText(LevelText(ns.INSTANCES[id]))
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", 0, -y)
                     row:Show()
@@ -914,14 +901,7 @@ local function Build()
         end
         return setOf[itemID]
     end
-    local MORE_SIZE = 12 -- the › on rows that open a drawer, as the breadcrumb's
     local drawer -- the "show more" panel, built on first use (below)
-    local function UpdateMore(row)
-        if not row.more then return end
-        local open = drawer and drawer:IsShown() and drawer.row == row
-        row.more:SetVertexColor(unpack((row.hovered or open) and colors.value or colors.label))
-        row.more:SetRotation(open and -math.pi / 2 or 0) -- › turns to point down
-    end
 
     -- What an item's drawer shows: the items it leads to (ns.TOKENS), or the
     -- rest of its set. nil when it has none.
@@ -1018,13 +998,8 @@ local function Build()
             drawer:EnableMouse(true)
             -- Corners concentric with the icons': their 3px plus the padding.
             drawer.applyChrome = ns.CreateChrome(drawer, nil, 3 + DRAWER_PAD)
-            drawer:SetScript("OnHide", function(self)
-                if self.row then UpdateMore(self.row) end
-            end)
         end
-        local previous = drawer.row
         drawer.row, drawer.itemID = row, row.itemID
-        if previous and previous ~= row then UpdateMore(previous) end
         drawer.applyChrome(style, BORDER_HOVER, style.windowBg)
         local x, y, width, used = 0, 0, 0, 0
         for _, entry in ipairs(DrawerEntries(row.itemID) or {}) do
@@ -1068,7 +1043,6 @@ local function Build()
         drawer:ClearAllPoints()
         drawer:SetPoint("TOPLEFT", row.iconFrame, "BOTTOMLEFT", 0, -GAP / 2)
         drawer:Show()
-        UpdateMore(row)
     end
     ToggleDrawer = function(row)
         if drawer and drawer:IsShown() and drawer.row == row then
@@ -1129,13 +1103,6 @@ local function Build()
         -- Name over slot, the pair centred on the icon.
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetPoint("BOTTOMLEFT", row.iconFrame, "RIGHT", GAP, 0)
-        -- "More": a muted › at the row's end on items that open a drawer,
-        -- brighter on hover, pointing down while its drawer is open.
-        row.more = row:CreateTexture(nil, "OVERLAY")
-        row.more:SetSize(MORE_SIZE, MORE_SIZE)
-        row.more:SetPoint("RIGHT", -ROW_INSET, 0)
-        row.more:SetTexture(ns.CHEVRON)
-        row.more:Hide()
         row.name:SetPoint("RIGHT", -ROW_INSET, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
@@ -1146,8 +1113,6 @@ local function Build()
         row.slot:SetWordWrap(false)
         row:SetScript("OnEnter", function(self)
             self.hover:Show()
-            self.hovered = true
-            UpdateMore(self)
             modifierWatch.row = self
             pcall(modifierWatch.RegisterEvent, modifierWatch, "MODIFIER_STATE_CHANGED")
             GameTooltip:SetOwner(self, "ANCHOR_NONE")
@@ -1176,8 +1141,6 @@ local function Build()
         end)
         row:SetScript("OnLeave", function(self)
             self.hover:Hide()
-            self.hovered = false
-            UpdateMore(self)
             modifierWatch.row = nil
             modifierWatch:UnregisterAllEvents()
             GameTooltip:Hide()
@@ -1254,14 +1217,14 @@ local function Build()
         if instance then Prefetch(selected) end
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
         -- Drops first, then a row's space, then what AtlasLoot sets apart:
-        -- quest items, keys (class 12, 13) and items that lead to more
-        -- (book halves, a box of jewels; see ns.TOKENS) unless they're gear
-        -- themselves (class 2, 4).
+        -- recipes (plans, patterns, blueprints: class 9), quest items, keys
+        -- (class 12, 13) and items that lead to more (book halves, a box of
+        -- jewels; see ns.TOKENS) unless they're gear themselves (class 2, 4).
         local loot, quests = {}, {}
         for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             if not absent[itemID] then
                 local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(itemID))
-                local apart = classID == 12 or classID == 13
+                local apart = classID == 9 or classID == 12 or classID == 13
                     or (ns.TOKENS and ns.TOKENS[itemID] and classID ~= 2 and classID ~= 4)
                 table.insert(apart and quests or loot, itemID)
             end
@@ -1304,21 +1267,7 @@ local function Build()
             end
             row:EnableMouse(name ~= nil)
             row.slot:SetText(SlotText(itemID))
-            -- Room for the › when there's one; the text ends a gap before it.
-            local hasMore = DrawerEntries(itemID) ~= nil
-            row.more:SetShown(hasMore)
-            row.name:ClearAllPoints()
-            row.name:SetPoint("BOTTOMLEFT", row.iconFrame, "RIGHT", GAP, 0)
-            row.slot:ClearAllPoints()
-            row.slot:SetPoint("TOPLEFT", row.iconFrame, "RIGHT", GAP, 0)
-            for _, text in ipairs({ row.name, row.slot }) do
-                if hasMore then
-                    text:SetPoint("RIGHT", row.more, "LEFT", -GAP, 0)
-                else
-                    text:SetPoint("RIGHT", -ROW_INSET, 0)
-                end
-            end
-            UpdateMore(row)
+
             -- The border shows the item's quality, grey and white included. White
             -- (common) is at 60%, so the plainest items don't outshine the rest.
             local qc = quality and ITEM_QUALITY_COLORS[quality]
@@ -1357,9 +1306,10 @@ local function Build()
             ns.StyleText(row.name, "label", style, colors, style.fontSize + 1)
             row.name:SetHeight(line + 1)
             row.name:SetText(L.LOOT_PENDING)
-            row.slot:SetText("")
+            ns.StyleText(row.slot, "label", style, colors, style.fontSize - 1)
+            row.slot:SetHeight(line - 1)
+            row.slot:SetText(L.LOOT_PENDING_WHY)
             row.icon:SetTexture(FALLBACK_ICON)
-            row.more:Hide()
             row.applyIcon(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
             row:EnableMouse(false)
             row:SetAlpha(1)

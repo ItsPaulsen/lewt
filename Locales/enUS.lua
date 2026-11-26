@@ -50,6 +50,7 @@ L.QUEST = "Quest" -- an item's sub-line for quest items
 L.SET_ITEM = "Set item:" -- before a set piece's slot line, in green
 L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a book half, a quest item)
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).
-L.LOOT_PENDING = "Loot will be updated soon"
+L.LOOT_PENDING = "Loot unknown"
+L.LOOT_PENDING_WHY = "Not known for Forever yet"
 L.NO_RESULTS = "Nothing matches"
 L.RARE = "Rare"
