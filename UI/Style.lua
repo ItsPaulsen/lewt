@@ -69,6 +69,26 @@ end
 
 ns.Pixel = Pixel
 
+-- Round a length to whole screen pixels (at least one). Panels are built
+-- from pieces laid edge to edge; where a join falls between two pixels the
+-- game can leave a 1px gap that shows the world through. Snapped joins can't.
+local function Snap(value, px)
+    return math.max(px, math.floor(value / px + 0.5) * px)
+end
+ns.Snap = Snap
+
+-- Put a frame on whole screen pixels: its size, and its top-left corner
+-- (re-anchored there). Call after sizing or moving it.
+function ns.SnapFrame(frame)
+    local px = Pixel(frame)
+    local width, height = frame:GetSize()
+    if width and height and width > 0 then frame:SetSize(Snap(width, px), Snap(height, px)) end
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not (left and top) then return end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", Snap(left, px), Snap(top, px))
+end
+
 -- A 1px border drawn inside a frame's edges, sharp at any scale. Used for the
 -- panels, portraits and item icons.
 function ns.CreatePixelBorder(frame, layer, sublevel)
@@ -147,7 +167,8 @@ function ns.CreateChrome(frame, kind, radius)
     -- bgColor overrides the HUD surface colour (the search box's, or clear).
     local function Apply(style, borderColor, bgColor)
         last = { style, borderColor, bgColor }
-        local px, r = Pixel(frame), radius or RADIUS
+        local px = Pixel(frame)
+        local r = Snap(radius or RADIUS, px)
         local inner = r - px
 
         -- Placement.
@@ -240,10 +261,12 @@ function ns.CreateShadow(frame)
             CreateColor(0, 0, 0, fromA / 255), CreateColor(0, 0, 0, toA / 255))
         if not ok then texture:SetColorTexture(0, 0, 0, (fromA + toA) / 510) end
     end
-    local r = SHADOW_RADIUS
+    local px = Pixel(frame)
+    local r = Snap(SHADOW_RADIUS, px)
     for k = 1, #SHADOW_STOPS - 1 do
-        local d0, a0 = SHADOW_STOPS[k][1], SHADOW_STOPS[k][2]
-        local d1, a1 = SHADOW_STOPS[k + 1][1], SHADOW_STOPS[k + 1][2]
+        local d0, a0 = Snap(SHADOW_STOPS[k][1], px), SHADOW_STOPS[k][2]
+        local d1, a1 = Snap(SHADOW_STOPS[k + 1][1], px), SHADOW_STOPS[k + 1][2]
+        if k == 1 then d0 = 0 end
         -- Gradients run left to right (HORIZONTAL) or bottom to top (VERTICAL).
         local top = Texture()
         top:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", r, d0)
@@ -263,7 +286,7 @@ function ns.CreateShadow(frame)
         Fade(right, "HORIZONTAL", a0, a1)
     end
     -- Corners: the image is the top-left one; texcoords mirror it for the rest.
-    local size = SHADOW_SPREAD + r
+    local size = Snap(SHADOW_SPREAD, px) + r
     local corners = {
         { "BOTTOMRIGHT", "TOPLEFT", r, -r, 0, 1, 0, 1 },
         { "BOTTOMLEFT", "TOPRIGHT", -r, -r, 1, 0, 0, 1 },
@@ -299,10 +322,11 @@ function ns.CreateSidebar(frame, width)
         corners[key]:SetTexture(CORNERS .. "fill-" .. key)
     end
     return function(color)
-        local px, r = Pixel(frame), RADIUS
+        local px = Pixel(frame)
+        local r = Snap(RADIUS, px)
         band:ClearAllPoints()
         band:SetPoint("TOPLEFT", r, -px)
-        band:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", width, px)
+        band:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", Snap(width, px), px)
         band:SetColorTexture(unpack(color))
         side:ClearAllPoints()
         side:SetPoint("TOPLEFT", px, -r)

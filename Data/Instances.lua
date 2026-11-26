@@ -142,20 +142,45 @@ ns.INSTANCES = {
             { name = "Relic Guardian", encounters = { 3482 }, display = 144224 },
         },
     },
-    [189] = {
-        name = "Scarlet Monastery",
-        wings = true,
+    [189001] = {
+        name = "Scarlet Monastery: Armory",
+        parent = 189, -- a wing
+        areas = { 21460, 21455, 21448, 21457 }, -- its subzones
         level = { 20, 32, 42 },
         bosses = {
             { name = "Herod", encounters = { 448 }, npc = 3975, display = 2041 },
+        },
+    },
+    [189002] = {
+        name = "Scarlet Monastery: Cathedral",
+        parent = 189, -- a wing
+        areas = { 21401, 21410 }, -- its subzones
+        level = { 20, 35, 45 },
+        bosses = {
             { name = "High Inquisitor Fairbanks", encounters = { 449 }, npc = 4542, display = 2605 },
             { name = "Scarlet Commander Mograine", npc = 3976, display = 2042 },
             { name = "High Inquisitor Whitemane", encounters = { 450 }, npc = 3977, display = 2043 },
+        },
+    },
+    [189003] = {
+        name = "Scarlet Monastery: Graveyard",
+        parent = 189, -- a wing
+        areas = { 21379, 24000, 23805 }, -- its subzones
+        level = { 20, 26, 36 },
+        bosses = {
             { name = "Interrogator Vishas", encounters = { 444 }, npc = 3983, display = 2044 },
             { name = "Azshir the Sleepless", npc = 6490, display = 5534, rare = true },
             { name = "Fallen Champion", npc = 6488, display = 5230, rare = true },
             { name = "Ironspine", npc = 6489, display = 5231, rare = true },
             { name = "Bloodmage Thalnos", encounters = { 2779 }, npc = 4543, display = 11396 },
+        },
+    },
+    [189004] = {
+        name = "Scarlet Monastery: Library",
+        parent = 189, -- a wing
+        areas = { 21426, 21444, 21420 }, -- its subzones
+        level = { 20, 29, 39 },
+        bosses = {
             { name = "Houndmaster Loksey", encounters = { 446 }, npc = 3974, display = 2040 },
             { name = "Arcanist Doan", encounters = { 447 }, npc = 6487, display = 5266 },
         },
@@ -238,9 +263,10 @@ ns.INSTANCES = {
             { name = "Archaedas", encounters = { 554 }, npc = 2748, display = 5988 },
         },
     },
-    [429] = {
-        name = "Dire Maul",
-        wings = true,
+    [429001] = {
+        name = "Dire Maul East",
+        parent = 429, -- a wing
+        areas = { 34776, 33730 }, -- its subzones
         level = { 31, 55, 60 },
         bosses = {
             { name = "Pusillin", encounters = { 2792 }, npc = 14354, display = 7552 },
@@ -248,6 +274,14 @@ ns.INSTANCES = {
             { name = "Hydrospawn", encounters = { 344 }, npc = 13280, display = 5489 },
             { name = "Lethtendris", encounters = { 345 }, npc = 14327, display = 14378 },
             { name = "Alzzin the Wildshaper", encounters = { 346 }, npc = 11492, display = 14416 },
+        },
+    },
+    [429002] = {
+        name = "Dire Maul North",
+        parent = 429, -- a wing
+        areas = { 33774, 33775 }, -- its subzones
+        level = { 31, 58, 60 },
+        bosses = {
             { name = "Guard Mol'dar", encounters = { 362 }, npc = 14326, display = 11561 },
             { name = "Stomper Kreeg", encounters = { 363 }, npc = 14322, display = 11545 },
             { name = "Guard Fengus", encounters = { 364 }, npc = 14321, display = 11561 },
@@ -256,13 +290,20 @@ ns.INSTANCES = {
             { name = "Captain Kromcrush", encounters = { 366 }, npc = 14325, display = 11564 },
             { name = "Cho'Rush the Observer", encounters = { 367 }, npc = 14324, display = 11537 },
             { name = "King Gordok", encounters = { 368 }, npc = 11501, display = 11583 },
+        },
+    },
+    [429003] = {
+        name = "Dire Maul West",
+        parent = 429, -- a wing
+        areas = { 33748, 33749, 33750, 33710 }, -- its subzones
+        level = { 31, 58, 60 },
+        bosses = {
             { name = "Tendris Warpwood", encounters = { 350 }, npc = 11489, display = 14383 },
             { name = "Illyanna Ravenoak", encounters = { 347 }, npc = 11488, display = 11270 },
             { name = "Magister Kalendris", encounters = { 348 }, npc = 11487, display = 14384 },
             { name = "Tsu'zee", encounters = { 2794 }, npc = 11467, display = 11250, rare = true },
             { name = "Immol'thar", encounters = { 349 }, npc = 11496, display = 14173 },
             { name = "Prince Tortheldrin", encounters = { 361 }, npc = 11486, display = 11256 },
-            { name = "Lord Hel'nurath", encounters = { 2793 }, display = 14556 },
         },
     },
     [3039] = {
@@ -309,8 +350,10 @@ ns.INSTANCES = {
             { name = "Atal'ai Defenders", encounters = { 2954 } },
         },
     },
-    [329] = {
-        name = "Stratholme",
+    [329001] = {
+        name = "Stratholme: Living",
+        parent = 329, -- a wing
+        areas = { 32277, 32281, 32319, 32357, 32331, 32367 }, -- its subzones
         level = { 37, 58, 60 },
         bosses = {
             { name = "Skul", encounters = { 2799 }, npc = 10393, display = 2606, rare = true },
@@ -325,6 +368,14 @@ ns.INSTANCES = {
             { name = "Cannon Master Willey", encounters = { 475 }, npc = 10997, display = 10674 },
             { name = "Archivist Galford", encounters = { 477 }, npc = 10811, display = 10544 },
             { name = "Balnazzar", encounters = { 478 }, npc = 10812, display = 10545 },
+        },
+    },
+    [329002] = {
+        name = "Stratholme: Undead",
+        parent = 329, -- a wing
+        areas = { 32342, 32303, 32344, 32345, 32349, 32301, 32352 }, -- its subzones
+        level = { 37, 58, 60 },
+        bosses = {
             { name = "Magistrate Barthilas", encounters = { 482 }, npc = 10435, display = 10433 },
             { name = "Stonespine", encounters = { 2800 }, npc = 10809, display = 7856, rare = true },
             { name = "Baroness Anastari", encounters = { 479 }, npc = 10436, display = 10698 },
@@ -427,9 +478,10 @@ ns.INSTANCES = {
             { name = "Kormok", encounters = { 3055 } },
         },
     },
-    [229] = {
-        name = "Blackrock Spire",
-        wings = true,
+    [229001] = {
+        name = "Lower Blackrock Spire",
+        parent = 229, -- a wing
+        areas = { 26683, 26718, 26711, 26713, 26686, 32528, 26688 }, -- its subzones
         level = { 48, 55, 60 },
         bosses = {
             { name = "Burning Felguard", npc = 10263, display = 5047, rare = true },
@@ -448,6 +500,14 @@ ns.INSTANCES = {
             { name = "Gizrul the Slavener", encounters = { 273 }, npc = 10268, display = 9564 },
             { name = "Ghok Bashguud", npc = 9718, display = 11809, rare = true },
             { name = "Overlord Wyrmthalak", encounters = { 275 }, npc = 9568, display = 8711 },
+        },
+    },
+    [229002] = {
+        name = "Upper Blackrock Spire",
+        parent = 229, -- a wing
+        areas = { 26670, 26668, 26684, 26662, 26642, 26683, 15492, 26666, 26715 }, -- its subzones
+        level = { 48, 55, 60 },
+        bosses = {
             { name = "Pyroguard Emberseer", encounters = { 3062 }, npc = 9816, display = 2172 },
             { name = "Solakar Flamewreath", npc = 10264, display = 9581 },
             { name = "Jed Runewatcher", npc = 10509, display = 9686, rare = true },
@@ -456,7 +516,6 @@ ns.INSTANCES = {
             { name = "Warchief Rend Blackhand", encounters = { 3063 }, npc = 10429, display = 9778 },
             { name = "The Beast", encounters = { 3068 }, npc = 10430, display = 10193 },
             { name = "General Drakkisath", encounters = { 3069 }, npc = 10363, display = 10115 },
-            { name = "Lord Valthalak", encounters = { 3070 } },
         },
     },
     [2974] = {
@@ -505,16 +564,24 @@ ns.INSTANCES = {
     },
 }
 
--- Encounter ID -> { instanceID, { boss indexes } }, built once at load. One
--- kill event can cover several bosses (The Lost Dwarves).
+-- Encounter ID -> { data ID, { boss indexes } }, built once at load. One
+-- kill event can cover several bosses (The Lost Dwarves). The data ID is the
+-- entry's key: an instance ID, or a wing's.
 ns.ENCOUNTER_INDEX = {}
-for instanceID, instance in pairs(ns.INSTANCES) do
+-- Instance ID -> its wings' data IDs, for instances split into wings.
+ns.WINGS = {}
+for dataID, instance in pairs(ns.INSTANCES) do
     for index, boss in ipairs(instance.bosses) do
         for _, encounterID in ipairs(boss.encounters or {}) do
-            local hit = ns.ENCOUNTER_INDEX[encounterID] or { instanceID, {} }
+            local hit = ns.ENCOUNTER_INDEX[encounterID] or { dataID, {} }
             table.insert(hit[2], index)
             ns.ENCOUNTER_INDEX[encounterID] = hit
         end
     end
+    if instance.parent then
+        ns.WINGS[instance.parent] = ns.WINGS[instance.parent] or {}
+        table.insert(ns.WINGS[instance.parent], dataID)
+    end
 end
+for _, wings in pairs(ns.WINGS) do table.sort(wings) end
 

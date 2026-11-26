@@ -43,7 +43,7 @@ function ns.FakeRun(instanceID)
         if ns.IsTracked(boss) and not boss.rare then table.insert(tracked, index) end
     end
     for i = 1, math.floor(#tracked / 2) do
-        run.kills[tracked[i]] = { at = run.startedAt + i * 150 }
+        run.kills[ns.KillKey(instanceID, tracked[i])] = { at = run.startedAt + i * 150 }
     end
     return run
 end

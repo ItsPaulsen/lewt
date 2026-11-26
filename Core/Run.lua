@@ -51,8 +51,24 @@ function ns.SetPreview(on, instanceID)
     ns.Fire("RUN_UPDATED")
 end
 
+-- Which data entry a run shows: the instance's own, or for an instance split
+-- into wings (Dire Maul, Scarlet Monastery, Blackrock Spire) the wing you're
+-- in (run.wing), the first wing until that's known.
+function ns.DataID(run)
+    if not run then return nil end
+    if run.wing then return run.wing end
+    if ns.INSTANCES[run.instanceID] then return run.instanceID end
+    local wings = ns.WINGS[run.instanceID]
+    return wings and wings[1] or run.instanceID
+end
+
 function ns.InstanceData(run)
-    return run and ns.INSTANCES[run.instanceID]
+    return run and ns.INSTANCES[ns.DataID(run)]
+end
+
+-- Kills are kept per data entry and boss: "36:1", "429001:3".
+function ns.KillKey(dataID, index)
+    return dataID .. ":" .. index
 end
 
 -- Item IDs for one boss (Data/Loot.lua).
@@ -121,6 +137,32 @@ end
 ns.On("PLAYER_ENTERING_WORLD", UpdateLocation)
 ns.On("ZONE_CHANGED_NEW_AREA", UpdateLocation)
 
+-- Wings: the subzone you're in names your wing. The game gives subzone names
+-- in your language, and each wing lists its subzones' area IDs, whose names
+-- the game also gives; matching the two works in every language.
+local function UpdateWing()
+    local run = ns.CurrentRun()
+    local wings = run and ns.WINGS[run.instanceID]
+    if not wings then return end
+    local subzone = Plain(GetSubZoneText())
+    if not subzone or subzone == "" then return end
+    for _, dataID in ipairs(wings) do
+        for _, areaID in ipairs(ns.INSTANCES[dataID].areas or {}) do
+            local ok, areaName = pcall(C_Map.GetAreaInfo, areaID)
+            if ok and areaName == subzone then
+                if run.wing ~= dataID then
+                    run.wing = dataID
+                    ns.Fire("RUN_UPDATED")
+                end
+                return
+            end
+        end
+    end
+end
+ns.On("PLAYER_ENTERING_WORLD", UpdateWing)
+ns.On("ZONE_CHANGED", UpdateWing)
+ns.On("ZONE_CHANGED_INDOORS", UpdateWing)
+
 -- "<instance> has been reset." Entering again after that is a new run, even
 -- within the resume window.
 local RESET_PATTERN
@@ -142,11 +184,13 @@ end
 
 -- Complete when every tracked boss that isn't a rare is dead. Instances with
 -- wings (Scarlet Monastery, Dire Maul) never complete: no run clears them all.
+-- Complete when every tracked boss that isn't a rare is dead, in the instance
+-- or, for one with wings, in the wing you're in.
 local function CheckComplete(run)
-    local data = ns.InstanceData(run)
-    if not data or data.wings or run.completedAt then return end
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
+    if not data or run.completedAt then return end
     for index, boss in ipairs(data.bosses) do
-        if ns.IsTracked(boss) and not boss.rare and not run.kills[index] then return end
+        if ns.IsTracked(boss) and not boss.rare and not run.kills[ns.KillKey(dataID, index)] then return end
     end
     run.completedAt = Now()
 end
@@ -157,13 +201,17 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     if not run or success ~= 1 or not encounterID then return end
 
     local hit = ns.ENCOUNTER_INDEX[encounterID]
-    if hit and hit[1] == run.instanceID then
+    local hitData = hit and ns.INSTANCES[hit[1]]
+    if hit and hitData and (hitData.parent or hit[1]) == run.instanceID then
+        -- A kill in a wing puts you in that wing.
+        if hitData.parent then run.wing = hit[1] end
         local indexes = hit[2]
         for _, index in ipairs(indexes) do
-            if not run.kills[index] then
+            local key = ns.KillKey(hit[1], index)
+            if not run.kills[key] then
                 -- One event for a group (The Lost Dwarves) names the group, not
                 -- each boss, so the name is kept only for a single boss.
-                run.kills[index] = { at = Now(), name = #indexes == 1 and encounterName or nil }
+                run.kills[key] = { at = Now(), name = #indexes == 1 and encounterName or nil }
             end
         end
     else

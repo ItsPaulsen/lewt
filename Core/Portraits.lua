@@ -45,7 +45,7 @@ local function Learn(unit)
     if not name then return end
 
     for _, boss in ipairs(data.bosses) do
-        local key = Key(run.instanceID, boss)
+        local key = Key(ns.DataID(run), boss)
         if not boss.display and not ns.db.portraits[key] and boss.name == name and not pending then
             if not model then
                 model = CreateFrame("PlayerModel", nil, UIParent)
@@ -73,6 +73,9 @@ ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Learn(Plain(unit) or "") end)
 -- portrait mask clips the letter tile (and anything else) to the same circle.
 -- A 1px black ring sits behind, the portrait inset 1px inside it.
 local ROUND_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+-- Masks clip image textures, not plain colour fills, so solid colours here are
+-- drawn from a white image and tinted.
+local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 local function Round(host, texture)
     local mask = host:CreateMaskTexture()
@@ -88,7 +91,8 @@ function ns.CreateAvatar(host)
     local avatar = {}
     avatar.ring = host:CreateTexture(nil, "ARTWORK", nil, -1)
     avatar.ring:SetAllPoints()
-    avatar.ring:SetColorTexture(0, 0, 0, 1)
+    avatar.ring:SetTexture(WHITE)
+    avatar.ring:SetVertexColor(0, 0, 0, 1)
     Round(host, avatar.ring)
     avatar.art = host:CreateTexture(nil, "ARTWORK")
     Round(host, avatar.art)
@@ -102,11 +106,13 @@ function ns.CreateAvatar(host)
         self.art:SetPoint("BOTTOMRIGHT", -px, px)
         local display = ns.PortraitFor(instanceID, boss)
         if display and SetPortraitTextureFromCreatureDisplayID then
+            self.art:SetVertexColor(1, 1, 1, 1)
             SetPortraitTextureFromCreatureDisplayID(self.art, display)
             self.art:SetTexCoord(0, 1, 0, 1)
             self.initial:Hide()
         else
-            self.art:SetColorTexture(0.11, 0.10, 0.09, 1) -- a dark tile, opaque over the ring
+            self.art:SetTexture(WHITE) -- a dark tile, opaque over the ring
+            self.art:SetVertexColor(0.11, 0.10, 0.09, 1)
             self.art:SetTexCoord(0, 1, 0, 1)
             -- The first letter, whole even when it's more than one byte (é, ä).
             self.initial:SetText((boss.name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")

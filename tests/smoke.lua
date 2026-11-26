@@ -30,6 +30,8 @@ GetTime = function() return now end
 debugprofilestop = function() return os.clock() * 1000 end
 GetLocale = function() return "enUS" end
 GetPhysicalScreenSize = function() return 2560, 1440 end
+local subzone = ""
+GetSubZoneText = function() return subzone end
 issecretvalue = function() return false end
 local playerLevel = 60
 UnitLevel = function() return playerLevel end
@@ -72,6 +74,7 @@ C_Item = {
     GetItemQualityByID = function() return 3 end,
     RequestLoadItemDataByID = function(id) itemCache[id] = true end,
 }
+C_Map = { GetAreaInfo = function(id) return "Area " .. id end }
 C_Timer = {
     After = function(_, fn) fn() end,
     NewTicker = function() return { Cancel = function() end } end,
@@ -171,7 +174,7 @@ local run = ns.CurrentRun()
 Check(run and run.instanceID == 36, "entering Deadmines starts a run")
 
 Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1)
-Check(run.kills[1] ~= nil, "Rhahk'Zor's kill is recorded")
+Check(run.kills[ns.KillKey(36, 1)] ~= nil, "Rhahk'Zor's kill is recorded")
 Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 0)
 Fire("ENCOUNTER_END", 99999, "Mystery Boss", 1, 5, 1)
 Check(#run.extra == 1, "an unknown boss kill is kept")
@@ -224,6 +227,24 @@ units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 instance.id, instance.name = 36, "Deadmines"
 
+-- Wings: Dire Maul's subzone picks the wing, and a wing can complete.
+instance.inside, instance.id, instance.name = true, 429, "Dire Maul"
+Fire("PLAYER_ENTERING_WORLD")
+local east
+for _, dataID in ipairs(ns.WINGS[429]) do
+    if ns.INSTANCES[dataID].name == "Dire Maul East" then east = dataID end
+end
+Check(east ~= nil, "Dire Maul is split into wings, East among them")
+subzone = "Area " .. ns.INSTANCES[east].areas[1]
+Fire("ZONE_CHANGED")
+Check(ns.DataID(ns.CurrentRun()) == east, "the subzone puts you in Dire Maul East")
+for _, boss in ipairs(ns.INSTANCES[east].bosses) do
+    for _, encounterID in ipairs(boss.encounters or {}) do Fire("ENCOUNTER_END", encounterID, boss.name, 1, 5, 1) end
+end
+Check(ns.CurrentRun().completedAt ~= nil, "killing Dire Maul East's bosses completes the run")
+subzone = ""
+instance.id, instance.name = 36, "Deadmines"
+
 -- Group kill events tick every boss in the group.
 local uldaman
 for index, boss in ipairs(ns.INSTANCES[70].bosses) do
@@ -268,10 +289,10 @@ local function Listed(id)
 end
 Check(Listed(349) and not Listed(209), "at 60 the list starts at Maraudon, not Zul'Farrak")
 playerLevel = 15
-Check(Listed(36) and not Listed(329), "at 15 Deadmines shows, Stratholme doesn't")
+Check(Listed(36) and not Listed(329001), "at 15 Deadmines shows, Stratholme: Living doesn't")
 Check(Listed(230), "the selected instance (Blackrock Depths) stays listed outside your level")
 LewtDB.allLevels = true
-Check(Listed(329), "All levels shows everything")
+Check(Listed(329001), "All levels shows everything")
 LewtDB.allLevels = false
 ns.Browser.Search("onyxia")
 Check(Listed(249), "a search covers every level")

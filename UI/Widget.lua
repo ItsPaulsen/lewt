@@ -48,6 +48,11 @@ title:SetPoint("RIGHT", timer, "LEFT", -PAD, 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 
+-- "Rare": the label over the rares' row, when the dungeon has any.
+local rareLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+rareLabel:SetJustifyH("LEFT")
+rareLabel:SetText(L.RARE)
+
 local empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 empty:SetHeight(ICON)
 empty:SetJustifyH("LEFT")
@@ -70,7 +75,7 @@ local portraits = {}
 
 local function Portrait_OnEnter(self)
     local boss, kill, run = self.boss, self.kill, self.run
-    local loot = self.index and ns.GetLoot(run.instanceID, self.index)
+    local loot = self.index and ns.GetLoot(ns.DataID(run), self.index)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM", 0, -4)
     GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
     if kill then
@@ -118,7 +123,7 @@ local function GetPortrait(index)
     p:SetScript("OnMouseUp", function(self, button)
         if button == "LeftButton" and not frame.dragging and self.run then
             GameTooltip:Hide()
-            ns.OpenBrowser(self.run.instanceID, self.index)
+            ns.OpenBrowser(ns.DataID(self.run), self.index)
         end
     end)
 
@@ -195,21 +200,26 @@ footer:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) e
 -- The list of portraits to show: the instance's bosses in order, then any
 -- boss the data doesn't know, as it dies. Only bosses the game reports kills
 -- for are listed; a rare shows up once it's killed, since it may not spawn.
+-- Rares get a row of their own under the bosses, as in DungeonJournal: they
+-- say what this dungeon can spawn, and never count toward completing the run.
+-- A rare the game reports kills for is ticked off when it dies.
 local function Entries(run)
-    local list = {}
-    local data = ns.InstanceData(run)
+    local list, rares = {}, {}
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
     if data then
         for index, boss in ipairs(data.bosses) do
-            local kill = run.kills[index]
-            if ns.IsTracked(boss) and (not boss.rare or kill) then
-                table.insert(list, { boss = boss, kill = kill, index = index })
+            local entry = { boss = boss, kill = run.kills[ns.KillKey(dataID, index)], index = index }
+            if boss.rare then
+                table.insert(rares, entry)
+            elseif ns.IsTracked(boss) then
+                table.insert(list, entry)
             end
         end
     end
     for _, kill in ipairs(run.extra) do
         table.insert(list, { boss = { name = kill.name or "?" }, kill = kill })
     end
-    return list
+    return list, rares
 end
 
 local colors -- the active style's colours, set in ApplyStyle()
@@ -234,6 +244,8 @@ local function ApplyStyle()
     ns.StyleText(timer, "value", style, colors)
     ns.StyleText(lootTotal, "value", style, colors)
     ns.StyleText(empty, "label", style, colors)
+    ns.StyleText(rareLabel, "label", style, colors)
+    rareLabel:SetHeight(LINE)
 
     for _, fs in ipairs({ title, timer, lootTotal }) do
         fs:SetHeight(LINE)
@@ -254,35 +266,50 @@ local function Layout()
     -- While the browser is open it sits above it, so it can always be grabbed.
     ApplyChrome(style)
     frame:SetFrameStrata(ns.preview and "DIALOG" or "MEDIUM")
-    title:SetText(run.name or "")
+    -- In a wing, the wing's name ("Dire Maul East"); otherwise the game's.
+    local data = ns.InstanceData(run)
+    title:SetText(data and data.parent and data.name or run.name or "")
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))
 
-    local entries = Entries(run)
-    for i, entry in ipairs(entries) do
-        local p = GetPortrait(i)
-        local row, col = math.floor((i - 1) / PER_ROW), (i - 1) % PER_ROW
-        p:ClearAllPoints()
-        p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(PAD + LINE + GAP + row * (ICON + GAP)))
-        p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
-        ns.StyleText(p.avatar.initial, "label", style, colors)
-        SetArt(p, entry.boss, run.instanceID)
-        SetKilled(p, entry.kill ~= nil)
-        p:Show()
+    local entries, rares = Entries(run)
+    local used = 0
+    -- Lay out a grid of portraits from top (distance down from the frame's
+    -- top); returns its height.
+    local function Grid(list, top)
+        for i, entry in ipairs(list) do
+            used = used + 1
+            local p = GetPortrait(used)
+            local row, col = math.floor((i - 1) / PER_ROW), (i - 1) % PER_ROW
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", PAD + col * (ICON + GAP), -(top + row * (ICON + GAP)))
+            p.boss, p.kill, p.run, p.index = entry.boss, entry.kill, run, entry.index
+            ns.StyleText(p.avatar.initial, "label", style, colors)
+            SetArt(p, entry.boss, ns.DataID(run))
+            SetKilled(p, entry.kill ~= nil)
+            p:Show()
+        end
+        local rows = math.max(1, math.ceil(#list / PER_ROW))
+        return rows * ICON + (rows - 1) * GAP
     end
-    for i = #entries + 1, #portraits do
+
+    local top = PAD + LINE + GAP
+    top = top + Grid(entries, top) + GAP
+    empty:SetShown(#entries == 0)
+    rareLabel:SetShown(#rares > 0)
+    if #rares > 0 then
+        rareLabel:ClearAllPoints()
+        rareLabel:SetPoint("TOPLEFT", PAD, -top)
+        top = top + LINE + GAP
+        top = top + Grid(rares, top) + GAP
+    end
+    for i = used + 1, #portraits do
         portraits[i]:Hide()
     end
-    empty:SetShown(#entries == 0)
 
-    local rows = math.max(1, math.ceil(#entries / PER_ROW))
-    local iconsHeight = rows * ICON + (rows - 1) * GAP
-
-    frame:SetSize(
-        PAD + CONTENT_W + PAD,
-        PAD + LINE + GAP + iconsHeight + GAP + LINE + PAD
-    )
+    frame:SetSize(PAD + CONTENT_W + PAD, top + LINE + PAD)
     frame:Show()
+    ns.SnapFrame(frame)
 end
 
 -- Position -----------------------------------------------------------------
@@ -308,6 +335,7 @@ frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
     -- The mouse-up that ends a drag arrives after this; it isn't a click.
     C_Timer.After(0, function() self.dragging = false end)
+    ns.SnapFrame(self) -- whole pixels, so no seams open between pieces
     local point, _, relativePoint, x, y = self:GetPoint()
     ns.db.point = { point, relativePoint, x, y }
 end)

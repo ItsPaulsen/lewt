@@ -21,6 +21,6 @@ read_globals = {
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",
     "GameFontNormalSmall", "GameFontHighlightSmall", "GameFontDisableSmall",
     "GREEN_FONT_COLOR", "HIGHLIGHT_FONT_COLOR", "NORMAL_FONT_COLOR", "ITEM_QUALITY_COLORS",
-    "C_AddOns", "CreateColor", "Enum", "GetItemInfoInstant", "GetQuestDifficultyColor", "UnitExists", "UnitIsPlayer", "UnitName", "wipe", "UnitLevel", "debugprofilestop", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",
+    "C_AddOns", "C_Map", "GetSubZoneText", "CreateColor", "Enum", "GetItemInfoInstant", "GetQuestDifficultyColor", "UnitExists", "UnitIsPlayer", "UnitName", "wipe", "UnitLevel", "debugprofilestop", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",
     "INSTANCE_RESET_SUCCESS", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE",
 }

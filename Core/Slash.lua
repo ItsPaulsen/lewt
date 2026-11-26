@@ -10,7 +10,7 @@ end
 
 local function OpenBrowser()
     local run = ns.CurrentRun()
-    ns.OpenBrowser(run and run.instanceID)
+    ns.OpenBrowser(run and ns.DataID(run))
 end
 
 local commands = {

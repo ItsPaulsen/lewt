@@ -84,6 +84,7 @@ local function Build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
+        ns.SnapFrame(self) -- whole pixels, so no seams open between pieces
         local point, _, relativePoint, x, y = self:GetPoint()
         ns.db.browserPoint = { point, relativePoint, x, y }
     end)
@@ -226,7 +227,8 @@ local function Build()
     lineRight:SetPoint("BOTTOMLEFT", listFoot, "BOTTOM")
     lineRight:SetPoint("BOTTOMRIGHT")
     local fade = listFoot:CreateTexture(nil, "BACKGROUND")
-    fade:SetPoint("BOTTOMLEFT", 0, 1)
+    -- Fades start 1 in, inside the window's border, so they never cover it.
+    fade:SetPoint("BOTTOMLEFT", 1, 1)
     fade:SetPoint("TOPRIGHT")
     local function Gradient(texture, orientation, from, to)
         texture:SetColorTexture(1, 1, 1, 1)
@@ -240,7 +242,8 @@ local function Build()
     listHead:SetPoint("TOPLEFT", 0, -BODY_TOP)
     listHead:SetSize(SIDEBAR_W, FADE_H)
     local fadeTop = listHead:CreateTexture(nil, "BACKGROUND")
-    fadeTop:SetAllPoints()
+    fadeTop:SetPoint("TOPLEFT", 1, 0)
+    fadeTop:SetPoint("BOTTOMRIGHT")
 
     -- Each fade shows only when there's list to fade: the top one once you've
     -- scrolled down, the bottom one while there's more below.
@@ -462,7 +465,7 @@ local function Build()
             -- always show, so the selection never jumps.
             local run = ns.CurrentRun()
             return ns.db.allLevels or NearLevel(instance) or id == chosen
-                or (run and run.instanceID == id)
+                or (run and ns.DataID(run) == id)
         end
         if Matches(instance.name) then return true end
         for index, boss in ipairs(instance.bosses) do
@@ -786,9 +789,9 @@ local function Build()
 
     local itemRows = {}
 
-    -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring": the slot,
-    -- for armour and weapons their type, for recipes their profession, in the
-    -- game's own words. Known at once, even for
+    -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring", "Key": the
+    -- slot, for armour and weapons their type, for recipes their profession,
+    -- for keys "Key", in the game's own words. Known at once, even for
     -- items the game hasn't sent yet.
     local function SlotText(itemID)
         if not GetItemInfoInstant then return "" end
@@ -796,6 +799,8 @@ local function Build()
         local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
         -- Recipes (class 9): the profession that learns them, e.g. "Tailoring".
         if classID == 9 and subType then return subType end
+        -- Keys (class 13): "Key", in the game's word for it.
+        if classID == 13 then return itemType or subType or "" end
         local armour = classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
         if (armour or classID == 2) and subType then
             return slot and (slot .. ", " .. subType) or subType
@@ -1026,6 +1031,7 @@ local function Build()
             else
                 frame:SetPoint("CENTER")
             end
+            ns.SnapFrame(frame)
             if frame:IsShown() then
                 ns.SetPreview(true, chosen)
                 Render()

@@ -299,12 +299,31 @@ for _, item in ipairs(entries) do
                 level = type(entry.LevelRange) == "table" and entry.LevelRange or nil,
                 bosses = {},
                 parts = 0,
+                wingList = {},
             }
             instances[instanceID] = instance
         end
         instance.parts = instance.parts + 1
         if entry.ContentType and tostring(entry.ContentType):find("Forever") then instance.forever = true end
         instance.level = instance.level or (type(entry.LevelRange) == "table" and entry.LevelRange or nil)
+
+        -- A wing: an AtlasLoot entry with its own subzones (Dire Maul East,
+        -- Scarlet Monastery's Armory, Lower Blackrock Spire). Named as AtlasLoot
+        -- does, or "<instance>: <part>" where AtlasLoot names it by area.
+        local wingName = name
+        local part = name:match("^AREA:%d+ %- (.+)$")
+        if part then wingName = instance.name .. ": " .. part end
+        local wing = {
+            name = wingName,
+            level = type(entry.LevelRange) == "table" and entry.LevelRange or nil,
+            areas = type(entry.SubAreaIDs) == "table" and entry.SubAreaIDs or nil,
+            bosses = {},
+        }
+        table.insert(instance.wingList, wing)
+        local function InWing(boss)
+            for _, b in ipairs(wing.bosses) do if b == boss then return end end
+            table.insert(wing.bosses, boss)
+        end
 
         for _, bossEntry in ipairs(entry.items) do
             if IsBoss(bossEntry) then
@@ -320,6 +339,7 @@ for _, item in ipairs(entries) do
                     for _, id in ipairs(loot) do
                         if not seen[id] then table.insert(existing.loot, id) end
                     end
+                    InWing(existing)
                 else
                     local npc = bossEntry.npcID
                     table.insert(instance.bosses, {
@@ -328,6 +348,7 @@ for _, item in ipairs(entries) do
                         display = type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
                             and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
                         rare = bossEntry.specialType == "rare" or nil,
+                        subArea = tonumber(bossEntry.SubAreaID), -- the subzone it stands in
                         -- AtlasLoot gives a number or a range { low, high };
                         -- 999 means a skull boss ("??" in the game).
                         level = type(bossEntry.Level) == "table" and tonumber(bossEntry.Level[1])
@@ -335,6 +356,7 @@ for _, item in ipairs(entries) do
                         encounters = {},
                         loot = loot,
                     })
+                    InWing(instance.bosses[#instance.bosses])
                 end
             end
         end
@@ -554,15 +576,83 @@ local HEADER = [[
 -- AtlasLoot: %s
 ]]
 
-local out = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "", "ns.INSTANCES = {" }
+-- Wings AtlasLoot keeps in a single entry: split by hand here, by boss.
+-- Each wing's subzones are its bosses' (AtlasLoot gives one per boss), so the
+-- widget can still tell where you are. Names follow DungeonJournal and
+-- Wowhead ("Living Side" / "Undead Side").
+local MANUAL_WINGS = {
+    [329] = { -- Stratholme
+        { name = "Stratholme: Living", bosses = { "Skul", "Stratholme Courier", "Ezra Grimm",
+            "Hearthsinger Forresten", "The Unforgiven", "Postmaster Malown", "Timmy the Cruel",
+            "Malor the Zealous", "Crimson Hammersmith", "Cannon Master Willey",
+            "Archivist Galford", "Balnazzar" } },
+        { name = "Stratholme: Undead", bosses = { "Magistrate Barthilas", "Stonespine",
+            "Baroness Anastari", "Black Guard Swordsmith", "Nerub'enkan", "Maleki the Pallid",
+            "Ramstein the Gorger", "Baron Rivendare" } },
+    },
+}
+report.wingless = {}
+for id, wingDefs in pairs(MANUAL_WINGS) do
+    local inst = instances[id]
+    if inst then
+        local placed, wings = {}, {}
+        for _, def in ipairs(wingDefs) do
+            local wing = { name = def.name, level = inst.level, areas = {}, bosses = {} }
+            for _, bossName in ipairs(def.bosses) do
+                for _, boss in ipairs(inst.bosses) do
+                    if boss.name == bossName then
+                        table.insert(wing.bosses, boss)
+                        placed[boss] = true
+                        local known = false
+                        for _, a in ipairs(wing.areas) do known = known or a == boss.subArea end
+                        if boss.subArea and not known then table.insert(wing.areas, boss.subArea) end
+                    end
+                end
+            end
+            table.insert(wings, wing)
+        end
+        for _, boss in ipairs(inst.bosses) do
+            if not placed[boss] then table.insert(report.wingless, inst.name .. ": " .. boss.name) end
+        end
+        inst.wingList = wings
+    end
+end
+
+-- Instances with wings become one entry per wing, keyed instanceID * 1000 + n
+-- (never a real instance ID), each with its parent's ID, its subzones (so the
+-- widget can tell where you are) and only its own bosses. Bosses that only the
+-- client lists (no AtlasLoot entry, so no known wing) are left out of wings;
+-- their kills still show in the widget as extra bosses. Forever's duplicate
+-- entries aren't wings: they have no subzones of their own.
+local entries = {}
 for _, id in ipairs(ids) do
     local inst = instances[id]
-    table.insert(out, ("    [%d] = {"):format(id))
+    local wings = {}
+    if not inst.forever then
+        for _, wing in ipairs(inst.wingList) do
+            if wing.areas then table.insert(wings, wing) end
+        end
+    end
+    if #wings > 1 then
+        for n, wing in ipairs(wings) do
+            table.insert(entries, {
+                id = id * 1000 + n, parent = id, name = wing.name, raid = inst.raid,
+                level = wing.level or inst.level, areas = wing.areas, bosses = wing.bosses,
+            })
+        end
+    else
+        table.insert(entries, inst)
+    end
+end
+
+local out = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "", "ns.INSTANCES = {" }
+for _, inst in ipairs(entries) do
+    table.insert(out, ("    [%d] = {"):format(inst.id))
     table.insert(out, ("        name = %s,"):format(Quote(inst.name)))
+    if inst.parent then table.insert(out, ("        parent = %d, -- a wing"):format(inst.parent)) end
+    if inst.areas then table.insert(out, ("        areas = %s, -- its subzones"):format(List(inst.areas))) end
     if inst.raid then table.insert(out, "        raid = true,") end
     if inst.forever then table.insert(out, "        forever = true,") end
-    -- Several wings or parts in one instance: no single run kills every boss.
-    if inst.parts > 1 and not inst.forever then table.insert(out, "        wings = true,") end
     if inst.level then table.insert(out, ("        level = %s,"):format(List(inst.level))) end
     table.insert(out, "        bosses = {")
     for _, boss in ipairs(inst.bosses) do
@@ -579,24 +669,32 @@ end
 table.insert(out, "}")
 table.insert(out, [[
 
--- Encounter ID -> { instanceID, { boss indexes } }, built once at load. One
--- kill event can cover several bosses (The Lost Dwarves).
+-- Encounter ID -> { data ID, { boss indexes } }, built once at load. One
+-- kill event can cover several bosses (The Lost Dwarves). The data ID is the
+-- entry's key: an instance ID, or a wing's.
 ns.ENCOUNTER_INDEX = {}
-for instanceID, instance in pairs(ns.INSTANCES) do
+-- Instance ID -> its wings' data IDs, for instances split into wings.
+ns.WINGS = {}
+for dataID, instance in pairs(ns.INSTANCES) do
     for index, boss in ipairs(instance.bosses) do
         for _, encounterID in ipairs(boss.encounters or {}) do
-            local hit = ns.ENCOUNTER_INDEX[encounterID] or { instanceID, {} }
+            local hit = ns.ENCOUNTER_INDEX[encounterID] or { dataID, {} }
             table.insert(hit[2], index)
             ns.ENCOUNTER_INDEX[encounterID] = hit
         end
     end
+    if instance.parent then
+        ns.WINGS[instance.parent] = ns.WINGS[instance.parent] or {}
+        table.insert(ns.WINGS[instance.parent], dataID)
+    end
 end
+for _, wings in pairs(ns.WINGS) do table.sort(wings) end
 ]])
 
-local loot = { HEADER:format(build, atlasLootVersion), "-- [instanceID] = { [boss index] = { item IDs } }, in Data/Instances.lua's order.", "local _, ns = ...", "", "ns.LOOT = {" }
-for _, id in ipairs(ids) do
-    table.insert(loot, ("    [%d] = { -- %s"):format(id, instances[id].name))
-    for _, boss in ipairs(instances[id].bosses) do
+local loot = { HEADER:format(build, atlasLootVersion), "-- [data ID] = { [boss index] = { item IDs } }, in Data/Instances.lua's order.", "local _, ns = ...", "", "ns.LOOT = {" }
+for _, inst in ipairs(entries) do
+    table.insert(loot, ("    [%d] = { -- %s"):format(inst.id, inst.name))
+    for _, boss in ipairs(inst.bosses) do
         table.insert(loot, "        " .. List(boss.loot) .. ",")
     end
     table.insert(loot, "    },")
@@ -615,13 +713,13 @@ Write("Data/Loot.lua", loot)
 -- Report -------------------------------------------------------------------------------
 
 local bossCount, itemCount = 0, 0
-for _, id in ipairs(ids) do
-    for _, boss in ipairs(instances[id].bosses) do
+for _, inst in ipairs(entries) do
+    for _, boss in ipairs(inst.bosses) do
         bossCount = bossCount + 1
         itemCount = itemCount + #boss.loot
     end
 end
-print(("Wrote %d instances, %d bosses, %d loot entries."):format(#ids, bossCount, itemCount))
+print(("Wrote %d entries (%d instances, wings split), %d bosses, %d loot entries."):format(#entries, #ids, bossCount, itemCount))
 local function Section(title, list)
     if #list == 0 then return end
     table.sort(list)
@@ -633,6 +731,7 @@ print(("Portraits added: %d from creature caches, %d from overrides."):format(re
 Section("Bosses still without a portrait (learned in game until a cache or override has them)", report.portraits.missing)
 Section("Overrides a creature cache disagrees with (the cache wins; check the override)", report.portraits.conflicts)
 Section("Raids left out until they're out on Forever (no Forever loot yet)", report.unreleased)
+Section("Bosses in no hand-split wing (add them to MANUAL_WINGS)", report.wingless)
 Section("AtlasLoot instances with no client instance", report.unmapped)
 Section("Bosses with no kill event (can't be ticked off)", report.noKill)
 Section("Client bosses AtlasLoot has no entry for (added without loot)", report.unmatched)
