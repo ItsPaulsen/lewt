@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1
+
 - The dungeon list shows names only, no level ranges.
 - The › on items with more to show is gone; their tooltip says "Click to show more".
 - Shirts are left out of boss loot (Master Builder's Shirt, Sawbones Shirt).
