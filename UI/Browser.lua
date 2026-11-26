@@ -122,7 +122,7 @@ local function Build()
     search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
     -- Rounded, like the panels but smaller. The border lights up while the
     -- box has focus or holds text, so a filtered list always shows why.
-    local ApplySearch = ns.CreateChrome(search, nil, 4)
+    local ApplySearch = ns.CreateChrome(search, nil, 3)
     -- EllesmereUI's search field: a dark, recessed surface and a faint white
     -- border, 10% at rest and 15% on hover or focus. While it holds text the
     -- border turns accent, so a filtered list always shows why.
@@ -210,23 +210,26 @@ local function Build()
 
     -- EllesmereUI's hover, for rows without a selection (items, checkboxes):
     -- a faint light wash fading right from 3%, and a 3px light bar at 25% on
-    -- the left edge. Returns an object with Show and Hide.
+    -- the left edge (no bar with noBar). Returns an object with Show and Hide.
     local HOVER_RGB = { 0.85, 0.95, 0.90 }
-    local function AddHover(row)
+    local function AddHover(row, noBar)
         local glow = row:CreateTexture(nil, "BACKGROUND")
         glow:SetAllPoints()
         glow:SetColorTexture(1, 1, 1, 1)
         local ok = CreateColor and pcall(glow.SetGradient, glow, "HORIZONTAL",
             CreateColor(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.03), CreateColor(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0))
         if not ok then glow:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.015) end
-        local bar = row:CreateTexture(nil, "ARTWORK")
-        bar:SetPoint("TOPLEFT")
-        bar:SetPoint("BOTTOMLEFT")
-        bar:SetWidth(3 * ns.Pixel(row)) -- 3 screen pixels, as the menu bars
-        bar:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.25)
+        local bar
+        if not noBar then
+            bar = row:CreateTexture(nil, "ARTWORK")
+            bar:SetPoint("TOPLEFT")
+            bar:SetPoint("BOTTOMLEFT")
+            bar:SetWidth(3 * ns.Pixel(row)) -- 3 screen pixels, as the menu bars
+            bar:SetColorTexture(HOVER_RGB[1], HOVER_RGB[2], HOVER_RGB[3], 0.25)
+        end
         local hover = {}
-        function hover.Show() glow:Show(); bar:Show() end
-        function hover.Hide() glow:Hide(); bar:Hide() end
+        function hover.Show() glow:Show(); if bar then bar:Show() end end
+        function hover.Hide() glow:Hide(); if bar then bar:Hide() end end
         hover.Hide()
         return hover
     end
@@ -689,7 +692,7 @@ local function Build()
         if row then return row end
         row = CreateFrame("Button", nil, itemList)
         row:SetSize(ITEM_W, ITEM_ROW_H)
-        row.hover = AddHover(row)
+        row.hover = AddHover(row, true) -- items: the wash only, no bar (not a selection)
         -- Slightly rounded: a 3px-radius border in the item's quality colour,
         -- the icon inside it clipped by a rounded mask to the inner curve.
         row.iconFrame = CreateFrame("Frame", nil, row)

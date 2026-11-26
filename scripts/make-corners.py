@@ -63,13 +63,13 @@ cov = [rounded_rect_coverage(x, y, SIZE, SIZE / 8) for y in range(SIZE) for x in
 write_tga(f"{OUT}/rounded-mask.tga", [round(c * 255) for c in cov])
 # shadow-corner.tga: a window shadow's top-left corner, 64x64, mirrored for
 # the other three. The window's rounded corner sits at the image's
-# bottom-right; the shadow fades out from there: a short, light edge (22% at
-# the frame, gone by 16px), tuned by eye against EllesmereUI in game. The
+# bottom-right; the shadow fades out from there: a light edge (22% at the
+# frame, gone by 24px), tuned by eye against EllesmereUI in game. The
 # straight edges are drawn in game as gradients with the same stops
 # (SHADOW_STOPS in UI/Style.lua): keep the two in step.
 import math
-SHADOW_STOPS = [(0, 56), (4, 36), (8, 20), (12, 8), (16, 0)]
-SPREAD, CORNER_R = 16, 6
+SHADOW_STOPS = [(0, 56), (6, 36), (12, 20), (18, 8), (24, 0)]
+SPREAD, CORNER_R = 24, 3  # CORNER_R follows the panels' corner radius
 def stop_alpha(d):
     for (d0, a0), (d1, a1) in zip(SHADOW_STOPS, SHADOW_STOPS[1:]):
         if d <= d1:

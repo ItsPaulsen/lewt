@@ -1,4 +1,4 @@
--- Lewt's look: a near-black panel with a 1px black border, round portraits,
+-- Lewt's look: a near-black panel with a faint white 1px border, round portraits,
 -- the Expressway font, white text with dimmed-white labels, and a soft bronze
 -- accent. There's one look, always the same.
 --
@@ -38,7 +38,10 @@ local STYLE = {
     windowBgTop = { 0.098, 0.085, 0.071, 0.96 },
     -- The browser's sidebar (navigation): a black wash over the window surface.
     sidebarBg = { 0, 0, 0, 0.30 },
-    borderColor = { 0, 0, 0, 1 },
+    -- The panel border, as EllesmereUI's "Original" frame (measured from its
+    -- art): a faint white line, a little brighter along the top edge.
+    borderColor = { 1, 1, 1, 0.10 },
+    borderTop = { 1, 1, 1, 0.20 },
     font = LATIN_FONT_OK and EXPRESSWAY or nil,
     colors = {
         title = ACCENT,
@@ -106,7 +109,7 @@ end
 -- The corner images (Media/Corners, made by scripts/make-corners.py) are white
 -- and tinted here. Sizes use physical pixels, so the ring stays 1px.
 local CORNERS = "Interface\\AddOns\\" .. addonName .. "\\Media\\Corners\\"
-local RADIUS = 6
+local RADIUS = 3 -- as EllesmereUI's frame corners
 local CORNER_KEYS = { "tl", "tr", "bl", "br" }
 local CORNER_POINT = { tl = "TOPLEFT", tr = "TOPRIGHT", bl = "BOTTOMLEFT", br = "BOTTOMRIGHT" }
 local CORNER_SIGN = { tl = { 1, -1 }, tr = { -1, -1 }, bl = { 1, 1 }, br = { -1, 1 } }
@@ -122,7 +125,7 @@ local function SetGradient(texture, bottom, top)
     if not ok then texture:SetColorTexture(unpack(Lerp(bottom, top, 0.5))) end
 end
 
--- radius defaults to the panels' 6; smaller boxes (the search box, item
+-- radius defaults to the panels' 3; other boxes (the search box, item
 -- icons) pass their own.
 function ns.CreateChrome(frame, kind, radius)
     local function Texture(layer) return frame:CreateTexture(nil, layer) end
@@ -208,6 +211,8 @@ function ns.CreateChrome(frame, kind, radius)
         -- Border colour.
         local border = borderColor or style.borderColor
         for _, edge in pairs(edges) do edge:SetColorTexture(unpack(border)) end
+        -- A brighter top edge, unless a caller set its own border colour.
+        if not borderColor and style.borderTop then edges.top:SetColorTexture(unpack(style.borderTop)) end
         for _, key in ipairs(CORNER_KEYS) do rings[key]:SetVertexColor(unpack(border)) end
     end
 
@@ -218,14 +223,14 @@ function ns.CreateChrome(frame, kind, radius)
     return Apply
 end
 
--- A soft drop shadow around a window: a short, light edge, 22% at the frame
--- and gone by 16 units, centred, tuned by eye against EllesmereUI in game. The straight sides are gradient strips, one per stretch of
+-- A soft drop shadow around a window: a light edge, 22% at the frame and gone
+-- by 24 units, centred, tuned by eye against EllesmereUI in game. The straight sides are gradient strips, one per stretch of
 -- the curve below, so they size exactly at any scale; the four corners are
 -- one small image (Media/Corners/shadow-corner), mirrored.
 -- Distance out (units) -> alpha (0-255). scripts/make-corners.py draws the
 -- corner image from the same stops: keep the two in step.
-local SHADOW_SPREAD, SHADOW_RADIUS = 16, 6
-local SHADOW_STOPS = { { 0, 56 }, { 4, 36 }, { 8, 20 }, { 12, 8 }, { 16, 0 } }
+local SHADOW_SPREAD, SHADOW_RADIUS = 24, 3 -- the radius follows the panels' corners
+local SHADOW_STOPS = { { 0, 56 }, { 6, 36 }, { 12, 20 }, { 18, 8 }, { 24, 0 } }
 
 function ns.CreateShadow(frame)
     local function Texture() return frame:CreateTexture(nil, "BACKGROUND", nil, -8) end
