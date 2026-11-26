@@ -312,7 +312,7 @@ local function Build()
     listScroll:HookScript("OnVerticalScroll", UpdateListFades)
 
     local FADE_SOLID = 2 -- the solid band, at the list's edge
-    local function ApplyListFoot(footY)
+    local function ApplyListFoot(footY, headY)
         local px = ns.Pixel(frame)
         -- Whole screen pixels, so no part-covered pixel row shows where a
         -- fade ends. Fades start 1px in, inside the window's border.
@@ -348,7 +348,7 @@ local function Build()
             end
             return c
         end
-        local foot, head = SidebarColour(footY), SidebarColour(Height() - BODY_TOP)
+        local foot, head = SidebarColour(footY), SidebarColour(Height() - headY)
         Gradient(fade, "VERTICAL", { foot[1], foot[2], foot[3], 1 }, { foot[1], foot[2], foot[3], 0 })
         Gradient(fadeTop, "VERTICAL", { head[1], head[2], head[3], 0 }, { head[1], head[2], head[3], 1 })
         fadeSolid:SetColorTexture(foot[1], foot[2], foot[3], 1)
@@ -1196,7 +1196,8 @@ local function Build()
         -- The list runs down to the hairline above the settings, or, without
         -- them, to the window's bottom inset.
         local listBottom = ns.Snap(compact and PAD or LINE_Y + 1, px)
-        local listTop = ns.Snap(BODY_TOP, px)
+        -- Compact has no search over the list: it starts at the top inset.
+        local listTop = ns.Snap(compact and PAD or BODY_TOP, px)
         listScroll:ClearAllPoints()
         listScroll:SetPoint("TOPLEFT", 0, -listTop)
         listScroll:SetPoint("BOTTOMLEFT", 0, listBottom)
@@ -1210,7 +1211,7 @@ local function Build()
         listFoot:SetWidth(sideW)
         lineLeft:SetShown(not compact)
         lineRight:SetShown(not compact)
-        ApplyListFoot(listBottom - px)
+        ApplyListFoot(listBottom - px, listTop)
 
         heading:ClearAllPoints()
         heading:SetPoint("TOPLEFT", bossX + ROW_INSET, -PAD)
