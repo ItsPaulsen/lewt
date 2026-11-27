@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-- Miscellaneous items (Amber Voodoo Feather) say "Miscellaneous" and sit apart below the drops.
+- Darkmoon aces (Warlords, Portals, Elementals, Beasts) open their deck: the deck and its card on top, all eight cards under.
+- Recipes are a group of their own, a row apart from the other extras (Knot Thimblejack's Cache: patterns, then Gordok Ogre Suit and Ogre Tannin).
+- Food and drink sit apart below the drops (Stomper Kreeg's drinks, after Kreeg's Mug). Volatile Rum is gone, as it's no longer in the game.
+- Green drops sit a row apart below the rare ones, as AtlasLoot lays them out (Guard Mol'dar).
+- Toys say "Toy" (Piccolo of the Flaming Fire).
+- Items for Forever's weekly dungeon quests are left out of the loot (Freya's Sigil, Essence of Eranikus), as they rotate.
+- Miscellaneous items (Amber Voodoo Feather) say "Miscellaneous" and sit apart below the drops; anything used in crafting (Undeath Engine, Lich's Index Finger, Bottled Screams, Wail of the Banshee, Eye of Arachnida) says "Reagent" and sits apart with the other extras (Righteous Orb under the book halves).
 ## 0.2.1
 
 - The dungeon list shows names only, no level ranges.

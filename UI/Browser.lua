@@ -917,6 +917,17 @@ local function Build()
     -- their profession, for keys "Key", for crafting materials "Reagent" (as
     -- AtlasLoot labels them). Known at once, even for items the game hasn't
     -- sent yet.
+    -- A toy, as the game's toy box knows it (nil on a client without one).
+    local function IsToy(itemID)
+        local toyBox = C_ToyBox and C_ToyBox.GetToyInfo
+        if not toyBox then return false end
+        local ok, toyID = pcall(toyBox, itemID)
+        return ok and toyID ~= nil
+    end
+    -- The game's "used in crafting" flag (GetItemInfo's 17th value).
+    local function IsCraftingReagent(itemID)
+        return select(17, GetItemInfo(itemID)) == true
+    end
     local PlainSlotText
     -- A set piece's line starts "Set item:" in green, as AtlasLoot writes it.
     local function SlotText(itemID)
@@ -932,10 +943,21 @@ local function Build()
         if classID == 9 and subType then return subType end
         -- Keys (class 13): "Key", in the game's word for it.
         if classID == 13 then return itemType or subType or "" end
+        -- Toys (the item says "Toy": Piccolo of the Flaming Fire): "Toy",
+        -- from the game's toy box, which knows them by item ID.
+        if IsToy(itemID) then return L.TOY end
         -- Quest items (class 12): "Quest".
         if classID == 12 then return L.QUEST end
-        -- Miscellaneous (class 15): "Miscellaneous", as AtlasLoot writes it,
-        -- except pets and mounts (subclass 2, 5), which keep their own name.
+        -- Anything used in crafting that isn't gear is a reagent, whatever
+        -- category the game files it under (Eye of Arachnida is "Other",
+        -- Undeath Engine "Miscellaneous"). Known once the game has sent the
+        -- item; the list redraws then.
+        if IsCraftingReagent(itemID) and classID ~= 2 and classID ~= 4 then return L.REAGENT end
+        -- Miscellaneous (class 15): its Reagent kind (subclass 1: Undeath
+        -- Engine, Lich's Index Finger) is a reagent; pets and mounts (2, 5)
+        -- keep their own name; the rest is "Miscellaneous", as AtlasLoot
+        -- writes it.
+        if classID == 15 and subclassID == 1 then return L.REAGENT end
         if classID == 15 and subclassID ~= 2 and subclassID ~= 5 then return L.MISC end
         -- Crafting materials: Trade Goods (7) and the old Reagent class (5).
         if classID == 7 or classID == 5 then return L.REAGENT end
@@ -1219,23 +1241,51 @@ local function Build()
         local instance = selected and ns.INSTANCES[selected]
         if instance then Prefetch(selected) end
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
-        -- Drops first, then a row's space, then what AtlasLoot sets apart:
-        -- recipes (plans, patterns, blueprints: class 9), quest items, keys,
-        -- miscellaneous (class 12, 13, 15: Amber Voodoo Feather) and items
-        -- that lead to more (book halves, a box of jewels; see ns.TOKENS)
-        -- unless they're gear themselves (class 2, 4).
-        local loot, quests = {}, {}
+        -- Drops first, then a row's space, then the extras AtlasLoot sets
+        -- apart, in its order: food, drink and other consumables (class 0:
+        -- Stomper Kreeg's drinks), reagents (class 5, 7, or used in crafting:
+        -- Righteous Orb), recipes (9), quest items (12), keys (13),
+        -- miscellaneous (15: Amber Voodoo Feather) and items that lead to
+        -- more (book halves). Gear (class 2, 4) always stays with the drops.
+        -- Groups, a row's space between each, as AtlasLoot lays them out:
+        -- rare and better drops, then green and lower ones (Guard Mol'dar:
+        -- five blues, then greens), then recipes, then the other extras
+        -- above (Knot Thimblejack's Cache: the patterns, then Gordok Ogre
+        -- Suit and Ogre Tannin).
+        local groups = { {}, {}, {}, {} }
         for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             if not absent[itemID] then
                 local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(itemID))
-                local apart = classID == 9 or classID == 12 or classID == 13 or classID == 15
-                    or (ns.TOKENS and ns.TOKENS[itemID] and classID ~= 2 and classID ~= 4)
-                table.insert(apart and quests or loot, itemID)
+                local gear = classID == 2 or classID == 4
+                local apart = not gear and (classID == 0 or classID == 5 or classID == 7 or classID == 9 or classID == 12
+                    or classID == 13 or classID == 15 or IsCraftingReagent(itemID))
+                    or (not gear and ns.TOKENS and ns.TOKENS[itemID])
+                -- Quality once the game has the item; until then it counts as
+                -- a rare drop, and moves down when it turns out green.
+                local quality = select(3, GetItemInfo(itemID))
+                local group
+                if classID == 9 and not gear then
+                    group = 3
+                elseif apart then
+                    group = 4
+                else
+                    group = (quality and quality <= 2) and 2 or 1
+                end
+                table.insert(groups[group], itemID)
             end
         end
-        local questStart = (#loot > 0 and #quests > 0) and #loot + 1 or nil
-        for _, itemID in ipairs(quests) do table.insert(loot, itemID) end
-        local function RowY(i) return (i - 1) * ITEM_ROW_H + ((questStart and i >= questStart) and ITEM_ROW_H or 0) end
+        local loot, itemY, y = {}, {}, 0
+        for _, group in ipairs(groups) do
+            if #group > 0 then
+                if #loot > 0 then y = y + ITEM_ROW_H end -- the space before a group
+                for _, itemID in ipairs(group) do
+                    table.insert(loot, itemID)
+                    itemY[#loot] = y
+                    y = y + ITEM_ROW_H
+                end
+            end
+        end
+        local function RowY(i) return itemY[i] end
         -- While searching, items that don't match dim, unless the instance or
         -- boss itself is what matched.
         local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
@@ -1323,7 +1373,7 @@ local function Build()
         end
         noLoot:SetText(L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)
-        itemList:SetHeight(math.max(1, #loot * ITEM_ROW_H + (questStart and ITEM_ROW_H or 0)))
+        itemList:SetHeight(math.max(1, y))
         RefreshDrawer()
     end
 
