@@ -17,10 +17,10 @@ Shown only inside a dungeon or raid.
 
 - **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open Lewt on that boss, scrolled to and highlighted. Rares sit in a row of their own, faded until one is seen alive, then lit; they don't count toward finishing the run.
 - **Portraits:** Classic bosses have them from the start. Forever's new bosses aren't in any data Lewt can use, so they start as a tile with their first letter, and Lewt learns each one's portrait the first time you see that boss (nameplate, target or mouseover). Learned portraits are kept for your account.
-- **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead.
+- **Run time:** starts at your first fight inside (waiting at the entrance doesn't count). It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss the run needs is dead; summoned and optional bosses don't count. A boss that dies twice means the dungeon was reset: a new run starts. The ↺ beside the title starts one by hand.
 - **Wings:** Dire Maul (East, West, North), Scarlet Monastery (Graveyard, Library, Armory, Cathedral), Blackrock Spire (Lower, Upper) and Stratholme (Living, Undead) are one instance to the game, but Lewt treats each wing as its own dungeon: the widget works out which wing you're in from your subzone (or the first boss you kill) and shows that wing's bosses, so a wing run completes on its own.
 - **Rares:** a separate row under the bosses lists the rares this dungeon can have. They don't count toward completing the run; one the game reports kills for is ticked off when it dies.
-- **Gold:** the coin you looted plus what a vendor pays for the items you looted, under the run time, in gold and silver (copper only while it's under 1 silver). Hover it for the Gold Summary: looted gold and vendor items, separately. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
+- **Gold:** the coin you looted plus what a vendor pays for the items you looted, under the run time, in gold and silver (copper only while it's under 1 silver). Hover it for the Gold Summary: looted gold and vendor gold, separately. Your share of party coin counts; vendor sales, mail, trades and quest rewards don't.
 
 ## The loot window
 

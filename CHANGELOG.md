@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Boss portraits in the list are 26px, inset in their rows as the item icons are; the search's clear × tints like the other icons.
+- The run timer starts at the first fight inside, not on entering, so waiting at the entrance doesn't count.
 - The widget can be dragged any time, not only while Lewt is open.
 - The loot window is fully opaque, so its list fades no longer flicker at the edge when the window is dragged.
 - The ↺ shows on the sample widget too, redrawn in the shape of Tabler's reload icon.

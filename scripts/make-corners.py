@@ -139,7 +139,7 @@ write_tga(f"{OUT}/chevron.tga", [round(chevron_alpha(x, y) * 255) for y in range
 # open on the right, from just below it round to just above it, and a
 # corner-shaped head at the top right (up from it, and left from it).
 RELOAD_SCALE = 32 / 24
-RELOAD_GAP = (-22.0, 7.5)  # degrees, y down: the opening on the right
+RELOAD_GAP = (-50.0, 7.5)  # degrees, y down: the opening on the right (its upper end a little shy of the head, so the two read apart when small)
 RELOAD_HEAD = [(20, 4, 20, 9), (20, 9, 15, 9)]
 def reload_alpha(x, y):
     inside = 0

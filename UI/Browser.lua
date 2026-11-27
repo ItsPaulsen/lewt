@@ -53,7 +53,7 @@ local function Build()
     local BOSS_W = 190     -- column 2: bosses
     local ROW_H = 20       -- instance row
     local BOSS_ROW_H = 34
-    local PORTRAIT = 28    -- boss avatars, a little larger than item icons
+    local PORTRAIT = 26    -- boss avatars, a little larger than item icons; inset 4 in their row, as the icons
     local ITEM_ROW_H = 32
     local ITEM_ICON = 24 -- inset 4 in its row, as before
     local GROUP_GAP = ITEM_ROW_H / 2 -- between groups of loot: half a row
@@ -72,7 +72,7 @@ local function Build()
     local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
     -- Every bordered control (search field, close box, checkboxes) shares
     -- one border: white at 10% at rest, lifting to 20% on hover or focus.
-    local BORDER_REST, BORDER_HOVER = { 1, 1, 1, 0.10 }, { 1, 1, 1, 0.20 }
+    local BORDER_REST, BORDER_HOVER = ns.BORDER_REST, ns.BORDER_HOVER
     local BOSS_X = PAD + LIST_W + PAD
     local ITEM_X = BOSS_X + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
@@ -211,7 +211,7 @@ local function Build()
     clear.icon:SetPoint("CENTER")
     clear.icon:SetTexture(ns.CROSS)
     local function TintClear(hover)
-        clear.icon:SetVertexColor(1, 1, 1, hover and 1 or 0.35)
+        clear.icon:SetVertexColor(unpack(hover and colors.value or colors.label)) -- as the other icons
     end
     clear:SetScript("OnEnter", function() TintClear(true) end)
     clear:SetScript("OnLeave", function() TintClear(false) end)
@@ -1208,7 +1208,7 @@ local function Build()
             GameTooltip:SetPoint("BOTTOMLEFT", self.name, "TOPLEFT", 0, 0) -- placed below, once sized
             GameTooltip:SetItemByID(self.itemID)
             if DrawerEntries(self.itemID) then
-                GameTooltip:AddLine(L.CLICK_SHOW_MORE, 0.6, 0.6, 0.6)
+                GameTooltip:AddLine(L.CLICK_SHOW_MORE, unpack(ns.TIP_MUTED))
             end
             GameTooltip:Show()
             -- Above the item, its left edge 48 in from the item's name, as
@@ -1593,8 +1593,8 @@ local function Build()
         colors = style.Colors()
         ApplyChrome(style)
         -- VERTICAL gradients run bottom to top.
-        Gradient(dividerTop, "VERTICAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
-        Gradient(dividerBottom, "VERTICAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
+        Gradient(dividerTop, "VERTICAL", { 1, 1, 1, ns.HAIRLINE_A }, { 1, 1, 1, 0 })
+        Gradient(dividerBottom, "VERTICAL", { 1, 1, 1, 0 }, { 1, 1, 1, ns.HAIRLINE_A })
         dividerTop:SetWidth(ns.Pixel(frame))
         dividerBottom:SetWidth(ns.Pixel(frame))
         -- The breadcrumb matches the sidebar's section headers: accent, a size up.

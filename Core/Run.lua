@@ -19,7 +19,7 @@ local function NewRun(instanceID, name)
     return {
         instanceID = instanceID,
         name = name,
-        startedAt = Now(),
+        startedAt = nil, -- set at the first fight inside (see below)
         kills = {},  -- [boss index] = { at = time, name = name from the game }
         spotted = {}, -- [rare's kill key] = time it was first seen alive
         extra = {},  -- kills of bosses the data doesn't know, in kill order
@@ -111,10 +111,22 @@ function ns.OpenBrowser(instanceID, bossIndex)
     ns.Browser.Toggle(instanceID, bossIndex)
 end
 
+-- The run's time: from its first fight, so waiting at the entrance, buffing
+-- and explaining don't count. 0:00 until then.
 function ns.RunElapsed(run)
+    if not run.startedAt then return 0 end
     local stop = run.completedAt or run.leftAt or Now()
     return math.max(0, stop - run.startedAt)
 end
+
+local function StartClock(run)
+    if run and not run.startedAt then
+        run.startedAt = Now()
+        ns.Fire("RUN_UPDATED")
+    end
+end
+-- Entering combat inside starts the clock.
+ns.On("PLAYER_REGEN_DISABLED", function() StartClock(ns.CurrentRun()) end)
 
 function ns.ResetRun()
     local run = ns.CurrentRun()
@@ -259,6 +271,7 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
         ns.charDB.run = NewRun(run.instanceID, run.name)
         run = ns.charDB.run
     end
+    StartClock(run) -- a kill is a fight, should the combat event have been missed
     if hit and hitData and (hitData.parent or hit[1]) == run.instanceID then
         -- A kill in a wing puts you in that wing.
         if hitData.parent then run.wing = hit[1] end

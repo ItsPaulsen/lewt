@@ -55,6 +55,15 @@ local STYLE = {
 }
 function STYLE.Colors() return STYLE.colors end
 
+-- Shared values the pieces of Lewt reuse rather than restate.
+-- Bordered controls (search, close box, checkboxes, the drawer): white 10%
+-- at rest, 20% on hover or focus, as the panel border and its top edge.
+ns.BORDER_REST, ns.BORDER_HOVER = STYLE.borderColor, STYLE.borderTop
+-- Hairline dividers peak at this much white in their middle.
+ns.HAIRLINE_A = 0.12
+-- Muted lines in tooltips ("Killed at", hints).
+ns.TIP_MUTED = { 0.6, 0.6, 0.6 }
+
 function ns.ActiveStyle()
     return STYLE
 end
@@ -280,8 +289,8 @@ function ns.CreateHairline(parent)
         local px = Pixel(parent)
         self.left:SetHeight(px)
         self.right:SetHeight(px)
-        ns.Gradient(self.left, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.12 })
-        ns.Gradient(self.right, "HORIZONTAL", { 1, 1, 1, 0.12 }, { 1, 1, 1, 0 })
+        ns.Gradient(self.left, "HORIZONTAL", { 1, 1, 1, 0 }, { 1, 1, 1, ns.HAIRLINE_A })
+        ns.Gradient(self.right, "HORIZONTAL", { 1, 1, 1, ns.HAIRLINE_A }, { 1, 1, 1, 0 })
     end
     function line:SetShown(shown)
         self.left:SetShown(shown)

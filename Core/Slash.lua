@@ -51,8 +51,8 @@ end
 function Lewt_OnAddonCompartmentEnter(_, button)
     GameTooltip:SetOwner(button, "ANCHOR_LEFT")
     GameTooltip:AddLine(addonName, 1, 1, 1)
-    GameTooltip:AddLine(L.COMPARTMENT_HINT, 0.6, 0.6, 0.6)
-    GameTooltip:AddLine(L.COMPARTMENT_HINT_RIGHT, 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(L.COMPARTMENT_HINT, unpack(ns.TIP_MUTED))
+    GameTooltip:AddLine(L.COMPARTMENT_HINT_RIGHT, unpack(ns.TIP_MUTED))
     GameTooltip:Show()
 end
 

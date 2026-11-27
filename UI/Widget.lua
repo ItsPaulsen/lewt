@@ -142,9 +142,9 @@ local function Portrait_OnEnter(self)
     GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
     -- Killed: when. Alive needs no line: the full-colour portrait says it.
     if kill then
-        GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - run.startedAt)), 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - (run.startedAt or kill.at))), unpack(ns.TIP_MUTED))
     elseif self.spotted then
-        GameTooltip:AddLine(L.SPOTTED_AT:format(ns.FormatDuration(self.spotted - run.startedAt)), 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L.SPOTTED_AT:format(ns.FormatDuration(math.max(0, self.spotted - (run.startedAt or self.spotted)))), unpack(ns.TIP_MUTED))
     end
     if loot and #loot > 0 then
         TooltipGap(6)
@@ -162,7 +162,7 @@ local function Portrait_OnEnter(self)
         end
     end
     TooltipGap(6)
-    GameTooltip:AddLine(L.CLICK_TO_BROWSE, 0.6, 0.6, 0.6) -- one short, muted line
+    GameTooltip:AddLine(L.CLICK_TO_BROWSE, unpack(ns.TIP_MUTED)) -- one short, muted line
     GameTooltip:Show()
 end
 
@@ -307,8 +307,8 @@ footer:SetScript("OnEnter", function(self)
     GameTooltip:SetPoint("TOP", frame, "BOTTOM", 0, -4)
     GameTooltip:AddLine(L.GOLD_SUMMARY, 1, 1, 1)
     TooltipGap(4)
-    GameTooltip:AddDoubleLine(L.LOOTED_GOLD, Money(run.money), 0.6, 0.6, 0.6, 1, 1, 1)
-    GameTooltip:AddDoubleLine(L.VENDOR_VALUE, Money(run.itemValue), 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddDoubleLine(L.LOOTED_GOLD, Money(run.money), ns.TIP_MUTED[1], ns.TIP_MUTED[2], ns.TIP_MUTED[3], 1, 1, 1)
+    GameTooltip:AddDoubleLine(L.VENDOR_VALUE, Money(run.itemValue), ns.TIP_MUTED[1], ns.TIP_MUTED[2], ns.TIP_MUTED[3], 1, 1, 1)
     GameTooltip:Show()
     CenterTitle()
 end)
@@ -356,7 +356,7 @@ reset:SetScript("OnEnter", function(self)
     TintReset(true)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:AddLine(L.RESET_RUN, 1, 1, 1)
-    GameTooltip:AddLine(L.RESET_RUN_HINT, 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine(L.RESET_RUN_HINT, ns.TIP_MUTED[1], ns.TIP_MUTED[2], ns.TIP_MUTED[3], true)
     GameTooltip:Show()
 end)
 reset:SetScript("OnLeave", function()
