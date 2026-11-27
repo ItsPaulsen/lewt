@@ -32,11 +32,13 @@ local STYLE = {
     fontSize = 11,  -- condensed, like AtlasLoot; secondary numbers go one smaller
     -- HUD surface (the widget): light over the game, so the world shows through.
     bg = { 2 / 255, 2 / 255, 2 / 255, 0.80 },
-    -- Window surface (the loot window): near-opaque for reading, neutral as
+    -- Window surface (the loot window): opaque for reading, neutral as
     -- EllesmereUI's Dark Mode frames (#111111, no warm tint), a touch lighter
-    -- at the top for depth.
-    windowBg = { 0x11 / 255, 0x11 / 255, 0x11 / 255, 0.96 },     -- #111111
-    windowBgTop = { 0x17 / 255, 0x17 / 255, 0x17 / 255, 0.96 },  -- #171717
+    -- at the top for depth. Fully opaque: the list's fades are painted in
+    -- this colour, and with any of the world showing through, their edge
+    -- flickered as the window moved over it.
+    windowBg = { 0x11 / 255, 0x11 / 255, 0x11 / 255, 1 },     -- #111111
+    windowBgTop = { 0x17 / 255, 0x17 / 255, 0x17 / 255, 1 },  -- #171717
     -- The browser's sidebar (navigation): a black wash over the window surface.
     sidebarBg = { 0, 0, 0, 0.30 },
     -- The panel border, as EllesmereUI's "Original" frame (measured from its

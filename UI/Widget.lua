@@ -44,7 +44,8 @@ if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
 local ApplyChrome = ns.CreateChrome(frame)
 
 -- Reset: a muted ↺ at the title row's end that starts the run over, for
--- when Lewt can't tell the dungeon was reset. Only on a real run.
+-- when Lewt can't tell the dungeon was reset. On the sample run too (so the
+-- widget looks as it will), where a click does nothing.
 local reset = CreateFrame("Button", nil, frame)
 reset:SetSize(RESET_SIZE, RESET_SIZE)
 reset:SetPoint("TOPRIGHT", -PAD, -PAD)
@@ -362,9 +363,9 @@ reset:SetScript("OnLeave", function()
     TintReset(false)
     GameTooltip:Hide()
 end)
-reset:SetScript("OnClick", function()
+reset:SetScript("OnClick", function(self)
     GameTooltip:Hide()
-    ns.ResetRun()
+    if self.live then ns.ResetRun() end
 end)
 
 local function UpdateTimer()
@@ -413,7 +414,7 @@ local function Layout()
     -- In a wing, the wing's name ("Dire Maul East"); otherwise the game's.
     local data = ns.InstanceData(run)
     title:SetText(data and data.parent and data.name or run.name or "")
-    reset:SetShown(run == ns.CurrentRun()) -- not on the browser's sample run
+    reset.live = run == ns.CurrentRun() -- the sample run shows it, but it does nothing there
     TintReset(reset:IsMouseOver())
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))

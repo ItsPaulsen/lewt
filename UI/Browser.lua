@@ -263,6 +263,62 @@ local function Build()
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
+    -- The loot's scroll bar, as EllesmereUI's: a thin rounded thumb at the
+    -- column's right edge, no track, shown only when the loot doesn't fit.
+    -- Its length is the share of the loot in view; it follows the wheel,
+    -- can be dragged, and brightens on hover.
+    local THUMB_W, THUMB_MIN = 3, 16
+    local THUMB_REST, THUMB_HOVER = { 1, 1, 1, 0.18 }, { 1, 1, 1, 0.35 }
+    local thumb = CreateFrame("Frame", nil, frame)
+    thumb:SetFrameLevel(itemScroll:GetFrameLevel() + 6)
+    thumb:SetWidth(THUMB_W)
+    thumb:EnableMouse(true)
+    local applyThumb = ns.CreateChrome(thumb, nil, THUMB_W / 2)
+    local function TintThumb()
+        if not style then return end
+        local on = thumb.dragging or thumb:IsMouseOver()
+        applyThumb(style, { 0, 0, 0, 0 }, on and THUMB_HOVER or THUMB_REST)
+    end
+    local function MaxScroll()
+        return math.max(0, (itemList:GetHeight() or 0) - (itemScroll:GetHeight() or 0))
+    end
+    local function UpdateThumb()
+        local view, content = itemScroll:GetHeight() or 0, itemList:GetHeight() or 0
+        if content <= view + 0.5 or view <= 0 then
+            thumb:Hide()
+            return
+        end
+        local px = ns.Pixel(frame)
+        local h = ns.Snap(math.max(THUMB_MIN, view * view / content), px)
+        local y = ns.Snap((itemScroll:GetVerticalScroll() or 0) / MaxScroll() * (view - h), px)
+        thumb:SetHeight(h)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPRIGHT", itemScroll, "TOPRIGHT", -2, -y)
+        thumb:Show()
+        TintThumb()
+    end
+    itemScroll:HookScript("OnVerticalScroll", UpdateThumb)
+    thumb:SetScript("OnEnter", TintThumb)
+    thumb:SetScript("OnLeave", TintThumb)
+    thumb:SetScript("OnMouseDown", function(self)
+        local _, cursorY = GetCursorPosition()
+        self.dragging = { cursorY / self:GetEffectiveScale(), itemScroll:GetVerticalScroll() or 0 }
+        TintThumb()
+    end)
+    thumb:SetScript("OnMouseUp", function(self)
+        self.dragging = nil
+        TintThumb()
+    end)
+    thumb:SetScript("OnUpdate", function(self)
+        if not self.dragging then return end
+        local _, cursorY = GetCursorPosition()
+        local moved = self.dragging[1] - cursorY / self:GetEffectiveScale()
+        local view = itemScroll:GetHeight() or 1
+        local travel = math.max(1, view - (self:GetHeight() or 0))
+        local scroll = self.dragging[2] + moved / travel * MaxScroll()
+        itemScroll:SetVerticalScroll(math.min(MaxScroll(), math.max(0, scroll)))
+    end)
+
     -- Column 1 is navigation: a darker sidebar, full height, ending halfway
     -- across the gap to the bosses. Bosses and loot are split by one 1px
     -- line, inset to the content's top and bottom.
@@ -642,7 +698,7 @@ local function Build()
         ns.StyleText(row.name, "value", style, colors)
         StyleNav(row)
         local compact = ns.db.compact
-        row:SetWidth(SideWidth())
+        row:SetWidth(ns.Snap(SideWidth(), ns.Pixel(row))) -- the sidebar band's exact width
         row.name:ClearAllPoints()
         if compact then
             row.name:SetPoint("LEFT", COMPACT_TEXT_X, 0)
@@ -1256,12 +1312,12 @@ local function Build()
         -- miscellaneous (15: Amber Voodoo Feather) and items that lead to
         -- more (book halves). Gear (class 2, 4) always stays with the drops.
         -- Groups, half a row's space between each, as AtlasLoot lays them out:
-        -- rare and better drops, then green and lower ones (Guard Mol'dar:
-        -- five blues, then greens), then profession recipes when there are
+        -- epic drops, then rare ones, then green and lower ones (Guard
+        -- Mol'dar: five blues, then greens), then profession recipes when there are
         -- several, then the other extras above, books among them (Knot
         -- Thimblejack's Cache: the patterns, then Gordok Ogre Suit and Ogre
         -- Tannin; The Beast: its book with the quest items).
-        local groups = { {}, {}, {}, {} }
+        local groups = { {}, {}, {}, {}, {} } -- epic, rare, green, recipes, extras
         local order = {} -- item ID -> its place in AtlasLoot's list
         for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             order[itemID] = position
@@ -1272,26 +1328,30 @@ local function Build()
                     or classID == 13 or classID == 15 or IsCraftingReagent(itemID))
                     or (not gear and ns.TOKENS and ns.TOKENS[itemID])
                 -- Quality once the game has the item; until then it counts as
-                -- a rare drop, and moves down when it turns out green.
+                -- epic, and moves down when it turns out rare or green.
                 local quality = select(3, GetItemInfo(itemID))
                 local group
                 local subclassID = GetItemInfoInstant and select(7, GetItemInfoInstant(itemID))
                 if classID == 9 and subclassID ~= 0 then
-                    group = 3 -- profession recipes; books (subclass 0) go with the extras
+                    group = 4 -- profession recipes; books (subclass 0) go with the extras
                 elseif apart then
-                    group = 4
+                    group = 5
+                elseif quality and quality <= 2 then
+                    group = 3
+                elseif quality == 3 then
+                    group = 2
                 else
-                    group = (quality and quality <= 2) and 2 or 1
+                    group = 1 -- epic and better, or not loaded yet
                 end
                 table.insert(groups[group], itemID)
             end
         end
         -- A lone recipe isn't a group of its own: it joins the other extras,
         -- in AtlasLoot's order (Zigris: Plans: Annihilator by his footlocker).
-        if #groups[3] == 1 then
-            table.insert(groups[4], groups[3][1])
-            table.sort(groups[4], function(a, b) return order[a] < order[b] end)
-            groups[3] = {}
+        if #groups[4] == 1 then
+            table.insert(groups[5], groups[4][1])
+            table.sort(groups[5], function(a, b) return order[a] < order[b] end)
+            groups[4] = {}
         end
         local loot, itemY, y = {}, {}, 0
         for _, group in ipairs(groups) do
@@ -1393,6 +1453,7 @@ local function Build()
         noLoot:SetText(L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)
         itemList:SetHeight(math.max(1, y))
+        C_Timer.After(0, UpdateThumb) -- once the new height has settled
         RefreshDrawer()
     end
 
@@ -1475,13 +1536,17 @@ local function Build()
         listScroll:SetPoint("BOTTOMLEFT", 0, listBottom)
         listHead:ClearAllPoints()
         listHead:SetPoint("TOPLEFT", 0, -listTop)
-        listScroll:SetWidth(sideW)
-        list:SetWidth(sideW)
-        listHead:SetWidth(sideW)
+        local bandW = ns.Snap(sideW, px)
+        listScroll:SetWidth(bandW)
+        list:SetWidth(bandW)
+        -- The list, its rows and fades end exactly where the sidebar band
+        -- does: its width in whole pixels (as CreateSidebar draws it). A raw
+        -- width could end partway into a pixel and leave a sliver beside it.
+        listHead:SetWidth(bandW)
         listFoot:ClearAllPoints()
         listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - px)
-        listFoot:SetWidth(sideW)
-        footLine:SetPoints(0, sideW, 0)
+        listFoot:SetWidth(bandW)
+        footLine:SetPoints(0, bandW, 0)
         footLine:SetShown(not compact)
         ApplyListFoot(listBottom - px, listTop)
 
