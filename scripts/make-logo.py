@@ -86,3 +86,27 @@ def write_png(path, width, height, rows):
 rows = [[pixel(x, y) for x in range(SIZE)] for y in range(SIZE)]
 write_png(OUT, SIZE, SIZE, rows)
 print("Wrote", os.path.normpath(OUT))
+
+# The in-game icon (the addon list and the AddOns button, via Lewt.toc's
+# IconTexture): the same logo at 64x64, each pixel the average of an 8x8
+# block of the large one, as a TGA the game can read.
+ICON = 64
+ICON_OUT = os.path.join(os.path.dirname(__file__), "..", "Media", "Icon.tga")
+step = SIZE // ICON
+icon = bytearray()
+for y in range(ICON):
+    for x in range(ICON):
+        r = g = b = a = 0
+        for yy in range(y * step, (y + 1) * step):
+            for xx in range(x * step, (x + 1) * step):
+                pr, pg, pb, pa = rows[yy][xx]
+                r += pr * pa; g += pg * pa; b += pb * pa; a += pa
+        n = step * step
+        if a:
+            icon += bytes((round(b / a), round(g / a), round(r / a), round(a / n)))  # BGRA
+        else:
+            icon += bytes((0, 0, 0, 0))
+header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, ICON, ICON, 32, 0x28)  # top-left origin
+with open(ICON_OUT, "wb") as f:
+    f.write(header + bytes(icon))
+print("Wrote", os.path.normpath(ICON_OUT))
