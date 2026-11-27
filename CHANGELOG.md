@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1
+
 - Lewt's own logo as its icon in the addon list and the AddOns button.
 ## 0.3.0
 
