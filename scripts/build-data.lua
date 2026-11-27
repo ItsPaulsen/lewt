@@ -367,11 +367,17 @@ for _, item in ipairs(entries) do
         instance.level = instance.level or (type(entry.LevelRange) == "table" and entry.LevelRange or nil)
 
         -- A wing: an AtlasLoot entry with its own subzones (Dire Maul East,
-        -- Scarlet Monastery's Armory, Lower Blackrock Spire). Named as AtlasLoot
-        -- does, or "<instance>: <part>" where AtlasLoot names it by area.
+        -- Scarlet Monastery's Armory, Lower Blackrock Spire). Named
+        -- "<dungeon>: <wing>" (Dire Maul: East, Scarlet Monastery: Armory),
+        -- as the short names write it (DM:E, SM:Arm); a wing with a name of
+        -- its own keeps it (Lower Blackrock Spire).
         local wingName = name
         local part = name:match("^AREA:%d+ %- (.+)$")
-        if part then wingName = instance.name .. ": " .. part end
+        if part then
+            wingName = instance.name .. ": " .. part
+        elseif name ~= instance.name and name:sub(1, #instance.name + 1) == instance.name .. " " then
+            wingName = instance.name .. ": " .. name:sub(#instance.name + 2) -- "Dire Maul East" -> "Dire Maul: East"
+        end
         local wing = {
             name = wingName,
             level = type(entry.LevelRange) == "table" and entry.LevelRange or nil,

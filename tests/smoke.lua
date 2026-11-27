@@ -74,7 +74,20 @@ C_Item = {
     GetItemIconByID = function() return 134400 end,
     GetItemQualityByID = function() return 3 end,
     RequestLoadItemDataByID = function(id) itemCache[id] = true end,
+    -- A few items by class, as the game files them: (type, subtype, slot, class, subclass).
+    GetItemInfoInstant = function(id)
+        local known = {
+            [19258] = { "Miscellaneous", "Junk", "", 15, 0 },      -- Ace of Warlords
+            [11602] = { "Key", "Key", "", 13, 0 },                 -- Grim Guzzler Key
+            [13502] = { "Weapon", "Staves", "INVTYPE_2HWEAPON", 2, 10 },
+            [7724] = { "Armor", "Shields", "INVTYPE_SHIELD", 4, 6 },
+        }
+        local k = known[id]
+        if not k then return id end
+        return id, k[1], k[2], k[3], 134400, k[4], k[5]
+    end,
 }
+INVTYPE_SHIELD, INVTYPE_2HWEAPON = "Off Hand", "Two-Hand"
 C_Map = { GetAreaInfo = function(id) return "Area " .. id end }
 C_Timer = {
     After = function(_, fn) fn() end,
@@ -257,16 +270,16 @@ instance.inside, instance.id, instance.name = true, 429, "Dire Maul"
 Fire("PLAYER_ENTERING_WORLD")
 local east
 for _, dataID in ipairs(ns.WINGS[429]) do
-    if ns.INSTANCES[dataID].name == "Dire Maul East" then east = dataID end
+    if ns.INSTANCES[dataID].name == "Dire Maul: East" then east = dataID end
 end
 Check(east ~= nil, "Dire Maul is split into wings, East among them")
 subzone = "Area " .. ns.INSTANCES[east].areas[1]
 Fire("ZONE_CHANGED")
-Check(ns.DataID(ns.CurrentRun()) == east, "the subzone puts you in Dire Maul East")
+Check(ns.DataID(ns.CurrentRun()) == east, "the subzone puts you in Dire Maul: East")
 for _, boss in ipairs(ns.INSTANCES[east].bosses) do
     for _, encounterID in ipairs(boss.encounters or {}) do Fire("ENCOUNTER_END", encounterID, boss.name, 1, 5, 1) end
 end
-Check(ns.CurrentRun().completedAt ~= nil, "killing Dire Maul East's bosses completes the run")
+Check(ns.CurrentRun().completedAt ~= nil, "killing Dire Maul: East's bosses completes the run")
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"
 
@@ -335,6 +348,13 @@ for _, compact in ipairs({ true, false }) do
     end)
     Check(okCompact, (compact and "compact" or "expanded") .. " browser: " .. tostring(errCompact))
 end
+
+-- Items are described and grouped as AtlasLoot does (Core/Items.lua).
+Check(ns.ItemLine(13502) == "Staff", "a staff is just \"Staff\"")
+Check(ns.ItemLine(7724) == "Off Hand, Shield", "a shield is \"Off Hand, Shield\"")
+Check(ns.ItemGroup(11602) == 5 and ns.ItemGroup(13502) ~= 5, "keys go with the extras, weapons with the drops")
+local deck = ns.ItemMore(19258)
+Check(deck and deck[1] == 19257, "Ace of Warlords opens the Warlords Deck")
 
 -- Optional and other-faction bosses don't hold a run open (as DungeonJournal).
 do

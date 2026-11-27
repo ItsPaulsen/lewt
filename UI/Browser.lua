@@ -84,7 +84,6 @@ local function Build()
     local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local GetItemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
     local GetItemName = C_Item and C_Item.GetItemNameByID
-    local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 
     local style, colors -- the active Lewt style, refreshed on show
 
@@ -263,8 +262,8 @@ local function Build()
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
-    -- The loot's scroll bar, as EllesmereUI's: a thin rounded thumb at the
-    -- column's right edge, no track, shown only when the loot doesn't fit.
+    -- The loot's scroll bar, as EllesmereUI's: a thin rounded thumb in the
+    -- margin right of the column, no track, shown only when the loot doesn't fit.
     -- Its length is the share of the loot in view; it follows the wheel,
     -- can be dragged, and brightens on hover.
     local THUMB_W, THUMB_MIN = 3, 16
@@ -293,7 +292,9 @@ local function Build()
         local y = ns.Snap((itemScroll:GetVerticalScroll() or 0) / MaxScroll() * (view - h), px)
         thumb:SetHeight(h)
         thumb:ClearAllPoints()
-        thumb:SetPoint("TOPRIGHT", itemScroll, "TOPRIGHT", -2, -y)
+        -- In the margin right of the loot column, clear of the rows' hover:
+        -- 3px past the column, 2px inside the window's border.
+        thumb:SetPoint("TOPLEFT", itemScroll, "TOPRIGHT", ns.Snap(PAD - THUMB_W - 2, px), -y)
         thumb:Show()
         TintThumb()
     end
@@ -402,6 +403,64 @@ local function Build()
         fadeTopSolid:SetColorTexture(head[1], head[2], head[3], 1)
         UpdateListFades()
     end
+
+    -- The boss and loot columns' fades: the dungeon list's build (a solid
+    -- band at the edge reaching 1px past it, then the gradient overlapping
+    -- the band by 1px, on whole pixels), in the window's own colour at that
+    -- height. Each shows only when there's list past it.
+    local function ColumnFades(scroll, child)
+        local fades = {}
+        local head, foot = CreateFrame("Frame", nil, frame), CreateFrame("Frame", nil, frame)
+        for _, f in ipairs({ head, foot }) do f:SetFrameLevel(scroll:GetFrameLevel() + 5) end
+        head:SetPoint("TOPLEFT", scroll, "TOPLEFT")
+        head:SetPoint("TOPRIGHT", scroll, "TOPRIGHT")
+        foot:SetPoint("BOTTOMLEFT", scroll, "BOTTOMLEFT")
+        foot:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT")
+        local headSolid, headFade = head:CreateTexture(nil, "BACKGROUND"), head:CreateTexture(nil, "BACKGROUND")
+        local footSolid, footFade = foot:CreateTexture(nil, "BACKGROUND"), foot:CreateTexture(nil, "BACKGROUND")
+        function fades.Update()
+            local at = scroll:GetVerticalScroll() or 0
+            local max = math.max(0, (child:GetHeight() or 0) - (scroll:GetHeight() or 0))
+            head:SetShown(at > 0.5)
+            foot:SetShown(at < max - 0.5)
+        end
+        function fades.Apply()
+            local px = ns.Pixel(frame)
+            local solid, fadeH = ns.Snap(FADE_SOLID, px), ns.Snap(FADE_H, px)
+            head:SetHeight(solid + fadeH)
+            foot:SetHeight(solid + fadeH)
+            headSolid:ClearAllPoints()
+            headSolid:SetPoint("TOPLEFT", 0, px)
+            headSolid:SetPoint("TOPRIGHT", 0, px)
+            headSolid:SetHeight(px + solid)
+            headFade:ClearAllPoints()
+            headFade:SetPoint("TOPLEFT", 0, -(solid - px))
+            headFade:SetPoint("BOTTOMRIGHT")
+            footSolid:ClearAllPoints()
+            footSolid:SetPoint("BOTTOMLEFT", 0, -px)
+            footSolid:SetPoint("BOTTOMRIGHT", 0, -px)
+            footSolid:SetHeight(px + solid)
+            footFade:ClearAllPoints()
+            footFade:SetPoint("BOTTOMLEFT", 0, solid - px)
+            footFade:SetPoint("TOPRIGHT")
+            -- The window's colour at the column's top and bottom.
+            local function At(fromBottom)
+                local t, c = fromBottom / Height(), {}
+                for k = 1, 3 do c[k] = style.windowBg[k] + (style.windowBgTop[k] - style.windowBg[k]) * t end
+                return c
+            end
+            local top, bottom = At(Height() - BODY_TOP), At(PAD)
+            headSolid:SetColorTexture(top[1], top[2], top[3], 1)
+            Gradient(headFade, "VERTICAL", { top[1], top[2], top[3], 0 }, { top[1], top[2], top[3], 1 })
+            footSolid:SetColorTexture(bottom[1], bottom[2], bottom[3], 1)
+            Gradient(footFade, "VERTICAL", { bottom[1], bottom[2], bottom[3], 1 }, { bottom[1], bottom[2], bottom[3], 0 })
+            fades.Update()
+        end
+        scroll:HookScript("OnVerticalScroll", fades.Update)
+        return fades
+    end
+    local bossFades = ColumnFades(bossScroll, bossList)
+    local itemFades = ColumnFades(itemScroll, itemList)
     -- The boss/loot divider: the same hairline as above the switches, standing
     -- up: 0% to 12% white at its middle and back. Two halves, one gradient
     -- each, placed by Layout.
@@ -929,6 +988,7 @@ local function Build()
         end
         for i = #shown + 1, #bossRows do bossRows[i]:Hide() end
         bossList:SetHeight(math.max(1, y))
+        C_Timer.After(0, bossFades.Update) -- once the new height has settled
 
         -- Opened on a boss from the widget: make sure its row is in view.
         if scrollToBoss and selectedY then
@@ -947,106 +1007,8 @@ local function Build()
     local itemRows = {}
     local ToggleDrawer -- the "show more" drawer, below
 
-    -- Set pieces: item ID -> its set's ID (from ns.SETS), built once.
-    local setOf
-    local function SetOf(itemID)
-        if not setOf then
-            setOf = {}
-            for setID, pieces in pairs(ns.SETS or {}) do
-                for _, id in ipairs(pieces) do setOf[id] = setID end
-            end
-        end
-        return setOf[itemID]
-    end
     local drawer -- the "show more" panel, built on first use (below)
-
-    -- What an item's drawer shows: the items it leads to (ns.TOKENS), or the
-    -- rest of its set. nil when it has none.
-    local function DrawerEntries(itemID)
-        if not itemID then return nil end
-        if ns.TOKENS and ns.TOKENS[itemID] then return ns.TOKENS[itemID] end
-        local setID = SetOf(itemID)
-        return setID and ns.SETS[setID] or nil
-    end
-
-    -- "Head, Cloth", "Trinket", "Main Hand, Daggers", "Tailoring", "Key",
-    -- "Reagent": the slot, for armour and weapons their type, for recipes
-    -- their profession, for keys "Key", for crafting materials "Reagent" (as
-    -- AtlasLoot labels them). Known at once, even for items the game hasn't
-    -- sent yet.
-    -- A toy, as the game's toy box knows it (nil on a client without one).
-    local function IsToy(itemID)
-        local toyBox = C_ToyBox and C_ToyBox.GetToyInfo
-        if not toyBox then return false end
-        local ok, toyID = pcall(toyBox, itemID)
-        return ok and toyID ~= nil
-    end
-    -- The game's "used in crafting" flag (GetItemInfo's 17th value).
-    local function IsCraftingReagent(itemID)
-        return select(17, GetItemInfo(itemID)) == true
-    end
-    local PlainSlotText
-    -- A set piece's line starts "Set item:" in green, as AtlasLoot writes it.
-    local function SlotText(itemID)
-        local text = PlainSlotText(itemID)
-        if SetOf(itemID) then return "|cff00ff00" .. L.SET_ITEM .. "|r " .. text end
-        return text
-    end
-    -- Items the game files oddly, named by hand: Gordok Green Grog and
-    -- Kreeg's Stout Beatdown are drinks the game calls "Other".
-    local LABEL = {
-        [18269] = L.FOOD_DRINK, -- Gordok Green Grog
-        [18284] = L.FOOD_DRINK, -- Kreeg's Stout Beatdown
-    }
-    PlainSlotText = function(itemID)
-        if LABEL[itemID] then return LABEL[itemID] end
-        if not GetItemInfoInstant then return "" end
-        local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
-        local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
-        -- Recipes (class 9): the profession that learns them, e.g. "Tailoring".
-        if classID == 9 and subType then return subType end
-        -- Keys (class 13): "Key", in the game's word for it.
-        if classID == 13 then return itemType or subType or "" end
-        -- Toys (the item says "Toy": Piccolo of the Flaming Fire): "Toy",
-        -- from the game's toy box, which knows them by item ID.
-        if IsToy(itemID) then return L.TOY end
-        -- Quest items (class 12): "Quest".
-        if classID == 12 then return L.QUEST end
-        -- Anything used in crafting that isn't gear is a reagent, whatever
-        -- category the game files it under (Eye of Arachnida is "Other",
-        -- Undeath Engine "Miscellaneous"). Known once the game has sent the
-        -- item; the list redraws then.
-        if IsCraftingReagent(itemID) and classID ~= 2 and classID ~= 4 then return L.REAGENT end
-        -- Miscellaneous (class 15): its Reagent kind (subclass 1: Undeath
-        -- Engine, Lich's Index Finger) is a reagent; pets and mounts (2, 5)
-        -- keep their own name; the rest is "Miscellaneous", as AtlasLoot
-        -- writes it.
-        if classID == 15 and subclassID == 1 then return L.REAGENT end
-        if classID == 15 and subclassID ~= 2 and subclassID ~= 5 then return L.MISC end
-        -- Crafting materials: Trade Goods (7) and the old Reagent class (5).
-        if classID == 7 or classID == 5 then return L.REAGENT end
-        -- Weapons as AtlasLoot names them: a staff or polearm is just
-        -- "Staff" (two hands go without saying), ranged ones just "Bow",
-        -- two-handers "Two-Hand Sword", the rest "One-Hand, Sword".
-        if classID == 2 and subclassID and L.WEAPONS[subclassID] then
-            local name = L.WEAPONS[subclassID]
-            if L.WEAPON_ALONE[subclassID] then return name end
-            if L.WEAPON_TWO_HAND[subclassID] then return L.TWO_HAND:format(name) end
-            return slot and (slot .. ", " .. name) or name
-        end
-        -- Shields (armour subclass 6): "Off Hand, Shield", as an off hand
-        -- isn't always one.
-        if classID == 4 and subclassID == 6 then
-            return slot and (slot .. ", " .. L.SHIELD) or L.SHIELD
-        end
-        -- Cloaks: just "Back"; they're always cloth.
-        if equipLoc == "INVTYPE_CLOAK" and slot then return slot end
-        local armour = classID == 4 and subclassID and subclassID >= 1 and subclassID <= 4
-        if (armour or classID == 2) and subType then
-            return slot and (slot .. ", " .. subType) or subType
-        end
-        return slot or subType or itemType or ""
-    end
+    local DrawerEntries, SlotText = ns.ItemMore, ns.ItemLine -- Core/Items.lua
 
     -- The drawer: AtlasLoot's "show more" for items that lead to more items
     -- (a book half to the whole book and its plans, a quest item to its
@@ -1317,32 +1279,12 @@ local function Build()
         -- several, then the other extras above, books among them (Knot
         -- Thimblejack's Cache: the patterns, then Gordok Ogre Suit and Ogre
         -- Tannin; The Beast: its book with the quest items).
-        local groups = { {}, {}, {}, {}, {} } -- epic, rare, green, recipes, extras
+        local groups = { {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
         for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             order[itemID] = position
             if not absent[itemID] then
-                local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(itemID))
-                local gear = classID == 2 or classID == 4
-                local apart = not gear and (classID == 0 or classID == 5 or classID == 7 or classID == 9 or classID == 12
-                    or classID == 13 or classID == 15 or IsCraftingReagent(itemID))
-                    or (not gear and ns.TOKENS and ns.TOKENS[itemID])
-                -- Quality once the game has the item; until then it counts as
-                -- epic, and moves down when it turns out rare or green.
-                local quality = select(3, GetItemInfo(itemID))
-                local group
-                local subclassID = GetItemInfoInstant and select(7, GetItemInfoInstant(itemID))
-                if classID == 9 and subclassID ~= 0 then
-                    group = 4 -- profession recipes; books (subclass 0) go with the extras
-                elseif apart then
-                    group = 5
-                elseif quality and quality <= 2 then
-                    group = 3
-                elseif quality == 3 then
-                    group = 2
-                else
-                    group = 1 -- epic and better, or not loaded yet
-                end
+                local group = ns.ItemGroup(itemID)
                 table.insert(groups[group], itemID)
             end
         end
@@ -1453,7 +1395,7 @@ local function Build()
         noLoot:SetText(L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)
         itemList:SetHeight(math.max(1, y))
-        C_Timer.After(0, UpdateThumb) -- once the new height has settled
+        C_Timer.After(0, function() UpdateThumb(); itemFades.Update() end) -- once the new height has settled
         RefreshDrawer()
     end
 
@@ -1549,6 +1491,8 @@ local function Build()
         footLine:SetPoints(0, bandW, 0)
         footLine:SetShown(not compact)
         ApplyListFoot(listBottom - px, listTop)
+        bossFades.Apply()
+        itemFades.Apply()
 
         heading:ClearAllPoints()
         heading:SetPoint("TOPLEFT", bossX + ROW_INSET, -PAD)

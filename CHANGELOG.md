@@ -2,12 +2,14 @@
 
 ## Unreleased
 
+- The boss and loot columns fade at the top and bottom while there's more to scroll, as the dungeon list does.
+- Dire Maul's wings are named as the others: "Dire Maul: East", "Dire Maul: West", "Dire Maul: North".
 - Boss portraits in the list are 26px, inset in their rows as the item icons are; the search's clear × tints like the other icons.
 - The run timer starts at the first fight inside, not on entering, so waiting at the entrance doesn't count.
 - The widget can be dragged any time, not only while Lewt is open.
 - The loot window is fully opaque, so its list fades no longer flicker at the edge when the window is dragged.
 - The ↺ shows on the sample widget too, redrawn in the shape of Tabler's reload icon.
-- The loot column shows a thin scroll bar when its loot doesn't fit, as EllesmereUI's: drag it, or scroll as before.
+- The loot column shows a thin scroll bar when its loot doesn't fit, as EllesmereUI's, in the margin by the window's edge: drag it, or scroll as before.
 - The dungeon list's fades and rows end on the sidebar's exact pixel edge, so no sliver shows as the window moves.
 - Epic drops sit a group apart above the rare ones.
 - The Gold Summary shows "Vendor gold" (what your loot sells for) instead of "Vendor items (n)", whose count mostly measured trash.

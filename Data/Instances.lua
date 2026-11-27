@@ -258,7 +258,7 @@ ns.INSTANCES = {
         },
     },
     [429001] = {
-        name = "Dire Maul East",
+        name = "Dire Maul: East",
         parent = 429, -- a wing
         areas = { 34776, 33730 }, -- its subzones
         level = { 31, 55, 60 },
@@ -271,7 +271,7 @@ ns.INSTANCES = {
         },
     },
     [429002] = {
-        name = "Dire Maul North",
+        name = "Dire Maul: North",
         parent = 429, -- a wing
         areas = { 33774, 33775 }, -- its subzones
         level = { 31, 58, 60 },
@@ -287,7 +287,7 @@ ns.INSTANCES = {
         },
     },
     [429003] = {
-        name = "Dire Maul West",
+        name = "Dire Maul: West",
         parent = 429, -- a wing
         areas = { 33748, 33749, 33750, 33710 }, -- its subzones
         level = { 31, 58, 60 },

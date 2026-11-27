@@ -1,0 +1,130 @@
+-- How Lewt describes and sorts an item in a boss's loot, as AtlasLoot does:
+-- its sub-line ("Off Hand, Shield", "Reagent", "Set item: Feet, Leather"),
+-- which group it goes in, and what its "show more" drawer holds.
+local _, ns = ...
+local L = ns.L
+
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+
+-- Class IDs (the game's item classes).
+local CONSUMABLE, WEAPON, ARMOR, REAGENT, TRADE_GOODS = 0, 2, 4, 5, 7
+local RECIPE, QUEST, KEY, MISC = 9, 12, 13, 15
+
+local function Instant(itemID)
+    if not GetItemInfoInstant then return end
+    local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
+    return itemType, subType, equipLoc, classID, subclassID
+end
+
+-- Set pieces: item ID -> its set's ID (from ns.SETS), built once.
+local setOf
+function ns.ItemSet(itemID)
+    if not setOf then
+        setOf = {}
+        for setID, pieces in pairs(ns.SETS or {}) do
+            for _, id in ipairs(pieces) do setOf[id] = setID end
+        end
+    end
+    return setOf[itemID]
+end
+
+-- What an item's drawer shows: the items it leads to (ns.TOKENS: book
+-- halves, quest items, Darkmoon aces), or the rest of its set; nil if none.
+function ns.ItemMore(itemID)
+    if not itemID then return nil end
+    if ns.TOKENS and ns.TOKENS[itemID] then return ns.TOKENS[itemID] end
+    local setID = ns.ItemSet(itemID)
+    return setID and ns.SETS[setID] or nil
+end
+
+-- A toy, as the game's toy box knows it (false on a client without one).
+local function IsToy(itemID)
+    local toyBox = C_ToyBox and C_ToyBox.GetToyInfo
+    if not toyBox then return false end
+    local ok, toyID = pcall(toyBox, itemID)
+    return ok and toyID ~= nil
+end
+
+-- The game's "used in crafting" flag (GetItemInfo's 17th value), known once
+-- the game has sent the item.
+local function IsCraftingReagent(itemID)
+    return select(17, GetItemInfo(itemID)) == true
+end
+
+-- Items the game files oddly, named by hand: drinks it calls "Other".
+local LABEL = {
+    [18269] = L.FOOD_DRINK, -- Gordok Green Grog
+    [18284] = L.FOOD_DRINK, -- Kreeg's Stout Beatdown
+}
+
+-- The sub-line without the set prefix.
+local function Line(itemID)
+    if LABEL[itemID] then return LABEL[itemID] end
+    local itemType, subType, equipLoc, classID, subclassID = Instant(itemID)
+    if not classID then return "" end
+    local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
+    local gear = classID == WEAPON or classID == ARMOR
+    -- Recipes: the profession that learns them ("Tailoring"). Keys: "Key".
+    if classID == RECIPE and subType then return subType end
+    if classID == KEY then return itemType or subType or "" end
+    if IsToy(itemID) then return L.TOY end -- Piccolo of the Flaming Fire
+    if classID == QUEST then return L.QUEST end
+    -- Anything used in crafting that isn't gear is a reagent, whatever the
+    -- game files it under (Eye of Arachnida is "Other", Undeath Engine
+    -- "Miscellaneous"); so are Trade Goods, the old Reagent class and
+    -- Miscellaneous's own Reagent kind (subclass 1).
+    if not gear and (IsCraftingReagent(itemID) or classID == TRADE_GOODS or classID == REAGENT
+        or (classID == MISC and subclassID == 1)) then
+        return L.REAGENT
+    end
+    -- Miscellaneous: "Miscellaneous", but pets and mounts (2, 5) keep their name.
+    if classID == MISC and subclassID ~= 2 and subclassID ~= 5 then return L.MISC end
+    -- Weapons: "Staff", "Bow" (two hands or ranged go without saying),
+    -- "Two-Hand Sword", "One-Hand, Axe".
+    if classID == WEAPON and subclassID and L.WEAPONS[subclassID] then
+        local name = L.WEAPONS[subclassID]
+        if L.WEAPON_ALONE[subclassID] then return name end
+        if L.WEAPON_TWO_HAND[subclassID] then return L.TWO_HAND:format(name) end
+        return slot and (slot .. ", " .. name) or name
+    end
+    -- Shields: "Off Hand, Shield" (an off hand isn't always one). Cloaks:
+    -- just "Back" (always cloth).
+    if classID == ARMOR and subclassID == 6 then return slot and (slot .. ", " .. L.SHIELD) or L.SHIELD end
+    if equipLoc == "INVTYPE_CLOAK" and slot then return slot end
+    local armour = classID == ARMOR and subclassID and subclassID >= 1 and subclassID <= 4
+    if (armour or classID == WEAPON) and subType then
+        return slot and (slot .. ", " .. subType) or subType
+    end
+    return slot or subType or itemType or ""
+end
+
+-- An item's sub-line; a set piece's starts "Set item:" in green.
+function ns.ItemLine(itemID)
+    local text = Line(itemID)
+    if ns.ItemSet(itemID) then return "|cff00ff00" .. L.SET_ITEM .. "|r " .. text end
+    return text
+end
+
+-- Which group an item goes in, top to bottom, each a gap apart:
+--   1 epic drops (or not loaded yet: it moves down once it is)
+--   2 rare drops
+--   3 green and lower drops
+--   4 profession recipes (books go with the extras)
+--   5 extras: consumables, reagents, quest items, keys, miscellaneous,
+--     and items that lead to more (book halves)
+-- Gear always stays with the drops.
+function ns.ItemGroup(itemID)
+    local _, _, _, classID, subclassID = Instant(itemID)
+    local gear = classID == WEAPON or classID == ARMOR
+    if classID == RECIPE and subclassID ~= 0 then return 4 end
+    if not gear and (classID == CONSUMABLE or classID == REAGENT or classID == TRADE_GOODS
+        or classID == RECIPE or classID == QUEST or classID == KEY or classID == MISC
+        or IsCraftingReagent(itemID) or (ns.TOKENS and ns.TOKENS[itemID])) then
+        return 5
+    end
+    local quality = select(3, GetItemInfo(itemID))
+    if quality and quality <= 2 then return 3 end
+    if quality == 3 then return 2 end
+    return 1
+end

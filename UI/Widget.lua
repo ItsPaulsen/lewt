@@ -411,7 +411,7 @@ local function Layout()
     -- While the browser is open it sits above it, so it can always be grabbed.
     ApplyChrome(style)
     frame:SetFrameStrata(ns.preview and "DIALOG" or "MEDIUM")
-    -- In a wing, the wing's name ("Dire Maul East"); otherwise the game's.
+    -- In a wing, the wing's name ("Dire Maul: East"); otherwise the game's.
     local data = ns.InstanceData(run)
     title:SetText(data and data.parent and data.name or run.name or "")
     reset.live = run == ns.CurrentRun() -- the sample run shows it, but it does nothing there
