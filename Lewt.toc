@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Lewt
-## Notes: A small dungeon and raid widget: bosses, run time and what you looted.
+## Notes: A light dungeon and raid tracker, and every dungeon's loot in one window (/lewt).
 ## Author: Kristian Paulsen
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Bag_10

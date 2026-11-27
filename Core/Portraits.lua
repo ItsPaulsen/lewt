@@ -115,7 +115,7 @@ function ns.CreateAvatar(host)
             self.initial:Hide()
         else
             self.art:SetTexture(WHITE) -- a dark tile, opaque over the ring
-            self.art:SetVertexColor(0.11, 0.10, 0.09, 1)
+            self.art:SetVertexColor(0.11, 0.11, 0.11, 1)
             self.art:SetTexCoord(0, 1, 0, 1)
             -- The first letter, whole even when it's more than one byte (é, ä).
             self.initial:SetText((boss.name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Gold Summary shows "Vendor value" (what your loot sells for) instead of "Vendor items (n)", whose count mostly measured trash.
+- A run starts over by itself when a boss it has dead dies again (the dungeon was reset, even if you didn't see the reset message). The widget has a ↺ button to start it over by hand.
+- The loot window is neutral dark grey (#111111), like EllesmereUI's Dark Mode frames, instead of warm brown-black.
 - The space between loot groups is half a row.
 - A single recipe sits with the other extras instead of a group of its own (Quartermaster Zigris: Plans: Annihilator by the footlocker).
 - Books sit with the quest items, not with the profession recipes (The Beast).

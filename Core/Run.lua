@@ -25,7 +25,6 @@ local function NewRun(instanceID, name)
         extra = {},  -- kills of bosses the data doesn't know, in kill order
         money = 0,   -- copper looted
         itemValue = 0, -- vendor value of looted items, copper
-        itemCount = 0,
     }
 end
 
@@ -244,6 +243,22 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
 
     local hit = ns.ENCOUNTER_INDEX[encounterID]
     local hitData = hit and ns.INSTANCES[hit[1]]
+
+    -- A boss this run already has dead can only die again in a fresh copy of
+    -- the dungeon: it was reset (the reset message only reaches whoever reset
+    -- it). Start a new run, with this kill its first.
+    local again = false
+    if hit then
+        for _, index in ipairs(hit[2]) do
+            again = again or run.kills[ns.KillKey(hit[1], index)] ~= nil
+        end
+    else
+        for _, kill in ipairs(run.extra) do again = again or kill.id == encounterID end
+    end
+    if again then
+        ns.charDB.run = NewRun(run.instanceID, run.name)
+        run = ns.charDB.run
+    end
     if hit and hitData and (hitData.parent or hit[1]) == run.instanceID then
         -- A kill in a wing puts you in that wing.
         if hitData.parent then run.wing = hit[1] end
@@ -393,8 +408,7 @@ ns.On("CHAT_MSG_LOOT", function(text)
         if link then
             local itemID = tonumber(link:match("item:(%d+)"))
             if not itemID then return end
-            count = tonumber(count) or 1
-            run.itemCount = run.itemCount + count
+            count = tonumber(count) or 1 -- the whole stack's worth counts
             AddItemValue(run, itemID, count)
             return
         end

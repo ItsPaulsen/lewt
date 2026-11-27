@@ -134,4 +134,29 @@ def chevron_alpha(x, y):
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/chevron.tga", [round(chevron_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
+# reset.tga: a white ↺, 32x32, the same stroke: a circle arrow going round
+# anticlockwise, open at the upper right, its head at the right pointing up.
+# For the widget's reset button.
+RESET_C, RESET_R = (16.0, 16.5), 9.0
+RESET_GAP = (0.0, 55.0)  # degrees (maths angles, y up) left open
+def reset_alpha(x, y):
+    inside = 0
+    for sy in range(SAMPLES):
+        for sx in range(SAMPLES):
+            px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
+            dx, dy = px - RESET_C[0], RESET_C[1] - py  # y up
+            angle = math.degrees(math.atan2(dy, dx)) % 360
+            if RESET_GAP[0] < angle < RESET_GAP[1]:
+                ends = [(RESET_C[0] + RESET_R * math.cos(math.radians(a)), RESET_C[1] - RESET_R * math.sin(math.radians(a))) for a in RESET_GAP]
+                d = min(math.hypot(px - ex, py - ey) for ex, ey in ends)
+            else:
+                d = abs(math.hypot(dx, dy) - RESET_R)
+            tip = (RESET_C[0] + RESET_R, RESET_C[1])  # the arc's end at 0 degrees
+            d = min(d, seg_dist(px, py, tip[0], tip[1], tip[0] - 4.5, tip[1] + 4.5),
+                       seg_dist(px, py, tip[0], tip[1], tip[0] + 4.5, tip[1] + 4.5))
+            if d <= STROKE:
+                inside += 1
+    return inside / (SAMPLES * SAMPLES)
+write_tga(f"{OUT}/reset.tga", [round(reset_alpha(x, y) * 255) for y in range(32) for x in range(32)])
+
 print("Wrote", OUT)

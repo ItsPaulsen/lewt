@@ -15,7 +15,7 @@ A small widget for WoW Forever dungeons and raids, and a window with every dunge
 
 Shown only inside a dungeon or raid.
 
-- **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open Lewt on that boss, scrolled to and highlighted. Rares appear once killed, since they may not spawn.
+- **Bosses:** one portrait each, in order, five to a row. The widget is always one full row wide, so it keeps its size from dungeon to dungeon. Killed bosses turn grey and get a tick. Hover a boss for its loot; click it to open Lewt on that boss, scrolled to and highlighted. Rares sit in a row of their own, faded until one is seen alive, then lit; they don't count toward finishing the run.
 - **Portraits:** Classic bosses have them from the start. Forever's new bosses aren't in any data Lewt can use, so they start as a tile with their first letter, and Lewt learns each one's portrait the first time you see that boss (nameplate, target or mouseover). Learned portraits are kept for your account.
 - **Run time:** starts when you enter. It keeps running if you die and run back, or `/reload`, and stops (in green) when every boss is dead.
 - **Wings:** Dire Maul (East, West, North), Scarlet Monastery (Graveyard, Library, Armory, Cathedral), Blackrock Spire (Lower, Upper) and Stratholme (Living, Undead) are one instance to the game, but Lewt treats each wing as its own dungeon: the widget works out which wing you're in from your subzone (or the first boss you kill) and shows that wing's bosses, so a wing run completes on its own.
@@ -36,7 +36,7 @@ The window's frames aren't built until you first open it, so it costs nothing be
 
 ## Look
 
-One look, always the same: panels with 3px rounded corners and a faint white 1px border (brighter along the top), as EllesmereUI's frame, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the loot window's is near-opaque (#110F0C at 96%, with a faint gradient) for reading. In the loot window, the instance list sits in a darker full-width sidebar (the selected row gets a bronze bar and a wash that fades to the right, as in EllesmereUI's menu), a 1px line separates bosses from loot, and the window casts a soft shadow.
+One look, always the same: panels with 3px rounded corners and a faint white 1px border (brighter along the top), as EllesmereUI's frame, round boss portraits with a 1px ring, square item icons, the Expressway font and a soft bronze accent (#DCA77F). The widget's surface is light (#020202 at 80%) so the game shows through during a run; the loot window's is near-opaque neutral #111111 at 96% (a touch lighter at the top), as EllesmereUI's Dark Mode frames, for reading. In the loot window, the instance list sits in a darker full-width sidebar (the selected row gets a bronze bar and a wash that fades to the right, as in EllesmereUI's menu), a 1px line separates bosses from loot, and the window casts a soft shadow.
 
 ## Commands
 

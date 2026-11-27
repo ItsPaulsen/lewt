@@ -196,12 +196,20 @@ Check(run.money == 250, "vendor money doesn't count")
 
 itemCache[273289] = true
 Fire("CHAT_MSG_LOOT", "You receive loot: |cff1eff00|Hitem:273289::|h[Ogre Loincloth]|h|rx2.")
-Check(run.itemCount == 2 and run.itemValue == 2468, "looted items add their vendor value")
+Check(run.itemValue == 2468, "a looted stack adds the whole stack's vendor value")
 
 for _, id in ipairs({ 2742, 2743, 2745, 2744, 2747, 2746 }) do
     Fire("ENCOUNTER_END", id, "Boss", 1, 5, 1)
 end
 Check(run.completedAt ~= nil, "killing every tracked boss completes the run")
+
+-- A boss this run already has dead dies again: the dungeon was reset, so a
+-- new run starts with that kill.
+Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1)
+local fresh = ns.CurrentRun()
+Check(fresh ~= run and fresh.kills[ns.KillKey(36, 1)] ~= nil and fresh.completedAt == nil,
+    "killing a dead boss again starts a new run with that kill")
+ns.charDB.run = run -- back to the first run for the checks below
 
 -- Leaving and coming back resumes; a reset starts over.
 instance.inside = false

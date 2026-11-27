@@ -743,10 +743,11 @@ for id, byBoss in pairs(EXTRA_LOOT) do
     end
 end
 
--- Items for Forever's weekly dungeon quests, which rotate between dungeons
--- each week: left out of the loot, as they're only worth having the week
--- their quest is up. Add each new week's item here.
-local WEEKLY = {
+-- Items left out of the loot: Forever's weekly dungeon quest items (they
+-- rotate between dungeons each week, so they're only worth having the week
+-- their quest is up; add each new week's here), and items no longer worth
+-- listing.
+local HIDDEN = {
     [272028] = true, -- Freya's Sigil (The Shaper's Terrace, Nanaya)
     [10454] = true,  -- Essence of Eranikus (Sunken Temple, Shade of Eranikus)
     -- Not weekly, but gone from Forever all the same (AtlasLoot: obsolete).
@@ -759,7 +760,7 @@ for _, instance in pairs(instances) do
     for _, boss in ipairs(instance.bosses) do
         local kept = {}
         for _, itemID in ipairs(boss.loot) do
-            if not WEEKLY[itemID] then table.insert(kept, itemID) end
+            if not HIDDEN[itemID] then table.insert(kept, itemID) end
         end
         boss.loot = kept
     end

@@ -14,7 +14,6 @@ function ns.FakeRun(instanceID)
         extra = {},
         money = 12408,
         itemValue = 30400,
-        itemCount = 9,
     }
     local tracked = {}
     for index, boss in ipairs(data.bosses) do

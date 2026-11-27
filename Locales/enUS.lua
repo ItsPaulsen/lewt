@@ -14,7 +14,7 @@ local L = ns.L
 L.EMPTY = "Kills show up here"
 L.GOLD_SUMMARY = "Gold Summary"
 L.LOOTED_GOLD = "Looted gold"
-L.ITEMS_COUNT = "Vendor items (%d)"
+L.VENDOR_VALUE = "Vendor value"
 L.KILLED_AT = "Killed at %s"
 L.SPOTTED_AT = "Spotted at %s" -- a rare, first seen alive
 L.LOOT = "Loot"
@@ -24,6 +24,8 @@ L.CMD_HELP = "/lewt opens Lewt, where you can also show and move the widget. Als
 L.CMD_SHOWN = "Widget shown in dungeons and raids."
 L.CMD_HIDDEN = "Widget hidden. Turn it back on in /lewt."
 L.CMD_RESET = "Run reset."
+L.RESET_RUN = "Start the run over"
+L.RESET_RUN_HINT = "Clears the time, kills and gold. Lewt also does this itself when a boss you've killed dies again."
 L.COMPARTMENT_HINT = "Click to browse loot"
 L.COMPARTMENT_HINT_RIGHT = "Right-click to show or hide the widget"
 

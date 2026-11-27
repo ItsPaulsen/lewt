@@ -69,7 +69,7 @@ local function Build()
     local SIDE_TEXT_RIGHT = PAD + ROW_INSET
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
-    local SEARCH_BG = { 0.030, 0.023, 0.018, 0.35 }
+    local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
     -- Every bordered control (search field, close box, checkboxes) shares
     -- one border: white at 10% at rest, lifting to 20% on hover or focus.
     local BORDER_REST, BORDER_HOVER = { 1, 1, 1, 0.10 }, { 1, 1, 1, 0.20 }
@@ -356,7 +356,7 @@ local function Build()
     -- concentric with the item icon's (its 3px radius plus the 4px the icon
     -- is inset), so the two curves run parallel. No border, no bar: it isn't
     -- a selection. Returns an object with Show and Hide.
-    local HOVER_BG, CLEAR = { 0.85, 0.95, 0.90, 0.04 }, { 0, 0, 0, 0 }
+    local HOVER_BG, CLEAR = { 1, 1, 1, 0.04 }, { 0, 0, 0, 0 }
     local function AddHover(row)
         local surface = CreateFrame("Frame", nil, row)
         surface:SetAllPoints()
@@ -378,7 +378,7 @@ local function Build()
     -- get() reads the setting; a click flips it and calls row.onChange (set
     -- later, where the renderers exist).
     local BOX, BOX_INSET = 14, 3
-    local BOX_BG = { 0.15, 0.14, 0.13, 1 }
+    local BOX_BG = { 0.14, 0.14, 0.14, 1 }
     local function UpdateCheckbox(row)
         local on = row.get()
         row.fill:SetShown(on)
@@ -575,7 +575,7 @@ local function Build()
     -- a half pixel would blur).
     local function BarWidth(row) return 3 * ns.Pixel(row) end
     local NAV_TEXT_A, NAV_HOVER_A, NAV_SELECTED_A = 0.6, 0.86, 1
-    local NAV_HOVER_RGB = { 0.85, 0.95, 0.90 }
+    local NAV_HOVER_RGB = { 1, 1, 1 } -- neutral white, no tint
 
     local function Fade(texture, r, g, b, startA)
         ns.Gradient(texture, "HORIZONTAL", { r, g, b, startA }, { r, g, b, 0 })

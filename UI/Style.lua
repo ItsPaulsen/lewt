@@ -32,10 +32,11 @@ local STYLE = {
     fontSize = 11,  -- condensed, like AtlasLoot; secondary numbers go one smaller
     -- HUD surface (the widget): light over the game, so the world shows through.
     bg = { 2 / 255, 2 / 255, 2 / 255, 0.80 },
-    -- Window surface (the browser): near-opaque for reading, in EllesmereUI's
-    -- warm near-black (#110F0C), a touch lighter at the top for depth.
-    windowBg = { 0.069, 0.058, 0.047, 0.96 },
-    windowBgTop = { 0.098, 0.085, 0.071, 0.96 },
+    -- Window surface (the loot window): near-opaque for reading, neutral as
+    -- EllesmereUI's Dark Mode frames (#111111, no warm tint), a touch lighter
+    -- at the top for depth.
+    windowBg = { 0x11 / 255, 0x11 / 255, 0x11 / 255, 0.96 },     -- #111111
+    windowBgTop = { 0x17 / 255, 0x17 / 255, 0x17 / 255, 0.96 },  -- #171717
     -- The browser's sidebar (navigation): a black wash over the window surface.
     sidebarBg = { 0, 0, 0, 0.30 },
     -- The panel border, as EllesmereUI's "Original" frame (measured from its
@@ -340,6 +341,7 @@ ns.ICON_MASK = CORNERS .. "rounded-mask"
 -- A × (close, clear search) as one white image, tinted where it's used.
 ns.CROSS = CORNERS .. "cross"
 ns.CHEVRON = CORNERS .. "chevron" -- ›, for the breadcrumb
+ns.RESET = CORNERS .. "reset" -- ↺, the widget's reset button
 ns.ARROW = CORNERS .. "arrow" -- ↙, flipped both ways with SetTexCoord for ↗
 
 -- A sidebar: a darker, full-height strip down a window's left side, inside its

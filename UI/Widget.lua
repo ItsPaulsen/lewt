@@ -26,6 +26,7 @@ local PER_ROW = 5      -- portraits per row before wrapping
 local CONTENT_W = PER_ROW * ICON + (PER_ROW - 1) * GAP -- one full row: 184
 local CHECK = 12       -- killed tick size
 local GLOW = 2          -- a spotted rare's ring, outside the portrait
+local RESET_SIZE = 12  -- the ↺ button, the title row's height
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
 
 local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
@@ -42,9 +43,18 @@ if frame.SetDontSavePosition then frame:SetDontSavePosition(true) end
 -- Chrome: a surface and a 1px border, coloured by the style.
 local ApplyChrome = ns.CreateChrome(frame)
 
+-- Reset: a muted ↺ at the title row's end that starts the run over, for
+-- when Lewt can't tell the dungeon was reset. Only on a real run.
+local reset = CreateFrame("Button", nil, frame)
+reset:SetSize(RESET_SIZE, RESET_SIZE)
+reset:SetPoint("TOPRIGHT", -PAD, -PAD)
+reset.icon = reset:CreateTexture(nil, "ARTWORK")
+reset.icon:SetAllPoints()
+reset.icon:SetTexture(ns.RESET)
+
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 title:SetPoint("TOPLEFT", PAD, -PAD)
-title:SetPoint("RIGHT", -PAD, 0)
+title:SetPoint("RIGHT", reset, "LEFT", -GAP, 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 
@@ -297,7 +307,7 @@ footer:SetScript("OnEnter", function(self)
     GameTooltip:AddLine(L.GOLD_SUMMARY, 1, 1, 1)
     TooltipGap(4)
     GameTooltip:AddDoubleLine(L.LOOTED_GOLD, Money(run.money), 0.6, 0.6, 0.6, 1, 1, 1)
-    GameTooltip:AddDoubleLine(L.ITEMS_COUNT:format(run.itemCount), Money(run.itemValue), 0.6, 0.6, 0.6, 1, 1, 1)
+    GameTooltip:AddDoubleLine(L.VENDOR_VALUE, Money(run.itemValue), 0.6, 0.6, 0.6, 1, 1, 1)
     GameTooltip:Show()
     CenterTitle()
 end)
@@ -337,6 +347,25 @@ local function Entries(run)
 end
 
 local colors -- the active style's colours, set in ApplyStyle()
+
+local function TintReset(hover)
+    if colors then reset.icon:SetVertexColor(unpack(hover and colors.value or colors.label)) end
+end
+reset:SetScript("OnEnter", function(self)
+    TintReset(true)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L.RESET_RUN, 1, 1, 1)
+    GameTooltip:AddLine(L.RESET_RUN_HINT, 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end)
+reset:SetScript("OnLeave", function()
+    TintReset(false)
+    GameTooltip:Hide()
+end)
+reset:SetScript("OnClick", function()
+    GameTooltip:Hide()
+    ns.ResetRun()
+end)
 
 local function UpdateTimer()
     local run = ns.DisplayRun()
@@ -384,6 +413,8 @@ local function Layout()
     -- In a wing, the wing's name ("Dire Maul East"); otherwise the game's.
     local data = ns.InstanceData(run)
     title:SetText(data and data.parent and data.name or run.name or "")
+    reset:SetShown(run == ns.CurrentRun()) -- not on the browser's sample run
+    TintReset(reset:IsMouseOver())
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))
 
