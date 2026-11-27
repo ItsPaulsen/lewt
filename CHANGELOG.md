@@ -2,12 +2,13 @@
 
 ## Unreleased
 
+- The widget can be dragged any time, not only while Lewt is open.
 - The loot window is fully opaque, so its list fades no longer flicker at the edge when the window is dragged.
-- The ↺ shows on the sample widget too.
+- The ↺ shows on the sample widget too, redrawn in the shape of Tabler's reload icon.
 - The loot column shows a thin scroll bar when its loot doesn't fit, as EllesmereUI's: drag it, or scroll as before.
 - The dungeon list's fades and rows end on the sidebar's exact pixel edge, so no sliver shows as the window moves.
 - Epic drops sit a group apart above the rare ones.
-- The Gold Summary shows "Vendor value" (what your loot sells for) instead of "Vendor items (n)", whose count mostly measured trash.
+- The Gold Summary shows "Vendor gold" (what your loot sells for) instead of "Vendor items (n)", whose count mostly measured trash.
 - A run starts over by itself when a boss it has dead dies again (the dungeon was reset, even if you didn't see the reset message). The widget has a ↺ button to start it over by hand.
 - The loot window is neutral dark grey (#111111), like EllesmereUI's Dark Mode frames, instead of warm brown-black.
 - The space between loot groups is half a row.

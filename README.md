@@ -48,7 +48,7 @@ One look, always the same: panels with 3px rounded corners and a faint white 1px
 
 In the addons button by the minimap: click to open Lewt, right-click to show or hide the widget.
 
-While Lewt is open, the widget shows too (a sample run when you're not in an instance), and you can drag it into place. "Show widget", a checkbox at the bottom of the dungeon list, turns it on or off.
+The widget can be dragged into place any time. While Lewt is open, it shows too (a sample run when you're not in an instance). "Show widget", a checkbox at the bottom of the dungeon list, turns it on or off.
 
 ## Install (development)
 

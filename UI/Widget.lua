@@ -473,13 +473,11 @@ local function RestorePosition()
     frame:SetPoint(point, UIParent, relativePoint, x, y)
 end
 
+-- Drag it anywhere, any time (by its surface, portraits or footer). A
+-- drag only starts after the mouse moves a little, so clicks stay clicks.
 frame:SetScript("OnDragStart", function(self)
-    -- Movable only while the browser is open, so it never moves by accident
-    -- during a run.
-    if ns.preview then
-        self.dragging = true
-        self:StartMoving()
-    end
+    self.dragging = true
+    self:StartMoving()
 end)
 
 frame:SetScript("OnDragStop", function(self)
