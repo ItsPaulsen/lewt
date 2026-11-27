@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+- The space between loot groups is half a row.
+- A single recipe sits with the other extras instead of a group of its own (Quartermaster Zigris: Plans: Annihilator by the footlocker).
+- Books sit with the quest items, not with the profession recipes (The Beast).
+- Gordok Green Grog and Kreeg's Stout Beatdown say "Food & Drink".
 - Darkmoon aces (Warlords, Portals, Elementals, Beasts) open their deck: the deck and its card on top, all eight cards under.
 - Recipes are a group of their own, a row apart from the other extras (Knot Thimblejack's Cache: patterns, then Gordok Ogre Suit and Ogre Tannin).
-- Food and drink sit apart below the drops (Stomper Kreeg's drinks, after Kreeg's Mug). Volatile Rum is gone, as it's no longer in the game.
+- Food and drink sit apart below the drops (Stomper Kreeg's drinks, after Kreeg's Mug). Volatile Rum is gone, as it's no longer in the game, and so are the plain drinks Evermurky and Molasses Firewater.
 - Green drops sit a row apart below the rare ones, as AtlasLoot lays them out (Guard Mol'dar).
 - Toys say "Toy" (Piccolo of the Flaming Fire).
 - Items for Forever's weekly dungeon quests are left out of the loot (Freya's Sigil, Essence of Eranikus), as they rotate.

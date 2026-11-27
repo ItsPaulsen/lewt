@@ -751,6 +751,9 @@ local WEEKLY = {
     [10454] = true,  -- Essence of Eranikus (Sunken Temple, Shade of Eranikus)
     -- Not weekly, but gone from Forever all the same (AtlasLoot: obsolete).
     [9260] = true,   -- Volatile Rum (Dire Maul North, sold by Stomper Kreeg)
+    -- Plain drinks Stomper Kreeg sells, nothing to plan around.
+    [18287] = true,  -- Evermurky
+    [18288] = true,  -- Molasses Firewater
 }
 for _, instance in pairs(instances) do
     for _, boss in ipairs(instance.bosses) do

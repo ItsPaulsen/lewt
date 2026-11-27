@@ -56,6 +56,7 @@ local function Build()
     local PORTRAIT = 28    -- boss avatars, a little larger than item icons
     local ITEM_ROW_H = 32
     local ITEM_ICON = 24 -- inset 4 in its row, as before
+    local GROUP_GAP = ITEM_ROW_H / 2 -- between groups of loot: half a row
     -- The sidebar: column 1, full height from the window's left edge to
     -- halfway across the gap to the bosses. Its rows run the full width,
     -- their text kept where the column's content starts.
@@ -935,7 +936,14 @@ local function Build()
         if SetOf(itemID) then return "|cff00ff00" .. L.SET_ITEM .. "|r " .. text end
         return text
     end
+    -- Items the game files oddly, named by hand: Gordok Green Grog and
+    -- Kreeg's Stout Beatdown are drinks the game calls "Other".
+    local LABEL = {
+        [18269] = L.FOOD_DRINK, -- Gordok Green Grog
+        [18284] = L.FOOD_DRINK, -- Kreeg's Stout Beatdown
+    }
     PlainSlotText = function(itemID)
+        if LABEL[itemID] then return LABEL[itemID] end
         if not GetItemInfoInstant then return "" end
         local _, itemType, subType, equipLoc, _, classID, subclassID = GetItemInfoInstant(itemID)
         local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
@@ -1247,13 +1255,16 @@ local function Build()
         -- Righteous Orb), recipes (9), quest items (12), keys (13),
         -- miscellaneous (15: Amber Voodoo Feather) and items that lead to
         -- more (book halves). Gear (class 2, 4) always stays with the drops.
-        -- Groups, a row's space between each, as AtlasLoot lays them out:
+        -- Groups, half a row's space between each, as AtlasLoot lays them out:
         -- rare and better drops, then green and lower ones (Guard Mol'dar:
-        -- five blues, then greens), then recipes, then the other extras
-        -- above (Knot Thimblejack's Cache: the patterns, then Gordok Ogre
-        -- Suit and Ogre Tannin).
+        -- five blues, then greens), then profession recipes when there are
+        -- several, then the other extras above, books among them (Knot
+        -- Thimblejack's Cache: the patterns, then Gordok Ogre Suit and Ogre
+        -- Tannin; The Beast: its book with the quest items).
         local groups = { {}, {}, {}, {} }
-        for _, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
+        local order = {} -- item ID -> its place in AtlasLoot's list
+        for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
+            order[itemID] = position
             if not absent[itemID] then
                 local classID = GetItemInfoInstant and select(6, GetItemInfoInstant(itemID))
                 local gear = classID == 2 or classID == 4
@@ -1264,8 +1275,9 @@ local function Build()
                 -- a rare drop, and moves down when it turns out green.
                 local quality = select(3, GetItemInfo(itemID))
                 local group
-                if classID == 9 and not gear then
-                    group = 3
+                local subclassID = GetItemInfoInstant and select(7, GetItemInfoInstant(itemID))
+                if classID == 9 and subclassID ~= 0 then
+                    group = 3 -- profession recipes; books (subclass 0) go with the extras
                 elseif apart then
                     group = 4
                 else
@@ -1274,10 +1286,17 @@ local function Build()
                 table.insert(groups[group], itemID)
             end
         end
+        -- A lone recipe isn't a group of its own: it joins the other extras,
+        -- in AtlasLoot's order (Zigris: Plans: Annihilator by his footlocker).
+        if #groups[3] == 1 then
+            table.insert(groups[4], groups[3][1])
+            table.sort(groups[4], function(a, b) return order[a] < order[b] end)
+            groups[3] = {}
+        end
         local loot, itemY, y = {}, {}, 0
         for _, group in ipairs(groups) do
             if #group > 0 then
-                if #loot > 0 then y = y + ITEM_ROW_H end -- the space before a group
+                if #loot > 0 then y = y + GROUP_GAP end -- the space before a group
                 for _, itemID in ipairs(group) do
                     table.insert(loot, itemID)
                     itemY[#loot] = y
