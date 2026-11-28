@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: Lewt
 ## Notes: A light dungeon and raid tracker, and every dungeon's loot in one window (/lewt).
+## Category: Loot
 ## Author: Kristian Paulsen
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1833099
