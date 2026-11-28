@@ -65,9 +65,13 @@ function ns.InstanceData(run)
     return run and ns.INSTANCES[ns.DataID(run)]
 end
 
--- Kills are kept per data entry and boss: "36:1", "429001:3".
+-- A boss's key in a run's kills (and spotted rares): its entry and its name,
+-- not its place in the list, so a run in progress keeps its kills when an
+-- update reorders the bosses.
 function ns.KillKey(dataID, index)
-    return dataID .. ":" .. index
+    local instance = ns.INSTANCES[dataID]
+    local boss = instance and instance.bosses[index]
+    return dataID .. ":" .. (boss and boss.name or index)
 end
 
 -- Item IDs for one boss (Data/Loot.lua).

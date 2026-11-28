@@ -331,8 +331,10 @@ local function Entries(run)
             local key = ns.KillKey(dataID, index)
             local entry = { boss = boss, kill = run.kills[key], index = index, key = key }
             if boss.rare then entry.spotted = run.spotted and run.spotted[key] end
-            -- The other faction's bosses are friendly to you: not shown.
-            if ns.ForMyFaction(boss) then
+            -- The other faction's bosses are friendly to you, and summons
+            -- (Tier 0.5) are seldom fought: neither shows, though a summon
+            -- shows once it's been killed.
+            if ns.ForMyFaction(boss) and (not boss.summon or entry.kill) then
                 if boss.rare then
                     table.insert(rares, entry)
                 elseif ns.IsTracked(boss) then

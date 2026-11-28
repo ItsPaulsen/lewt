@@ -478,6 +478,9 @@ local EXTRA_BOSSES = {
     [3039] = { -- Krol'dok Stronghold
         { name = "Kroog", npc = 262716, rare = true }, -- a rare elite there
     },
+    [2974] = { -- Blackmaw Hold: a named NPC with drops of its own (Wowhead)
+        { name = "Mopes", npc = 247412, rare = true },
+    },
     [3001] = { -- The Shaper's Terrace: a rare elite with a kill event, not a boss
         { name = "King Op", rare = true },
     },
@@ -492,8 +495,8 @@ local EXTRA_BOSSES = {
 -- each instance's Wowhead zone page ("Drops", and each item's own page where
 -- it has several sources). Added to AtlasLoot's loot, never in place of it:
 -- items already listed are skipped, so these merge away as AtlasLoot catches
--- up. Trash and zone-wide drops are left out. Checked 2026-11-26 against
--- every Forever dungeon but Blackmaw Hold (Wowhead asked for verification).
+-- up. Trash and zone-wide drops are left out. Checked 2026-11-28 against
+-- every Forever dungeon.
 local EXTRA_LOOT = {
     [3001] = { -- The Shaper's Terrace, wowhead.com/forever/zone=16667
         ["Titanosaur"] = { 280009, 280010, 280011 },
@@ -508,6 +511,10 @@ local EXTRA_LOOT = {
         ["Vitrix"] = { 280026, 280027, 280028, 280029, 280031, 280032 },
         ["Izha'Rel and Tor'Rel"] = { 280012, 280013, 280014 },
         ["Nanaya"] = { 280023, 280024, 280025, 272028, 273116, 273128 },
+    },
+    [2974] = { -- Blackmaw Hold, wowhead.com/forever/zone=16554
+        ["Elder Shaman Bloodmane"] = { 280069 }, -- Shamanic Wristguards
+        ["Mopes"] = { 280081, 280082 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
@@ -769,6 +776,8 @@ end
 local HIDDEN = {
     [272028] = true, -- Freya's Sigil (The Shaper's Terrace, Nanaya)
     [10454] = true,  -- Essence of Eranikus (Sunken Temple, Shade of Eranikus)
+    [286415] = true, -- Reliquary of Tyr (Blackmaw Hold, Elder Shaman Bloodmane)
+    [272027] = true, -- Mark of Xavius (Blackmaw Hold, Varrox Bleakhoof)
     -- Not weekly, but gone from Forever all the same (AtlasLoot: obsolete).
     [9260] = true,   -- Volatile Rum (Dire Maul North, sold by Stomper Kreeg)
     -- Plain drinks Stomper Kreeg sells, nothing to plan around.

@@ -513,6 +513,7 @@ ns.INSTANCES = {
             { name = "Moontouched Wanderer", display = 12235 },
             { name = "Gortek the Apprentice", display = 145808, rare = true },
             { name = "Tunnelweb Matriarch", display = 2424, rare = true },
+            { name = "Mopes", display = 130499, rare = true },
             { name = "Withermaw", encounters = { 3315 }, display = 140708 },
             { name = "Elder Shaman Bloodmane", encounters = { 3327 }, display = 130440 },
             { name = "Blackmaw Behemoth", encounters = { 3323 }, display = 130436 },

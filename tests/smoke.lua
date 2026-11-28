@@ -194,6 +194,7 @@ Check(run and run.instanceID == 36, "entering Deadmines starts a run")
 
 Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 1)
 Check(run.kills[ns.KillKey(36, 1)] ~= nil, "Rhahk'Zor's kill is recorded")
+Check(ns.KillKey(36, 1) == "36:Rhahk'Zor", "kills are kept by boss name, so a reorder keeps them")
 Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 0)
 Fire("ENCOUNTER_END", 99999, "Mystery Boss", 1, 5, 1)
 Check(#run.extra == 1, "an unknown boss kill is kept")
