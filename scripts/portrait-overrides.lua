@@ -111,6 +111,9 @@ return {
         ["Nanaya"] = { display = 143832, npc = 261809, source = "wowhead.com/forever/npc=261809" },
         ["Izha'Rel and Tor'Rel"] = { display = 143039, npc = 261811, source = "wowhead.com/forever/npc=261811" }, -- Tor'Rel
     },
+    ["Stratholme"] = {
+        ["Sothos and Jarien"] = { display = 16003, npc = 16102, source = "wowhead.com/forever/npc=16102" }, -- Sothos
+    },
     ["Scholomance"] = {
         ["Kormok"] = { display = 16020, npc = 16118, source = "wowhead.com/forever/npc=16118" },
     },

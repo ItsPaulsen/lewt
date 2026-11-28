@@ -898,6 +898,10 @@ local function Build()
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
+        -- A second line under the name, for a summon ("Tier 0.5 summon").
+        row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        row.sub:SetJustifyH("LEFT")
+        row.sub:SetWordWrap(false)
         -- Rares: the game's own rare marker (the silver dragon from nameplates,
         -- as AtlasLoot uses) at the end of the row; the word "Rare" where the
         -- client lacks that atlas.
@@ -985,7 +989,24 @@ local function Build()
             if not compact then row.avatar:Draw(selected, boss) end
             row.name:SetText(boss.name)
             row.name:ClearAllPoints()
-            row.name:SetPoint("LEFT", nameX, 0)
+            -- A summon's name sits over a muted "Tier 0.5 summon" line, the
+            -- pair centred on the portrait, as an item's name over its slot.
+            -- Compact rows are one line.
+            local sub = boss.summon and not compact
+            row.sub:SetShown(sub)
+            if sub then
+                ns.StyleText(row.sub, "label", style, colors, style.fontSize - 1)
+                row.sub:SetText(L.SUMMON)
+                row.name:SetHeight(style.line)
+                row.sub:SetHeight(style.line - 1)
+                row.name:SetPoint("BOTTOMLEFT", row, "LEFT", nameX, 0)
+                row.sub:ClearAllPoints()
+                row.sub:SetPoint("TOPLEFT", row, "LEFT", nameX, 0)
+                row.sub:SetPoint("RIGHT", -ROW_INSET, 0)
+            else
+                row.name:SetHeight(0)
+                row.name:SetPoint("LEFT", nameX, 0)
+            end
             row.tag:SetShown(boss.rare == true)
             row.name:SetPoint("RIGHT", boss.rare and row.tag or row, boss.rare and "LEFT" or "RIGHT",
                 boss.rare and -GAP or -ROW_INSET, 0)

@@ -58,4 +58,5 @@ L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a 
 L.LOOT_PENDING = "Loot unknown"
 L.LOOT_PENDING_WHY = "Not known for Forever yet"
 L.NO_RESULTS = "Nothing matches"
+L.SUMMON = "Tier 0.5 summon" -- under a summoned boss's name in the boss list
 L.RARE = "Rare"

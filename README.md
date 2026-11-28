@@ -87,10 +87,10 @@ Hand-kept lists in `scripts/build-data.lua` cover what the sources miss: merged 
 ### Release
 
 ```bash
-git tag v0.3.0 && git push --tags
+git tag 0.3.3 && git push --tags
 ```
 
-The packager builds the zip and attaches it to a GitHub release. CurseForge needs its project ID in `Lewt.toc` and a `CF_API_KEY` secret.
+The packager builds "Lewt 0.3.3" and publishes it to GitHub and CurseForge (project 1833099). Tag `0.4.0-beta1` for a beta.
 
 ### Rules
 

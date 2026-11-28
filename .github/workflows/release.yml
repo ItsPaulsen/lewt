@@ -1,11 +1,12 @@
-# Push a tag like v0.1.0 to build the addon zip and publish it.
+# Push a version tag (0.3.3, or 0.4.0-beta1 for a beta) to build the addon
+# zip and publish it to GitHub and CurseForge, as "Lewt 0.3.3".
 # Publishing to CurseForge or Wago needs a project ID in Lewt.toc
 # (## X-Curse-Project-ID / ## X-Wago-ID) and the matching secret in the repo.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["[0-9]*", "v*"]
 
 jobs:
   release:
@@ -17,6 +18,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: BigWigsMods/packager@v2
+        with:
+          # File label "Lewt 0.3.3", zip "Lewt-0.3.3.zip".
+          args: -n "Lewt {project-version}:{package-name}-{project-version}"
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
