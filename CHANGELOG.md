@@ -1,8 +1,10 @@
-**Unreleased**
-- Blackmaw Hold: Mopes (rare) and a missing drop from Elder Shaman Bloodmane.
-- A run keeps its kills when an update reorders the bosses.
+**0.3.3**
+- Summons show "Tier 0.5 summon" under their name.
 - Summons show on the widget only once killed.
-- Summons show "Tier 0.5 summon" under their name; Sothos and Jarien have a portrait.
+- Sothos and Jarien have a portrait.
+- Mopes added to Blackmaw Hold.
+- A run keeps its kills after an update.
+- Listed under Loot in the addon list.
 
 **0.3.2**
 - Tier 0.5 summons with their loot.
