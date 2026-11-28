@@ -960,8 +960,19 @@ local function Build()
             heading:SetText(instance.name .. " " .. chevron .. " |cffffffff" .. current.name .. "|r")
         end
 
+        -- Summoned Tier 0.5 bosses (Theldren, Sothos and Jarien) last, half a
+        -- row apart, as the loot's groups are.
+        local bosses, summons = {}, {}
+        for _, index in ipairs(shown) do
+            table.insert(instance.bosses[index].summon and summons or bosses, index)
+        end
+        local firstSummon = #bosses > 0 and #summons > 0 and #bosses + 1 or nil
+        for _, index in ipairs(summons) do table.insert(bosses, index) end
+        shown = bosses
+
         local y, selectedY = 0, nil
         for i, index in ipairs(shown) do
+            if i == firstSummon then y = y + GROUP_GAP end
             local boss, row = instance.bosses[index], BossRow(i)
             row.index = index
             ns.StyleText(row.name, "value", style, colors)

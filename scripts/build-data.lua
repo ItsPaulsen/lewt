@@ -300,8 +300,16 @@ local DROP = {
     ["Blood Steward of Kirtonos"] = true, -- Scholomance: Blood of Innocents, to summon Kirtonos
 }
 
+-- AtlasLoot's Tier 0.5 summons ("Theldren - Tier 0.5 Sets"): bosses you
+-- summon for the dungeon set upgrade quest. AtlasLoot files them as extra
+-- lists; Lewt lists them as bosses, at the bottom, apart.
+local function IsSummon(entry)
+    return type(entry) == "table" and type(entry.name) == "string" and entry.name:find("Tier 0%.5") ~= nil
+end
+
 local function IsBoss(entry)
     if type(entry) ~= "table" or type(entry.name) ~= "string" then return false end
+    if IsSummon(entry) then return true end
     if entry.ExtraList or entry.IgnoreAsSource then return false end
     local key = Key(entry.name)
     -- Trash lists and AtlasLoot's "loot coming soon" placeholders aren't bosses.
@@ -426,7 +434,7 @@ for _, item in ipairs(entries) do
         end
 
         for _, bossEntry in ipairs(entry.items) do
-            local cleanName = IsBoss(bossEntry) and (bossEntry.name:gsub("%s+$", ""))
+            local cleanName = IsBoss(bossEntry) and (bossEntry.name:gsub(" %- Tier 0%.5.*$", ""):gsub("'s Heirlooms$", ""):gsub("%s+$", ""))
             if cleanName and not DROP[cleanName] then
                 local split = SPLIT[cleanName]
                 if split then
@@ -452,6 +460,11 @@ for _, item in ipairs(entries) do
                 else
                     local merged = MERGE[cleanName]
                     AddBoss(bossEntry, merged or cleanName, ItemIDs(bossEntry), merged)
+                    if IsSummon(bossEntry) then
+                        for _, boss in ipairs(instance.bosses) do
+                            if SameName(boss.name, cleanName) then boss.summon = true end
+                        end
+                    end
                 end
             end
         end
@@ -829,17 +842,20 @@ local HEADER = [[
 
 -- Wings AtlasLoot keeps in a single entry: split by hand here, by boss.
 -- Each wing's subzones are its bosses' (AtlasLoot gives one per boss), so the
--- widget can still tell where you are. Names follow DungeonJournal and
--- Wowhead ("Living Side" / "Undead Side").
+-- widget can still tell where you are.
 local MANUAL_WINGS = {
     [329] = { -- Stratholme
-        { name = "Stratholme: Living", bosses = { "Skul", "Stratholme Courier", "Ezra Grimm",
-            "Hearthsinger Forresten", "The Unforgiven", "Postmaster Malown", "Timmy the Cruel",
-            "Malor the Zealous", "Crimson Hammersmith", "Cannon Master Willey",
-            "Archivist Galford", "Balnazzar" } },
-        { name = "Stratholme: Undead", bosses = { "Magistrate Barthilas", "Stonespine",
-            "Baroness Anastari", "Black Guard Swordsmith", "Nerub'enkan", "Maleki the Pallid",
-            "Ramstein the Gorger", "Baron Rivendare" } },
+        -- In the order you meet them, as DungeonJournal lists them (AtlasLoot
+        -- goes by its map numbers, which put Magistrate Barthilas first).
+        -- The Black Guard Swordsmith and Crimson Hammersmith, which DJ leaves
+        -- out, go where they're met.
+        { name = "Stratholme: Living", bosses = { "Skul", "Stratholme Courier",
+            "Hearthsinger Forresten", "The Unforgiven", "Timmy the Cruel", "Malor the Zealous",
+            "Postmaster Malown", "Ezra Grimm", "Crimson Hammersmith", "Cannon Master Willey",
+            "Archivist Galford", "Balnazzar", "Sothos and Jarien" } },
+        { name = "Stratholme: Undead", bosses = { "Stonespine", "Nerub'enkan",
+            "Baroness Anastari", "Maleki the Pallid", "Magistrate Barthilas",
+            "Ramstein the Gorger", "Black Guard Swordsmith", "Baron Rivendare" } },
     },
 }
 report.wingless = {}
@@ -896,6 +912,44 @@ for _, id in ipairs(ids) do
     end
 end
 
+-- Bosses in the order you meet them, as DungeonJournal lists them (AtlasLoot
+-- mostly follows its map numbers). By entry name; a boss not listed stays
+-- right after the listed one it followed in AtlasLoot's order (summons go
+-- last in the window anyway). Entries not here keep AtlasLoot's order.
+local ROUTE = {
+    ["Alcaz Prison"] = { "Overseer Wrex", "The Questioner", "Tidemistress Ca'zass", "Katerina the Cleaner", "Blazeroar" },
+    ["Blackfathom Deeps"] = { "Ghamoo-ra", "Lady Sarevess", "Gelihast", "Lorgus Jett", "Old Serra'kis", "Twilight Lord Kelris", "Aku'mai" },
+    ["Blackmaw Hold"] = { "Impaan the Imprisoner", "Bonesnout the Unbroken", "Moontouched Wanderer", "Gortek the Apprentice", "Tunnelweb Matriarch", "Withermaw", "Elder Shaman Bloodmane", "Blackmaw Behemoth", "Unbound Spirit", "Varrox Bleakhoof" },
+    ["Blackrock Depths"] = { "High Interrogator Gerstahn", "Lord Roccor", "Houndmaster Grebmar", "Pyromancer Loregrain", "Fineous Darkvire", "Warder Stilgiss", "Lord Incendius", "Bael'Gar", "General Angerforge", "Golem Lord Argelmach", "Hurley Blackbreath", "Phalanx", "Ribbly Screwspigot", "Plugger Spazzring", "Ambassador Flamelash", "Panzor the Invincible", "The Seven", "Magmus", "Princess Moira Bronzebeard", "Emperor Dagran Thaurissan" },
+    ["City of Dalaran"] = { "Atrexis the Grave Knight", "Arcane Anomaly", "Fel Ancient", "Unstable Sentinel", "Mana Devourer", "Arcanic Enigma", "Lyn the Ignored", "Shade of the Archmage" },
+    ["Deadmines"] = { "Rhahk'Zor", "Miner Johnson", "Sneed's Shredder", "Sneed", "Gilnid", "Mr. Smite", "Captain Greenskin", "Edwin VanCleef", "Cookie" },
+    ["Dire Maul: North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok", "Knot Thimblejack's Cache" },
+    ["Dire Maul: West"] = { "Tendris Warpwood", "Tsu'zee", "Magister Kalendris", "Illyanna Ravenoak", "Immol'thar", "Prince Tortheldrin" },
+    ["Gnomeregan"] = { "Grubbis", "Viscous Fallout", "Electrocutioner 6000", "Crowd Pummeler 9-60", "Mekgineer Thermaplugg", "Dark Iron Ambassador" },
+    ["Krol'dok Stronghold"] = { "Slavecrusher Grox", "Twilight Commander Zarmok", "War Handler Ashka", "Nar'gurk", "Bossman Toof", "Kroog", "Overlord Mugg" },
+    ["Lower Blackrock Spire"] = { "Spirestone Butcher", "Spirestone Battle Lord", "Spirestone Lord Magus", "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb", "Crystal Fang", "Urok Doomhowl", "Bannok Grimaxe", "Burning Felguard", "Quartermaster Zigris", "Halycon", "Gizrul the Slavener", "Ghok Bashguud", "Overlord Wyrmthalak" },
+    ["Ragefire Chasm"] = { "Oggleflint", "Taragaman the Hungerer", "Jergosh the Invoker", "Bazzalan" },
+    ["Razorfen Downs"] = { "Tuten'kash", "Plaguemaw the Rotting", "Mordresh Fire Eye", "Glutton", "Ragglesnout", "Amnennar the Coldbringer" },
+    ["Razorfen Kraul"] = { "Roogug", "Aggem Thorncurse", "Death Speaker Jargba", "Overlord Ramtusk", "Agathelos the Raging", "Charlga Razorflank", "Blind Hunter", "Earthcaller Halmgar" },
+    ["Scholomance"] = { "Kirtonos the Herald", "Jandice Barov", "Rattlegore", "Marduk Blackpool", "Vectus", "Ras Frostwhisper", "Instructor Malicia", "Doctor Theolen Krastinov", "Lorekeeper Polkelt", "The Ravenian", "Lord Alexei Barov", "Lady Illucia Barov", "Darkmaster Gandling", "Death Knight Darkreaver" },
+    ["Stormwind Stockade"] = { "Targorr the Dread", "Kam Deepfury", "Hamhock", "Dextren Ward", "Bazil Thredd", "Bruegal Ironknuckle" },
+    ["Sunken Temple"] = { "Atal'alarion", "Jammal'an the Prophet", "Ogom the Wretched", "Shade of Eranikus", "Avatar of Hakkar" },
+    ["The Drowned City"] = { "Zul'Alai", "Var'Taka", "Captain Dreadrise", "Gill", "Umbra", "\"Pyromancer\" Braxton", "Min'loth the Serpent" },
+    ["Zul'Farrak"] = { "Theka the Martyr", "Antu'sul", "Witch Doctor Zum'rah", "Nekrum Gutchewer", "Shadowpriest Sezz'ziz", "Sergeant Bly", "Hydromancer Velratha", "Gahz'rilla", "Zerillis", "Dustwraith", "Chief Ukorz Sandscalp" },
+}
+for _, inst in ipairs(entries) do
+    local route = ROUTE[inst.name]
+    if route then
+        local rank, last = {}, 0
+        for i, name in ipairs(route) do rank[name] = i end
+        for i, boss in ipairs(inst.bosses) do
+            if rank[boss.name] then last = rank[boss.name] end
+            boss.routeRank = rank[boss.name] or (last + i / 1000) -- unlisted: just after its predecessor
+        end
+        table.sort(inst.bosses, function(a, b) return a.routeRank < b.routeRank end)
+    end
+end
+
 local out = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "", "ns.INSTANCES = {" }
 for _, inst in ipairs(entries) do
     table.insert(out, ("    [%d] = {"):format(inst.id))
@@ -913,7 +967,8 @@ for _, inst in ipairs(entries) do
         -- (npc IDs aren't written: nothing in game reads them.)
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
-        if OPTIONAL[boss.name] then table.insert(fields, "optional = true") end
+        if OPTIONAL[boss.name] or boss.summon then table.insert(fields, "optional = true") end
+        if boss.summon then table.insert(fields, "summon = true") end
         if FACTION_ONLY[boss.name] then table.insert(fields, ("faction = %q"):format(FACTION_ONLY[boss.name])) end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")
     end

@@ -248,7 +248,11 @@ for _, boss in ipairs(ns.INSTANCES[2974].bosses) do
 end
 Check(matriarch.display == 2424, "Tunnelweb Matriarch's portrait comes from the overrides")
 savedDisplay, matriarch.display = matriarch.display, nil
-Check(ns.INSTANCES[2974].bosses[1].display == 140708, "Withermaw's portrait comes from the overrides")
+local withermaw
+for _, boss in ipairs(ns.INSTANCES[2974].bosses) do
+    if boss.name == "Withermaw" then withermaw = boss end
+end
+Check(withermaw and withermaw.display == 140708, "Withermaw's portrait comes from the overrides")
 Check(matriarch.display == nil and ns.PortraitFor(2974, matriarch) == nil, "Tunnelweb Matriarch starts without a portrait")
 units.nameplate1 = "Tunnelweb Matriarch"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
