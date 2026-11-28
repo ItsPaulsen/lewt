@@ -1,5 +1,10 @@
 package-as: Lewt
 
+# The changelog CurseForge and GitHub show for a release.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
 ignore:
   - README.md
   - CHANGELOG.md

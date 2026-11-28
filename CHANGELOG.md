@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+## 0.3.2
+
 - The Tier 0.5 summons are listed with their loot, as AtlasLoot has them: Theldren, Mor Grayhoof, Lord Valthalak, Isalien, Kormok, and Sothos and Jarien. They sit at the bottom of the boss list, apart, and don't count toward finishing a run.
 - Bosses are in the order you meet them, as DungeonJournal lists them, in every dungeon it covers (AtlasLoot follows its map numbers: Stratholme: Undead started at Magistrate Barthilas, BRD at Lord Roccor).
+
 ## 0.3.1
 
 - Lewt's own logo as its icon in the addon list and the AddOns button.
+
 ## 0.3.0
 
 **Widget**
