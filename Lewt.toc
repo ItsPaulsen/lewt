@@ -3,6 +3,7 @@
 ## Notes: A light dungeon and raid tracker, and every dungeon's loot in one window (/lewt).
 ## Author: Kristian Paulsen
 ## Version: @project-version@
+## X-Curse-Project-ID: 1833099
 ## IconTexture: Interface\AddOns\Lewt\Media\Icon
 ## SavedVariables: LewtDB
 ## SavedVariablesPerCharacter: LewtCharDB
