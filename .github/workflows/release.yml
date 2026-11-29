@@ -19,8 +19,8 @@ jobs:
           fetch-depth: 0
       - uses: BigWigsMods/packager@v2
         with:
-          # -n "<zip name>:<label>": zip "Lewt-0.3.4.zip", label "Lewt 0.3.4".
-          args: -n "{package-name}-{project-version}:Lewt {project-version}"
+          # -n "<zip name>:<label>": both "Lewt-0.4.1" (the packager turns a space in the label into "_").
+          args: -n "{package-name}-{project-version}:{package-name}-{project-version}"
         env:
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
