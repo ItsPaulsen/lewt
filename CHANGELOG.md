@@ -1,5 +1,5 @@
 **Unreleased**
-- Click a boss on the widget to see its loot beside it; right-click opens Lewt on that boss.
+- Click a boss on the widget to see its loot beside it (click outside to close); right-click opens Lewt on that boss.
 - A killed boss's tooltip shows what it dropped.
 - Click the dungeon name on the widget to open Lewt.
 - Going from one wing to another (Stratholme: Undead, then Living) starts a new run for it.

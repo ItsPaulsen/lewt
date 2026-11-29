@@ -435,7 +435,8 @@ end
 -- The loot strip ----------------------------------------------------------
 -- A boss's loot as icons beside the widget, in the loot window's groups
 -- (epic, rare, green, recipes, extras: each starts a row). Hover for the
--- item, Shift-click to link it. Click the boss again, or Escape, to close.
+-- item, Shift-click to link it. Click outside it, the boss again, or Escape,
+-- to close.
 
 local STRIP_ICON, STRIP_GAP, STRIP_PAD, STRIP_PER_ROW = 24, 4, 6, 8
 local strip = CreateFrame("Frame", "LewtLootStrip", UIParent)
@@ -534,8 +535,17 @@ local function LayoutStrip()
     end
 end
 
+-- While the strip is open: item data arriving redraws it, and a click
+-- anywhere outside it (and outside its boss, which toggles it) closes it.
 local stripEvents = CreateFrame("Frame")
-stripEvents:SetScript("OnEvent", function() if strip:IsShown() then LayoutStrip() end end)
+stripEvents:SetScript("OnEvent", function(_, event)
+    if not strip:IsShown() then return end
+    if event == "GLOBAL_MOUSE_DOWN" then
+        if not strip:IsMouseOver() and not (stripOwner and stripOwner:IsMouseOver()) then CloseStrip() end
+    else
+        LayoutStrip()
+    end
+end)
 
 CloseStrip = function()
     if stripOwner and stripOwner.openRing then stripOwner.openRing:Hide() end
@@ -558,6 +568,7 @@ ToggleStrip = function(p)
     LayoutStrip()
     strip:Show()
     pcall(stripEvents.RegisterEvent, stripEvents, "GET_ITEM_INFO_RECEIVED")
+    pcall(stripEvents.RegisterEvent, stripEvents, "GLOBAL_MOUSE_DOWN")
 end
 
 titleLink:SetScript("OnEnter", function()
