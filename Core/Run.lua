@@ -226,11 +226,80 @@ end)
 
 -- Boss kills ---------------------------------------------------------------
 
--- A boss Lewt can tick off: the game reports its kill. Bosses without a
--- kill event (chests, some rares, Ring of Law challengers) are browser-only.
+-- A boss with a kill event: the game reports its death for sure.
 function ns.IsTracked(boss)
     return boss.encounters ~= nil and #boss.encounters > 0
 end
+
+-- Entries that aren't one creature you kill: a chest, a group of minibosses.
+local NOT_A_FIGHT = {
+    ["Knot Thimblejack's Cache"] = true,
+    ["Balcony Minibosses"] = true,
+}
+-- A boss the widget shows: one with a kill event, or one Lewt sees die by
+-- name (the death lines in chat, or its corpse on a nameplate). Only those
+-- with a kill event hold a run open (ns.IsNeeded), so a missed death line
+-- can't keep a run from finishing.
+function ns.IsShown(boss)
+    return ns.IsTracked(boss) or not NOT_A_FIGHT[boss.name]
+end
+
+-- The names a death can come under: "Fel Steed / Shadow Charger" and
+-- "Izha'Rel and Tor'Rel" are either.
+local function DeathNames(boss)
+    local names = {}
+    for name in (boss.name:gsub(" and ", " / ") .. " / "):gmatch("(.-) / ") do names[#names + 1] = name end
+    return names
+end
+
+-- A boss of the current run dying by name (no kill event for it): ticked off.
+local function KilledByName(run, name)
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
+    if not data or not name then return end
+    for index, boss in ipairs(data.bosses) do
+        if not ns.IsTracked(boss) and not NOT_A_FIGHT[boss.name] then
+            for _, deathName in ipairs(DeathNames(boss)) do
+                if deathName == name then
+                    local key = ns.KillKey(dataID, index)
+                    if not run.kills[key] then
+                        if not run.startedAt then run.startedAt = Now() end
+                        run.kills[key] = { at = Now() }
+                        ns.Fire("RUN_UPDATED")
+                    end
+                    return
+                end
+            end
+        end
+    end
+end
+
+-- The death lines: "Gyth dies.", "You have slain Gyth!", "Gyth dies, you
+-- gain 1234 experience." (the game's own wording, in your language).
+local DEATH_PATTERNS
+local function DeathPatterns()
+    if not DEATH_PATTERNS then
+        DEATH_PATTERNS = {}
+        for _, format in ipairs({ UNITDIESOTHER, SELFKILLOTHER, COMBATLOG_XPGAIN_FIRSTPERSON,
+            COMBATLOG_XPGAIN_FIRSTPERSON_UNNAMED }) do
+            if type(format) == "string" then table.insert(DEATH_PATTERNS, ns.FormatToPattern(format)) end
+        end
+    end
+    return DEATH_PATTERNS
+end
+local function OnDeathLine(text)
+    text = Plain(text)
+    local run = ns.CurrentRun()
+    if not text or not run then return end
+    for _, pattern in ipairs(DeathPatterns()) do
+        local name = text:match(pattern)
+        if name then
+            KilledByName(run, name)
+            return
+        end
+    end
+end
+ns.On("CHAT_MSG_COMBAT_HOSTILE_DEATH", OnDeathLine)
+ns.On("CHAT_MSG_COMBAT_XP_GAIN", OnDeathLine)
 
 -- A boss for your faction: some (Uldaman's Lost Dwarves) are friendly to
 -- the other one, so it never fights them.
@@ -345,7 +414,11 @@ local function Spot(unit)
     if not name then return end
     if ns.WINGS[run.instanceID] then SignWing(run, name) end
     local data = ns.InstanceData(run)
-    if not data or Plain(UnitIsDead(unit)) then return end
+    if not data then return end
+    if Plain(UnitIsDead(unit)) then
+        KilledByName(run, name) -- a boss's corpse: it died
+        return
+    end
     local dataID = ns.DataID(run)
     for index, boss in ipairs(data.bosses) do
         if boss.rare and boss.name == name then

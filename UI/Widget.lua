@@ -337,7 +337,7 @@ local function Entries(run)
             if ns.ForMyFaction(boss) and (not boss.summon or entry.kill) then
                 if boss.rare then
                     table.insert(rares, entry)
-                elseif ns.IsTracked(boss) then
+                elseif ns.IsShown(boss) then
                     table.insert(list, entry)
                 end
             end

@@ -1,4 +1,5 @@
 **Unreleased**
+- The widget shows every boss, ticking off those without a kill event when they die (Gyth, Solakar, Goraluk).
 - Winged dungeons (Stratholme, Blackrock Spire, Dire Maul) find your wing from its first mobs instead of guessing.
 
 **0.3.3**
