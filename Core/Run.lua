@@ -293,6 +293,10 @@ local function OnDeathLine(text)
     for _, pattern in ipairs(DeathPatterns()) do
         local name = text:match(pattern)
         if name then
+            -- A mob found only in another wing than the settled one died:
+            -- that wing's run starts (Undead done, now fighting in Living).
+            local wing = run.wingBy == "kill" and ns.WingSignOf and ns.WingSignOf(run, name)
+            if wing and wing ~= run.wing then run = ns.NewWingRun(run, wing) end
             KilledByName(run, name)
             return
         end
@@ -351,6 +355,11 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
         ns.charDB.run = NewRun(run.instanceID, run.name)
         run = ns.charDB.run
     end
+    -- A boss of another wing than the one this run's kills settled (Undead
+    -- done, back in for Living): that wing is a run of its own.
+    if hitData and hitData.parent and run.wingBy == "kill" and run.wing ~= hit[1] then
+        run = ns.NewWingRun(run, hit[1])
+    end
     StartClock(run) -- a kill is a fight, should the combat event have been missed
     if hit and hitData and (hitData.parent or hit[1]) == run.instanceID then
         -- A kill in a wing puts you in that wing.
@@ -392,6 +401,26 @@ local WING_SIGNS = {
         "Mana Remnant", "Residual Monstrosity" },
     ["Dire Maul: North"] = { "Gordok " },
 }
+-- A new run for another wing of the same dungeon, started now: its first
+-- kill (a boss, or a mob found only there) has just happened.
+function ns.NewWingRun(run, dataID)
+    local fresh = NewRun(run.instanceID, run.name)
+    fresh.wing, fresh.wingBy, fresh.startedAt = dataID, "kill", Now()
+    ns.charDB.run = fresh
+    ns.Fire("RUN_UPDATED")
+    return fresh
+end
+
+-- The wing a mob's name belongs to, if it's found in only one.
+local function SignOf(run, name)
+    for _, dataID in ipairs(ns.WINGS[run.instanceID] or {}) do
+        for _, sign in ipairs(WING_SIGNS[ns.INSTANCES[dataID].name] or {}) do
+            if name:sub(1, #sign) == sign then return dataID end
+        end
+    end
+end
+ns.WingSignOf = SignOf
+
 local function SignWing(run, name)
     if run.wingBy == "kill" then return end
     for _, dataID in ipairs(ns.WINGS[run.instanceID] or {}) do
@@ -459,6 +488,43 @@ end
 
 ns.On("PLAYER_ENTERING_WORLD", function() lastMoney = ReadMoney() end)
 ns.On("LOOT_OPENED", function() lootOpen = true end)
+
+-- Drops: what a killed boss dropped, from the loot window on its corpse and
+-- the group's loot rolls. An item counts for a boss when it's in that boss's
+-- loot table, so trash loot and other bosses' items don't mix in.
+-- run.drops[kill key] = { item IDs }.
+local function NoteDrop(itemID)
+    local run = ns.CurrentRun()
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
+    if not data or not itemID then return end
+    for index in ipairs(data.bosses) do
+        local key = ns.KillKey(dataID, index)
+        if run.kills[key] then
+            for _, id in ipairs(ns.GetLoot(dataID, index) or {}) do
+                if id == itemID then
+                    run.drops = run.drops or {}
+                    local list = run.drops[key] or {}
+                    for _, seen in ipairs(list) do if seen == itemID then return end end
+                    table.insert(list, itemID)
+                    run.drops[key] = list
+                    ns.Fire("RUN_UPDATED")
+                    return
+                end
+            end
+        end
+    end
+end
+local function ItemIDOf(link)
+    link = Plain(link)
+    return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+end
+ns.On("LOOT_READY", function()
+    if not GetNumLootItems or not GetLootSlotLink then return end
+    for slot = 1, (Plain(GetNumLootItems()) or 0) do NoteDrop(ItemIDOf(GetLootSlotLink(slot))) end
+end)
+ns.On("START_LOOT_ROLL", function(rollID)
+    if GetLootRollItemLink then NoteDrop(ItemIDOf(GetLootRollItemLink(Plain(rollID)))) end
+end)
 ns.On("LOOT_CLOSED", function() lootOpen = false end)
 
 ns.On("PLAYER_MONEY", function()

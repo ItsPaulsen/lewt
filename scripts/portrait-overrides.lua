@@ -93,7 +93,7 @@ return {
         -- Merged events (see MERGE in build-data.lua), each shown by who runs it.
         ["Ring of Law"] = { display = 9329, npc = 10096, source = "wowhead.com/forever/npc=10096" }, -- High Justice Grimstone
         ["The Seven"] = { display = 8687, npc = 9039, source = "wowhead.com/forever/npc=9039" }, -- Doom'rel
-        ["The Vault"] = { display = 8655, npc = 9476, source = "AtlasLoot's Watchman Doomgrip" },
+        ["Secret Safe"] = { display = 8655, npc = 9476, source = "AtlasLoot's Watchman Doomgrip" },
     },
     ["Blackrock Spire"] = {
         ["Lord Valthalak"] = { display = 14308, npc = 16042, source = "wowhead.com/forever/npc=16042" },

@@ -16,7 +16,7 @@ A light dungeon and raid tracker for WoW Forever, and every dungeon's loot in on
 
 Shows inside a dungeon or raid. Drag it anywhere.
 
-- **Bosses** tick off as they die. Hover one for its loot, click it to open Lewt on it.
+- **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
 - **Rares** sit in their own row: faded until seen alive, then lit.
 - **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.

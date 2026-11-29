@@ -258,6 +258,12 @@ local function ItemIDs(boss)
     return ids
 end
 
+-- Bosses AtlasLoot marks rare that are regular bosses (each with its own
+-- kill event).
+local NOT_RARE = {
+    ["Pyromancer Loregrain"] = true, -- Blackrock Depths
+}
+
 -- AtlasLoot entries folded into one boss, named as the game's kill event
 -- names it, so the event ticks it off and the browser lists it once with all
 -- the loot. The merged boss takes its portrait from the overrides.
@@ -268,8 +274,11 @@ local MERGE = {
     ["Anub'shiah"] = "Ring of Law", ["Hedrum the Creeper"] = "Ring of Law",
     -- The Seven: seven dwarves, one event, their loot in a chest.
     ["Chest of The Seven"] = "The Seven",
-    -- The Vault: the Dark Coffer and Watchman Doomgrip, who guards it.
-    ["Dark Coffer"] = "The Vault", ["Watchman Doomgrip"] = "The Vault",
+    -- The Secret Safe (the game's event calls it "The Vault"): the Dark
+    -- Coffer and Watchman Doomgrip, who guards it.
+    ["Dark Coffer"] = "Secret Safe", ["Watchman Doomgrip"] = "Secret Safe",
+    -- Verek, Warder Stilgiss's dog, fought with him.
+    ["Verek"] = "Warder Stilgiss",
     -- The Drowned City: Deathless Marrow is one of the Deathless Guardians.
     ["Deathless Marrow"] = "Deathless Guardians",
 }
@@ -420,7 +429,7 @@ for _, item in ipairs(entries) do
                     npc = not merged and (tonumber(npc) or (type(npc) == "table" and tonumber(npc[1]))) or nil,
                     display = not merged and type(bossEntry.DisplayIDs) == "table" and type(bossEntry.DisplayIDs[1]) == "table"
                         and tonumber(bossEntry.DisplayIDs[1][1]) or nil,
-                    rare = bossEntry.specialType == "rare" or nil,
+                    rare = (bossEntry.specialType == "rare" and not NOT_RARE[name]) or nil,
                     subArea = tonumber(bossEntry.SubAreaID), -- the subzone it stands in
                     -- AtlasLoot gives a number or a range { low, high };
                     -- 999 means a skull boss ("??" in the game).
@@ -547,6 +556,7 @@ local ALIASES = {
     ["Overseer Mugg"] = { "Overlord Mugg" },
     ["Infurnus"] = { "Magmatus" }, -- The Hall of Thanes: the client's name for AtlasLoot's Magmatus
     ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
+    ["The Vault"] = { "Secret Safe" }, -- Blackrock Depths: the game's name for the Secret Safe
 }
 
 -- Client encounters that aren't bosses on Forever: left over from other
@@ -560,10 +570,12 @@ local OPTIONAL = {
     ["Gahz'rilla"] = true,               -- Zul'Farrak: summoned with the Mallet of Zul'Farrak
     ["Avatar of Hakkar"] = true,         -- Sunken Temple: needs the Filled Egg of Hakkar
     ["Princess Moira Bronzebeard"] = true, -- Blackrock Depths
+    ["Secret Safe"] = true,              -- Blackrock Depths: needs the Shadowforge key
     ["Kormok"] = true,                   -- Scholomance: summoned with an item
     ["Lord Valthalak"] = true,           -- Upper Blackrock Spire: summoned with an item
     ["Lord Hel'nurath"] = true,          -- Dire Maul: a warlock summon
     ["Malor the Zealous"] = true, ["Postmaster Malown"] = true, ["Ezra Grimm"] = true, -- Stratholme
+    ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme: summoned for plans
     ["Lyn the Ignored"] = true,          -- City of Dalaran: summoned with the Tome of Dalaran
 }
 -- Bosses only one faction fights (the other finds them friendly): left off

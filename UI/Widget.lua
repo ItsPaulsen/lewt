@@ -53,11 +53,21 @@ reset.icon = reset:CreateTexture(nil, "ARTWORK")
 reset.icon:SetAllPoints()
 reset.icon:SetTexture(ns.RESET)
 
+local ToggleStrip, CloseStrip -- the loot strip, below
+
 local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 title:SetPoint("TOPLEFT", PAD, -PAD)
 title:SetPoint("RIGHT", reset, "LEFT", -GAP, 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
+-- The dungeon's name opens Lewt on it (at the next boss), as /lewt does:
+-- it brightens on hover. Drags still move the widget.
+local titleLink = CreateFrame("Button", nil, frame)
+titleLink:SetPoint("TOPLEFT", title, "TOPLEFT")
+titleLink:SetPoint("BOTTOMRIGHT", title, "BOTTOMRIGHT")
+titleLink:RegisterForDrag("LeftButton")
+titleLink:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
+titleLink:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
 
 -- "Rare": the label over the rares' row, when the dungeon has any.
 local rareLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -137,8 +147,10 @@ local function Portrait_OnEnter(self)
         pcall(tipEvents.RegisterEvent, tipEvents, "GET_ITEM_INFO_RECEIVED")
     end
     local boss, kill, run = self.boss, self.kill, self.run
-    local loot = self.index and ns.GetLoot(ns.DataID(run), self.index)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside the portrait, as DungeonJournal's tracker
+    -- Killed: what it dropped (seen on its corpse or in the group's rolls).
+    local key = self.index and ns.KillKey(ns.DataID(run), self.index)
+    local loot = kill and key and run.drops and run.drops[key]
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside the portrait
     GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
     -- Killed: when. Alive needs no line: the full-colour portrait says it.
     if kill then
@@ -148,7 +160,7 @@ local function Portrait_OnEnter(self)
     end
     if loot and #loot > 0 then
         TooltipGap(6)
-        GameTooltip:AddLine(L.LOOT, NORMAL_FONT_COLOR:GetRGB())
+        GameTooltip:AddLine(L.DROPPED, NORMAL_FONT_COLOR:GetRGB())
         -- Items the game hasn't sent yet are left out, not shown as a
         -- placeholder; the tooltip redraws as they arrive.
         for _, itemID in ipairs(loot) do
@@ -161,8 +173,10 @@ local function Portrait_OnEnter(self)
             end
         end
     end
-    TooltipGap(6)
-    GameTooltip:AddLine(L.CLICK_TO_BROWSE, unpack(ns.TIP_MUTED)) -- one short, muted line
+    if self.index then
+        TooltipGap(6)
+        GameTooltip:AddLine(L.CLICK_LOOT, unpack(ns.TIP_MUTED)) -- one short, muted line
+    end
     GameTooltip:Show()
 end
 
@@ -197,10 +211,15 @@ local function GetPortrait(index)
     p:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
     p:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
     -- A click (not the end of a drag) opens the browser on this instance.
+    -- Click: the boss's loot as a strip beside the widget. Right-click: the
+    -- full Lewt window on that boss. (Not at the end of a drag.)
     p:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" and not frame.dragging and self.run then
-            GameTooltip:Hide()
+        if frame.dragging or not self.run then return end
+        GameTooltip:Hide()
+        if button == "RightButton" then
             ns.OpenBrowser(ns.DataID(self.run), self.index)
+        elseif button == "LeftButton" and self.index then
+            ToggleStrip(self)
         end
     end)
 
@@ -216,6 +235,15 @@ local function GetPortrait(index)
     p.glow:SetTexture(ns.WHITE)
     ns.Round(p, p.glow)
     p.glow:Hide()
+    -- The boss whose loot strip is open: a thin white ring, quieter than a
+    -- spotted rare's accent glow.
+    p.openRing = p:CreateTexture(nil, "BACKGROUND", nil, 1)
+    p.openRing:SetPoint("TOPLEFT", -GLOW, GLOW)
+    p.openRing:SetPoint("BOTTOMRIGHT", GLOW, -GLOW)
+    p.openRing:SetTexture(ns.WHITE)
+    p.openRing:SetVertexColor(1, 1, 1, 0.55)
+    ns.Round(p, p.openRing)
+    p.openRing:Hide()
     p.pulse = p.glow:CreateAnimationGroup()
     p.pulse:SetLooping("BOUNCE")
     local fade = p.pulse:CreateAnimation("Alpha")
@@ -331,10 +359,10 @@ local function Entries(run)
             local key = ns.KillKey(dataID, index)
             local entry = { boss = boss, kill = run.kills[key], index = index, key = key }
             if boss.rare then entry.spotted = run.spotted and run.spotted[key] end
-            -- The other faction's bosses are friendly to you, and summons
-            -- (Tier 0.5) are seldom fought: neither shows, though a summon
-            -- shows once it's been killed.
-            if ns.ForMyFaction(boss) and (not boss.summon or entry.kill) then
+            -- The other faction's bosses are friendly to you: not shown.
+            -- Optional ones (summons, the Secret Safe, Princess Moira) are
+            -- often skipped: they show once killed.
+            if ns.ForMyFaction(boss) and (not boss.optional or entry.kill) then
                 if boss.rare then
                     table.insert(rares, entry)
                 elseif ns.IsShown(boss) then
@@ -402,6 +430,146 @@ local function ApplyStyle()
     empty:SetPoint("TOPLEFT", PAD, -(PAD + LINE + TITLE_GAP))
 end
 
+-- The loot strip ----------------------------------------------------------
+-- A boss's loot as icons beside the widget, in the loot window's groups
+-- (epic, rare, green, recipes, extras: each starts a row). Hover for the
+-- item, Shift-click to link it. Click the boss again, or Escape, to close.
+
+local STRIP_ICON, STRIP_GAP, STRIP_PAD, STRIP_PER_ROW = 24, 4, 6, 8
+local strip = CreateFrame("Frame", "LewtLootStrip", UIParent)
+strip:Hide()
+strip:SetFrameStrata("DIALOG")
+strip:SetClampedToScreen(true)
+strip:EnableMouse(true)
+table.insert(UISpecialFrames, "LewtLootStrip") -- Escape closes it
+local applyStrip = ns.CreateChrome(strip, nil, 3 + STRIP_PAD) -- concentric with the icons
+strip.heading = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+strip.heading:SetPoint("TOPLEFT", STRIP_PAD, -STRIP_PAD)
+strip.heading:SetJustifyH("LEFT")
+local stripIcons = {}
+local stripOwner -- the portrait whose loot is shown
+local stripKey   -- and its boss (portraits are reused as the widget redraws)
+
+local function StripIcon(i)
+    local b = stripIcons[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, strip)
+    b:SetSize(STRIP_ICON, STRIP_ICON)
+    b.applyBorder = ns.CreateChrome(b, nil, 3)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local mask = b:CreateMaskTexture()
+    mask:SetTexture(ns.ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(b.icon)
+    b.icon:AddMaskTexture(mask)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.itemID)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:SetScript("OnClick", function(self)
+        local link = select(2, GetItemInfo(self.itemID))
+        if link and IsModifiedClick() then HandleModifiedItemClick(link) end
+    end)
+    stripIcons[i] = b
+    return b
+end
+
+local function LayoutStrip()
+    local p = stripOwner
+    if not p or not p.index then return end
+    local loot = ns.GetLoot(ns.DataID(p.run), p.index) or {}
+    ns.StyleText(strip.heading, "title", style, colors)
+    strip.heading:SetHeight(LINE)
+    strip.heading:SetText(p.boss.name)
+    -- In groups, each starting a row; within a group, AtlasLoot's order.
+    local byGroup = {}
+    for _, itemID in ipairs(loot) do
+        local g = ns.ItemGroup(itemID)
+        byGroup[g] = byGroup[g] or {}
+        table.insert(byGroup[g], itemID)
+    end
+    local x, y, width, used = 0, LINE + STRIP_GAP, 0, 0
+    for g = 1, 5 do
+        local list = byGroup[g]
+        if list then
+            if x > 0 then x, y = 0, y + STRIP_ICON + STRIP_GAP end
+            for _, itemID in ipairs(list) do
+                if x >= STRIP_PER_ROW * (STRIP_ICON + STRIP_GAP) then x, y = 0, y + STRIP_ICON + STRIP_GAP end
+                used = used + 1
+                local b = StripIcon(used)
+                b.itemID = itemID
+                b.icon:SetTexture(GetItemIcon and GetItemIcon(itemID) or (C_Item and C_Item.GetItemIconByID(itemID)))
+                local px = ns.Pixel(b)
+                b.icon:ClearAllPoints()
+                b.icon:SetPoint("TOPLEFT", px, -px)
+                b.icon:SetPoint("BOTTOMRIGHT", -px, px)
+                local _, _, quality = GetItemInfo(itemID)
+                if not quality and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(itemID) end
+                local qc = quality and ITEM_QUALITY_COLORS[quality]
+                b.applyBorder(style, qc and { qc.r, qc.g, qc.b, quality == 1 and 0.6 or 1 } or { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", STRIP_PAD + x, -(STRIP_PAD + y))
+                b:Show()
+                x = x + STRIP_ICON + STRIP_GAP
+                width = math.max(width, x - STRIP_GAP)
+            end
+        end
+    end
+    for i = used + 1, #stripIcons do stripIcons[i]:Hide() end
+    width = math.max(width, math.ceil(strip.heading:GetStringWidth() or 0))
+    strip:SetSize(2 * STRIP_PAD + width, 2 * STRIP_PAD + y + (used > 0 and STRIP_ICON or 0))
+    applyStrip(style, ns.BORDER_HOVER, style.windowBg)
+    -- Beside the widget, on whichever side has room.
+    strip:ClearAllPoints()
+    local right = (frame:GetRight() or 0) * frame:GetEffectiveScale()
+    local room = UIParent:GetRight() * UIParent:GetEffectiveScale() - right
+    if room >= strip:GetWidth() * strip:GetEffectiveScale() + GAP then
+        strip:SetPoint("TOPLEFT", frame, "TOPRIGHT", GAP, 0)
+    else
+        strip:SetPoint("TOPRIGHT", frame, "TOPLEFT", -GAP, 0)
+    end
+end
+
+local stripEvents = CreateFrame("Frame")
+stripEvents:SetScript("OnEvent", function() if strip:IsShown() then LayoutStrip() end end)
+
+CloseStrip = function()
+    if stripOwner and stripOwner.openRing then stripOwner.openRing:Hide() end
+    stripOwner, stripKey = nil, nil
+    strip:Hide()
+end
+strip:SetScript("OnHide", function()
+    if stripOwner then CloseStrip() end
+    stripEvents:UnregisterAllEvents()
+end)
+ToggleStrip = function(p)
+    if strip:IsShown() and stripOwner == p then
+        CloseStrip()
+        return
+    end
+    if stripOwner and stripOwner.openRing then stripOwner.openRing:Hide() end
+    stripOwner = p
+    stripKey = ns.KillKey(ns.DataID(p.run), p.index)
+    p.openRing:Show()
+    LayoutStrip()
+    strip:Show()
+    pcall(stripEvents.RegisterEvent, stripEvents, "GET_ITEM_INFO_RECEIVED")
+end
+
+titleLink:SetScript("OnEnter", function()
+    if colors then title:SetTextColor(unpack(colors.value)) end
+end)
+titleLink:SetScript("OnLeave", function()
+    if colors then title:SetTextColor(unpack(colors.title)) end
+end)
+titleLink:SetScript("OnClick", function()
+    if frame.dragging then return end
+    local run = ns.DisplayRun()
+    ns.OpenBrowser(run and ns.DataID(run), run and ns.NextBoss(run))
+end)
+
 local function Layout()
     local run = ns.DisplayRun()
     if not run or not ns.db.shown then
@@ -457,6 +625,23 @@ local function Layout()
         top = top + LINE + GAP
         top = top + Grid(rares, top) + GAP
     end
+    -- The loot strip follows its boss to whichever portrait shows it now;
+    -- it closes if that boss is gone (another run, another wing).
+    if strip:IsShown() then
+        local owner
+        for i = 1, used do
+            local p = portraits[i]
+            p.openRing:Hide()
+            if p.index and ns.KillKey(ns.DataID(run), p.index) == stripKey then owner = p end
+        end
+        if owner then
+            stripOwner = owner
+            owner.openRing:Show()
+            LayoutStrip()
+        else
+            CloseStrip()
+        end
+    end
     for i = used + 1, #portraits do
         portraits[i]:Hide()
     end
@@ -502,6 +687,7 @@ frame:SetScript("OnHide", function()
     if ticker then ticker:Cancel() end
     ticker = nil
     GameTooltip:Hide()
+    if CloseStrip then CloseStrip() end
 end)
 
 ns.Listen("READY", RestorePosition)

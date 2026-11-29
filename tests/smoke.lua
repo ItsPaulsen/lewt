@@ -300,6 +300,20 @@ for _, boss in ipairs(ns.INSTANCES[east].bosses) do
     for _, encounterID in ipairs(boss.encounters or {}) do Fire("ENCOUNTER_END", encounterID, boss.name, 1, 5, 1) end
 end
 Check(ns.CurrentRun().completedAt ~= nil, "killing Dire Maul: East's bosses completes the run")
+do -- a boss of another wing, after this one's kills: a new run for that wing
+    local eastRun, north
+    eastRun = ns.CurrentRun()
+    for _, dataID in ipairs(ns.WINGS[429]) do
+        if ns.INSTANCES[dataID].name == "Dire Maul: North" then north = dataID end
+    end
+    local king
+    for _, boss in ipairs(ns.INSTANCES[north].bosses) do
+        if boss.name == "King Gordok" then king = boss end
+    end
+    Fire("ENCOUNTER_END", king.encounters[1], king.name, 1, 5, 1)
+    local northRun = ns.CurrentRun()
+    Check(northRun ~= eastRun and northRun.wing == north, "a North boss after East's starts a North run")
+end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"
 

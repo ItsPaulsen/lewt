@@ -19,7 +19,8 @@ L.VENDOR_VALUE = "Vendor gold"
 L.KILLED_AT = "Killed at %s"
 L.SPOTTED_AT = "Spotted at %s" -- a rare, first seen alive
 L.LOOT = "Loot"
-L.CLICK_TO_BROWSE = "Click: open in Lewt"
+L.CLICK_LOOT = "Click: loot · Right-click: open in Lewt"
+L.DROPPED = "Dropped"
 
 L.CMD_HELP = "/lewt opens Lewt, where you can also show and move the widget. Also: /lewt reset"
 L.CMD_SHOWN = "Widget shown in dungeons and raids."
