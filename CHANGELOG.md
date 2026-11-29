@@ -1,19 +1,17 @@
-**Unreleased**
-- Balnazzar's portrait shows the demon.
-- Dark borders on the widget and the loot window.
-- Dungeons listed in the order you reach them.
-- Lord Hel'nurath added to Dire Maul West, marked "Warlock mount quest".
-- Death Knight Darkreaver sits with the summons, marked "Paladin mount quest".
-- The loot strip shows 6 items a row.
-- Click a boss on the widget to see its loot beside it (it closes once the mouse moves away); right-click opens Lewt on that boss.
+**0.4.0**
+- Click a boss on the widget to see its loot beside it; right-click opens Lewt on that boss.
 - A killed boss's tooltip shows what it dropped.
 - Click the dungeon name on the widget to open Lewt.
-- Going from one wing to another (Stratholme: Undead, then Living) starts a new run for it.
-- Crimson Hammersmith and Black Guard Swordsmith are in the loot window, not on the widget.
+- Winged dungeons (Stratholme, Blackrock Spire, Dire Maul) find your wing from its first mobs instead of guessing.
+- Going from one wing to another starts a new run for it.
+- The widget shows every boss, ticking off those without a kill event when they die (Gyth, Solakar, Goraluk).
 - Optional bosses (Secret Safe, Princess Moira) show on the widget only once killed; summons never show there.
 - Blackrock Depths: "Secret Safe" instead of "The Vault", Pyromancer Loregrain as a boss, Verek with Warder Stilgiss.
-- The widget shows every boss, ticking off those without a kill event when they die (Gyth, Solakar, Goraluk).
-- Winged dungeons (Stratholme, Blackrock Spire, Dire Maul) find your wing from its first mobs instead of guessing.
+- Crimson Hammersmith and Black Guard Swordsmith are in the loot window, not on the widget.
+- Lord Hel'nurath added to Dire Maul West, marked "Warlock mount quest"; Death Knight Darkreaver marked "Paladin mount quest".
+- Dungeons listed in the order you reach them.
+- Balnazzar's portrait shows the demon.
+- Dark borders on the widget and the loot window.
 
 **0.3.3**
 - Summons show "Tier 0.5 summon" under their name.

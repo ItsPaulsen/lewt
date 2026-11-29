@@ -87,10 +87,10 @@ Hand-kept lists in `scripts/build-data.lua` cover what the sources miss: merged 
 ### Release
 
 ```bash
-git tag 0.3.3 && git push --tags
+git tag 0.4.0 && git push --tags
 ```
 
-The packager builds "Lewt 0.3.3" and publishes it to GitHub and CurseForge (project 1833099). Tag `0.4.0-beta1` for a beta.
+The packager builds "Lewt 0.4.0" and publishes it to GitHub and CurseForge (project 1833099). Tag `0.5.0-beta1` for a beta.
 
 ### Rules
 
