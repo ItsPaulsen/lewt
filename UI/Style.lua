@@ -405,9 +405,10 @@ GameTooltip:HookScript("OnTooltipCleared", function()
     for line, f in pairs(resized) do line:SetFont(f[1], f[2], f[3]) end
     wipe(resized)
 end)
--- The title: white, one size under the game's tooltip title.
+-- The title: white, two sizes under the game's tooltip title, in line with
+-- the widget's and the loot strip's titles.
 function ns.TooltipTitle(text)
-    AddResized(text, function(size) return size - 1 end, 1, 1, 1)
+    AddResized(text, function(size) return size - 2 end, 1, 1, 1)
 end
 -- A small gap: a blank line is a whole text line tall, so it's shrunk.
 function ns.TooltipGap(height)
