@@ -1102,7 +1102,7 @@ local function Build()
             drawer.applyChrome = ns.CreateChrome(drawer, nil, 3 + DRAWER_PAD)
         end
         drawer.row, drawer.itemID = row, row.itemID
-        drawer.applyChrome(style, BORDER_HOVER, style.windowBg)
+        drawer.applyChrome(style, nil, style.windowBg) -- the panels' black border
         local x, y, width, used = 0, 0, 0, 0
         for _, entry in ipairs(DrawerEntries(row.itemID) or {}) do
             if entry == 0 then

@@ -61,10 +61,11 @@ title:SetPoint("RIGHT", reset, "LEFT", -GAP, 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
 -- The dungeon's name opens Lewt on it (at the next boss), as /lewt does:
--- it brightens on hover. Drags still move the widget.
+-- it brightens on hover. Only the name itself, not the space after it
+-- (sized to the text in Layout). Drags still move the widget.
 local titleLink = CreateFrame("Button", nil, frame)
 titleLink:SetPoint("TOPLEFT", title, "TOPLEFT")
-titleLink:SetPoint("BOTTOMRIGHT", title, "BOTTOMRIGHT")
+titleLink:SetPoint("BOTTOMLEFT", title, "BOTTOMLEFT")
 titleLink:RegisterForDrag("LeftButton")
 titleLink:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
 titleLink:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
@@ -178,7 +179,8 @@ local function Portrait_OnEnter(self)
     end
     if self.index then
         TooltipGap(6)
-        GameTooltip:AddLine(L.CLICK_LOOT, unpack(ns.TIP_MUTED)) -- one short, muted line
+        GameTooltip:AddLine(L.CLICK_LOOT, unpack(ns.TIP_MUTED)) -- one action a line, muted
+        GameTooltip:AddLine(L.RIGHT_CLICK_OPEN, unpack(ns.TIP_MUTED))
     end
     GameTooltip:Show()
 end
@@ -525,7 +527,7 @@ local function LayoutStrip()
     for i = used + 1, #stripIcons do stripIcons[i]:Hide() end
     width = math.max(width, math.ceil(strip.heading:GetStringWidth() or 0))
     strip:SetSize(2 * STRIP_PAD + width, 2 * STRIP_PAD + y + (used > 0 and STRIP_ICON or 0))
-    applyStrip(style, ns.BORDER_HOVER, style.windowBg)
+    applyStrip(style, nil, style.windowBg) -- the widget's border; the portrait's ring marks it open
     -- Beside the widget, one screen pixel off it (it reads as part of the
     -- widget), on whichever side has room.
     strip:ClearAllPoints()
@@ -606,6 +608,9 @@ local function Layout()
     -- In a wing, the wing's name ("Dire Maul: East"); otherwise the game's.
     local data = ns.InstanceData(run)
     title:SetText(data and data.parent and data.name or run.name or "")
+    local nameWidth, room = title:GetStringWidth() or 0, title:GetWidth() or 0
+    if room > 0 then nameWidth = math.min(nameWidth, room) end -- a cut-off name: up to the ↺
+    titleLink:SetWidth(math.max(1, nameWidth))
     reset.live = run == ns.CurrentRun() -- the sample run shows it, but it does nothing there
     TintReset(reset:IsMouseOver())
     UpdateTimer()

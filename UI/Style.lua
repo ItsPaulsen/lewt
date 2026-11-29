@@ -1,4 +1,4 @@
--- Lewt's look: a near-black panel with a faint white 1px border, round portraits,
+-- Lewt's look: a near-black panel with a black 1px border, round portraits,
 -- the Expressway font, white text with dimmed-white labels, and a soft bronze
 -- accent. There's one look, always the same.
 --
@@ -41,10 +41,9 @@ local STYLE = {
     windowBgTop = { 0x17 / 255, 0x17 / 255, 0x17 / 255, 1 },  -- #171717
     -- The browser's sidebar (navigation): a black wash over the window surface.
     sidebarBg = { 0, 0, 0, 0.30 },
-    -- The panel border, as EllesmereUI's "Original" frame (measured from its
-    -- art): a faint white line, a little brighter along the top edge.
-    borderColor = { 1, 1, 1, 0.10 },
-    borderTop = { 1, 1, 1, 0.20 },
+    -- The panel border: solid black, as dark-mode unit frames. It cuts the
+    -- panel out of the world behind it, and stays quieter than a light line.
+    borderColor = { 0, 0, 0, 1 },
     font = LATIN_FONT_OK and EXPRESSWAY or nil,
     colors = {
         title = ACCENT,
@@ -56,9 +55,10 @@ local STYLE = {
 function STYLE.Colors() return STYLE.colors end
 
 -- Shared values the pieces of Lewt reuse rather than restate.
--- Bordered controls (search, close box, checkboxes, the drawer): white 10%
--- at rest, 20% on hover or focus, as the panel border and its top edge.
-ns.BORDER_REST, ns.BORDER_HOVER = STYLE.borderColor, STYLE.borderTop
+-- Bordered controls inside a panel (search, close box, checkboxes): white 10%
+-- at rest, 20% on hover or focus. A light edge, unlike the panels' black one,
+-- so they read as something to use.
+ns.BORDER_REST, ns.BORDER_HOVER = { 1, 1, 1, 0.10 }, { 1, 1, 1, 0.20 }
 -- Hairline dividers peak at this much white in their middle.
 ns.HAIRLINE_A = 0.12
 -- Muted lines in tooltips ("Killed at", hints).
@@ -249,8 +249,6 @@ function ns.CreateChrome(frame, kind, radius)
         -- Border colour.
         local border = borderColor or style.borderColor
         for _, edge in pairs(edges) do edge:SetColorTexture(unpack(border)) end
-        -- A brighter top edge, unless a caller set its own border colour.
-        if not borderColor and style.borderTop then edges.top:SetColorTexture(unpack(style.borderTop)) end
         for _, key in ipairs(CORNER_KEYS) do rings[key]:SetVertexColor(unpack(border)) end
     end
 
