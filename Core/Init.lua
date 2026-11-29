@@ -1,8 +1,6 @@
 -- Namespace, saved settings and the event hub every other file uses.
 local addonName, ns = ...
 
-ns.name = addonName
-
 local DEFAULTS = {
     shown = true,
     point = { "TOP", "TOP", 0, -140 },
@@ -81,5 +79,3 @@ ns.On("ADDON_LOADED", function(loaded)
     ns.charDB = LewtCharDB
     ns.Fire("READY")
 end)
-
-ns.DEFAULTS = DEFAULTS

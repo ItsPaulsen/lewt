@@ -101,35 +101,6 @@ function ns.SnapFrame(frame)
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", Snap(left, px), Snap(top, px))
 end
 
--- A 1px border drawn inside a frame's edges, sharp at any scale. Used for the
--- panels, portraits and item icons.
-function ns.CreatePixelBorder(frame, layer, sublevel)
-    local border = { edges = {} }
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local edge = frame:CreateTexture(nil, layer or "BORDER", nil, sublevel or 0)
-        if side == "TOP" or side == "BOTTOM" then
-            edge:SetPoint(side .. "LEFT")
-            edge:SetPoint(side .. "RIGHT")
-        else
-            edge:SetPoint("TOP" .. side)
-            edge:SetPoint("BOTTOM" .. side)
-        end
-        edge.horizontal = side == "TOP" or side == "BOTTOM"
-        table.insert(border.edges, edge)
-    end
-    function border:SetColor(r, g, b, a)
-        local px = Pixel(frame)
-        for _, edge in ipairs(self.edges) do
-            edge:SetColorTexture(r, g, b, a or 1)
-            if edge.horizontal then edge:SetHeight(px) else edge:SetWidth(px) end
-        end
-    end
-    function border:SetShown(shown)
-        for _, edge in ipairs(self.edges) do edge:SetShown(shown) end
-    end
-    return border
-end
-
 -- A panel's surface and border, with rounded corners, coloured by a style.
 -- kind "window" gets the window surface with its gradient; anything else the
 -- HUD surface.

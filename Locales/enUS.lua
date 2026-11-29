@@ -18,7 +18,6 @@ L.LOOTED_GOLD = "Looted"
 L.VENDOR_VALUE = "Vendor"
 L.KILLED_AT = "Killed at %s"
 L.SPOTTED_AT = "Spotted at %s" -- a rare, first seen alive
-L.LOOT = "Loot"
 L.CLICK_LOOT = "Left-click: See loot"
 L.RIGHT_CLICK_OPEN = "Right-click: Open in Lewt"
 L.DROPPED = "Dropped"
