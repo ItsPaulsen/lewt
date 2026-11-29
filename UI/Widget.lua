@@ -359,10 +359,12 @@ local function Entries(run)
             local key = ns.KillKey(dataID, index)
             local entry = { boss = boss, kill = run.kills[key], index = index, key = key }
             if boss.rare then entry.spotted = run.spotted and run.spotted[key] end
-            -- The other faction's bosses are friendly to you: not shown.
-            -- Optional ones (summons, the Secret Safe, Princess Moira) are
-            -- often skipped: they show once killed.
-            if ns.ForMyFaction(boss) and (not boss.optional or entry.kill) then
+            -- Not shown: the other faction's bosses (friendly to you), and
+            -- side errands (Tier 0.5 summons, the plans summons). Optional
+            -- fights (the Secret Safe, Princess Moira) are often skipped:
+            -- they show once killed.
+            local errand = boss.summon or boss.errand
+            if ns.ForMyFaction(boss) and not errand and (not boss.optional or entry.kill) then
                 if boss.rare then
                     table.insert(rares, entry)
                 elseif ns.IsShown(boss) then

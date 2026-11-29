@@ -3,8 +3,8 @@
 - A killed boss's tooltip shows what it dropped.
 - Click the dungeon name on the widget to open Lewt.
 - Going from one wing to another (Stratholme: Undead, then Living) starts a new run for it.
-- Crimson Hammersmith and Black Guard Swordsmith count as optional.
-- Optional bosses (Secret Safe, Princess Moira, summons) show on the widget only once killed, and never hold a run open.
+- Crimson Hammersmith and Black Guard Swordsmith are in the loot window, not on the widget.
+- Optional bosses (Secret Safe, Princess Moira) show on the widget only once killed; summons never show there.
 - Blackrock Depths: "Secret Safe" instead of "The Vault", Pyromancer Loregrain as a boss, Verek with Warder Stilgiss.
 - The widget shows every boss, ticking off those without a kill event when they die (Gyth, Solakar, Goraluk).
 - Winged dungeons (Stratholme, Blackrock Spire, Dire Maul) find your wing from its first mobs instead of guessing.

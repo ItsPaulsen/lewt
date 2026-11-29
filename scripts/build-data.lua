@@ -578,6 +578,12 @@ local OPTIONAL = {
     ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme: summoned for plans
     ["Lyn the Ignored"] = true,          -- City of Dalaran: summoned with the Tome of Dalaran
 }
+-- Side errands: bosses summoned for plans, never shown on the widget (the
+-- Tier 0.5 summons are the same). In the loot window as usual.
+local ERRAND = {
+    ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme
+}
+
 -- Bosses only one faction fights (the other finds them friendly): left off
 -- the widget for the other faction, and never needed by it.
 local FACTION_ONLY = {
@@ -868,15 +874,17 @@ local MANUAL_WINGS = {
     [329] = { -- Stratholme
         -- In the order you meet them, as DungeonJournal lists them (AtlasLoot
         -- goes by its map numbers, which put Magistrate Barthilas first).
-        -- The Black Guard Swordsmith and Crimson Hammersmith, which DJ leaves
-        -- out, go where they're met.
+        -- The two summoned for plans, which DJ leaves out, go where they're
+        -- summoned: the Swordsmith at the foot of Baroness Anastari's stairs
+        -- (before her), the Hammersmith before
+        -- Cannon Master Willey.
         { name = "Stratholme: Living", bosses = { "Skul", "Stratholme Courier",
             "Hearthsinger Forresten", "The Unforgiven", "Timmy the Cruel", "Malor the Zealous",
             "Postmaster Malown", "Ezra Grimm", "Crimson Hammersmith", "Cannon Master Willey",
             "Archivist Galford", "Balnazzar", "Sothos and Jarien" } },
         { name = "Stratholme: Undead", bosses = { "Stonespine", "Nerub'enkan",
-            "Baroness Anastari", "Maleki the Pallid", "Magistrate Barthilas",
-            "Ramstein the Gorger", "Black Guard Swordsmith", "Baron Rivendare" } },
+            "Black Guard Swordsmith", "Baroness Anastari", "Maleki the Pallid",
+            "Magistrate Barthilas", "Ramstein the Gorger", "Baron Rivendare" } },
     },
 }
 report.wingless = {}
@@ -990,6 +998,7 @@ for _, inst in ipairs(entries) do
         if boss.rare then table.insert(fields, "rare = true") end
         if OPTIONAL[boss.name] or boss.summon then table.insert(fields, "optional = true") end
         if boss.summon then table.insert(fields, "summon = true") end
+        if ERRAND[boss.name] then table.insert(fields, "errand = true") end
         if FACTION_ONLY[boss.name] then table.insert(fields, ("faction = %q"):format(FACTION_ONLY[boss.name])) end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")
     end
