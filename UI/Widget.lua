@@ -101,45 +101,7 @@ footer:EnableMouse(true)
 
 local portraits = {}
 
--- A small gap in a tooltip. A blank line is a whole text line tall, so its
--- font is shrunk to the gap's height for this tooltip only, and put back when
--- the tooltip is cleared, so other tooltips are untouched.
-local shrunk = {}
-local function Keep(line)
-    if shrunk[line] then return true end
-    local font, size, flags = line:GetFont()
-    if not font then return false end
-    shrunk[line] = { font, size, flags, line:GetJustifyH() }
-    return true
-end
-local function TooltipGap(height)
-    GameTooltip:AddLine(" ")
-    local line = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
-    if not line or not Keep(line) then return end
-    local font, _, flags = line:GetFont()
-    line:SetFont(font, height, flags)
-end
--- A tooltip's title at the body text's size, centred over it, as a small
--- heading rather than the game's big one. Call after Show, once the
--- tooltip's width is known.
-local function CenterTitle()
-    local line, body = _G.GameTooltipTextLeft1, _G.GameTooltipText -- the body lines' font
-    if not line or not body or not Keep(line) then return end
-    local _, size = body:GetFont()
-    local font, _, flags = line:GetFont()
-    line:SetFont(font, size, flags)
-    GameTooltip:Show() -- re-measure with the smaller title
-    line:SetWidth(GameTooltip:GetWidth() - 2 * 10) -- the tooltip's own side padding
-    line:SetJustifyH("CENTER")
-end
-GameTooltip:HookScript("OnTooltipCleared", function()
-    for line, f in pairs(shrunk) do
-        line:SetFont(f[1], f[2], f[3])
-        line:SetJustifyH(f[4] or "LEFT")
-        line:SetWidth(0)
-    end
-    wipe(shrunk)
-end)
+local TooltipGap, TooltipHint, TooltipTitle = ns.TooltipGap, ns.TooltipHint, ns.TooltipTitle
 
 local tipEvents -- set below
 local stripOwner -- the portrait whose loot strip is open (the strip is below)
@@ -155,7 +117,7 @@ local function Portrait_OnEnter(self)
     local key = self.index and ns.KillKey(ns.DataID(run), self.index)
     local loot = kill and key and run.drops and run.drops[key]
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside the portrait
-    GameTooltip:AddLine((kill and kill.name) or boss.name, 1, 1, 1)
+    TooltipTitle((kill and kill.name) or boss.name)
     -- Killed: when. Alive needs no line: the full-colour portrait says it.
     if kill then
         GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - (run.startedAt or kill.at))), unpack(ns.TIP_MUTED))
@@ -178,9 +140,9 @@ local function Portrait_OnEnter(self)
         end
     end
     if self.index then
-        TooltipGap(6)
-        GameTooltip:AddLine(L.CLICK_LOOT, unpack(ns.TIP_MUTED)) -- one action a line, muted
-        GameTooltip:AddLine(L.RIGHT_CLICK_OPEN, unpack(ns.TIP_MUTED))
+        TooltipGap(2) -- less than before "Dropped": the hints belong to the tooltip, a section doesn't start
+        TooltipHint(L.CLICK_LOOT) -- one action a line
+        TooltipHint(L.RIGHT_CLICK_OPEN)
     end
     GameTooltip:Show()
 end
@@ -335,15 +297,11 @@ end
 footer:SetScript("OnEnter", function(self)
     local run = ns.DisplayRun()
     if not run then return end
-    -- Centred under the whole widget, not just the gold.
-    GameTooltip:SetOwner(self, "ANCHOR_NONE")
-    GameTooltip:SetPoint("TOP", frame, "BOTTOM", 0, -4)
-    GameTooltip:AddLine(L.GOLD_SUMMARY, 1, 1, 1)
-    TooltipGap(4)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside it, as the portraits' and ↺'s
+    TooltipTitle(L.GOLD_SUMMARY)
     GameTooltip:AddDoubleLine(L.LOOTED_GOLD, Money(run.money), ns.TIP_MUTED[1], ns.TIP_MUTED[2], ns.TIP_MUTED[3], 1, 1, 1)
     GameTooltip:AddDoubleLine(L.VENDOR_VALUE, Money(run.itemValue), ns.TIP_MUTED[1], ns.TIP_MUTED[2], ns.TIP_MUTED[3], 1, 1, 1)
     GameTooltip:Show()
-    CenterTitle()
 end)
 footer:SetScript("OnLeave", function() GameTooltip:Hide() end)
 footer:RegisterForDrag("LeftButton")
@@ -392,7 +350,7 @@ end
 reset:SetScript("OnEnter", function(self)
     TintReset(true)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L.RESET_RUN, 1, 1, 1)
+    TooltipTitle(L.RESET_RUN)
     GameTooltip:AddLine(L.RESET_RUN_HINT, ns.TIP_MUTED[1], ns.TIP_MUTED[2], ns.TIP_MUTED[3], true)
     GameTooltip:Show()
 end)
@@ -487,7 +445,7 @@ local function LayoutStrip()
     local p = stripOwner
     if not p or not p.index then return end
     local loot = ns.GetLoot(ns.DataID(p.run), p.index) or {}
-    ns.StyleText(strip.heading, "title", style, colors)
+    ns.StyleText(strip.heading, "value", style, colors) -- white, as the tooltips' titles: the accent is the widget's own title
     strip.heading:SetHeight(LINE)
     strip.heading:SetText(p.boss.name)
     -- In groups, each starting a row; within a group, AtlasLoot's order.
@@ -501,7 +459,9 @@ local function LayoutStrip()
     for g = 1, 5 do
         local list = byGroup[g]
         if list then
-            if x > 0 then x, y = 0, y + STRIP_ICON + STRIP_GAP end
+            -- A new group: a new row, set apart by the strip's padding (as the
+            -- loot window spaces its groups).
+            if x > 0 then x, y = 0, y + STRIP_ICON + STRIP_GAP + STRIP_PAD end
             for _, itemID in ipairs(list) do
                 if x >= STRIP_PER_ROW * (STRIP_ICON + STRIP_GAP) then x, y = 0, y + STRIP_ICON + STRIP_GAP end
                 used = used + 1

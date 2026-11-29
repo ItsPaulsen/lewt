@@ -1,4 +1,5 @@
 **Unreleased**
+- Balnazzar's portrait shows the demon.
 - Dark borders on the widget and the loot window.
 - Dungeons listed in the order you reach them.
 - Lord Hel'nurath added to Dire Maul West, marked "Warlock mount quest".

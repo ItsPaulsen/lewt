@@ -843,7 +843,11 @@ for _, instance in pairs(instances) do
             table.insert(report.portraits.conflicts, ("%s: %s: override %d, cache %d (%s)"):format(
                 instance.name, boss.name, override.display, cached, override.source or "no source"))
         end
-        if not boss.display then
+        if override and override.force then
+            -- A boss with two looks: the one picked by hand, whatever the sources say.
+            boss.display = override.display
+            report.portraits.override = report.portraits.override + 1
+        elseif not boss.display then
             if cached then
                 boss.display, boss.npc = cached, boss.npc or npc
                 report.portraits.cache = report.portraits.cache + 1

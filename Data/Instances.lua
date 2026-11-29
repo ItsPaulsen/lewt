@@ -361,7 +361,7 @@ ns.INSTANCES = {
             { name = "Crimson Hammersmith", encounters = { 2796 }, display = 10637, optional = true, errand = true },
             { name = "Cannon Master Willey", encounters = { 475 }, display = 10674 },
             { name = "Archivist Galford", encounters = { 477 }, display = 10544 },
-            { name = "Balnazzar", encounters = { 478 }, display = 10545 },
+            { name = "Balnazzar", encounters = { 478 }, display = 10691 },
             { name = "Sothos and Jarien", display = 16003, optional = true, summon = true },
         },
     },

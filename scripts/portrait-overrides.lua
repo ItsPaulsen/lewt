@@ -1,7 +1,8 @@
 -- Boss portraits typed in by hand, for bosses the game cache doesn't have yet
 -- (a raid nobody here has entered, say). The data job uses these only where
 -- neither AtlasLoot nor a creature cache gives a display ID, and its report
--- flags any override a cache disagrees with.
+-- flags any override a cache disagrees with. force = true uses it even so:
+-- for a boss with two looks, where the sources pick the other one.
 --
 -- Each entry notes where its number came from, so it can be checked again.
 -- The ones below were read from Wowhead's Forever NPC pages on 2026-11-26
@@ -113,6 +114,8 @@ return {
     },
     ["Stratholme"] = {
         ["Sothos and Jarien"] = { display = 16003, npc = 16102, source = "wowhead.com/forever/npc=16102" }, -- Sothos
+        -- The demon he becomes, not Grand Crusader Dathrohan, the human he starts as.
+        ["Balnazzar"] = { display = 10691, npc = 10813, force = true, source = "wowhead.com/forever/npc=10813" },
     },
     ["Scholomance"] = {
         ["Kormok"] = { display = 16020, npc = 16118, source = "wowhead.com/forever/npc=16118" },

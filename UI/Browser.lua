@@ -802,7 +802,7 @@ local function Build()
             if not ns.db.compact then return end
             local instance = ns.INSTANCES[self.instanceID]
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(instance.name, 1, 1, 1) -- the full name only
+            ns.TooltipTitle(instance.name) -- the full name only
             GameTooltip:Show()
         end)
         row:HookScript("OnLeave", function(self)

@@ -388,6 +388,37 @@ function ns.CreateSidebar(frame, width)
     end
 end
 
+-- Lewt's own tooltips (on the game's GameTooltip). Some lines get another
+-- font size for this tooltip only: each is put back when the tooltip is
+-- cleared, so other tooltips are untouched.
+local resized = {}
+local function AddResized(text, size, r, g, b)
+    GameTooltip:AddLine(text, r, g, b)
+    local line = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
+    if not line then return end
+    local font, was, flags = line:GetFont()
+    if not font then return end
+    resized[line] = resized[line] or { font, was, flags }
+    line:SetFont(font, size(was), flags)
+end
+GameTooltip:HookScript("OnTooltipCleared", function()
+    for line, f in pairs(resized) do line:SetFont(f[1], f[2], f[3]) end
+    wipe(resized)
+end)
+-- The title: white, one size under the game's tooltip title.
+function ns.TooltipTitle(text)
+    AddResized(text, function(size) return size - 1 end, 1, 1, 1)
+end
+-- A small gap: a blank line is a whole text line tall, so it's shrunk.
+function ns.TooltipGap(height)
+    AddResized(" ", function() return height end)
+end
+-- A click hint at the foot: muted, one size under the body text, so it reads
+-- as help, not content.
+function ns.TooltipHint(text)
+    AddResized(text, function(size) return size - 1 end, unpack(ns.TIP_MUTED))
+end
+
 -- Redraw when the screen or UI scale changes, so 1px lines stay 1px.
 ns.On("UI_SCALE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)
 ns.On("DISPLAY_SIZE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)

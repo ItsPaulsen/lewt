@@ -13,9 +13,9 @@ local L = ns.L
 
 L.EMPTY = "Kills show up here"
 L.WING_UNKNOWN = "Finding your wing…" -- a winged dungeon, before its first mobs
-L.GOLD_SUMMARY = "Gold Summary"
-L.LOOTED_GOLD = "Looted gold"
-L.VENDOR_VALUE = "Vendor gold"
+L.GOLD_SUMMARY = "Gold"
+L.LOOTED_GOLD = "Looted"
+L.VENDOR_VALUE = "Vendor"
 L.KILLED_AT = "Killed at %s"
 L.SPOTTED_AT = "Spotted at %s" -- a rare, first seen alive
 L.LOOT = "Loot"
