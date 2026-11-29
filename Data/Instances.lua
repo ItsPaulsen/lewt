@@ -299,6 +299,7 @@ ns.INSTANCES = {
             { name = "Illyanna Ravenoak", encounters = { 347 }, display = 11270 },
             { name = "Immol'thar", encounters = { 349 }, display = 14173 },
             { name = "Prince Tortheldrin", encounters = { 361 }, display = 11256 },
+            { name = "Lord Hel'nurath", encounters = { 2793 }, display = 14556, optional = true, summon = true, summonKind = "warlock" },
         },
     },
     [3039] = {
@@ -456,7 +457,7 @@ ns.INSTANCES = {
             { name = "Lady Illucia Barov", encounters = { 2806 }, display = 11835 },
             { name = "Darkmaster Gandling", encounters = { 2801 }, display = 11070 },
             { name = "Kormok", encounters = { 3055 }, display = 16020, optional = true, summon = true },
-            { name = "Death Knight Darkreaver", display = 14591 },
+            { name = "Death Knight Darkreaver", display = 14591, optional = true, summon = true, summonKind = "paladin" },
         },
     },
     [229001] = {

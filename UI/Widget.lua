@@ -141,7 +141,10 @@ GameTooltip:HookScript("OnTooltipCleared", function()
 end)
 
 local tipEvents -- set below
+local stripOwner -- the portrait whose loot strip is open (the strip is below)
 local function Portrait_OnEnter(self)
+    -- Its loot is open beside the widget: no tooltip over it.
+    if self == stripOwner then return end
     if tipEvents and tipEvents.owner ~= self then
         tipEvents.owner = self
         pcall(tipEvents.RegisterEvent, tipEvents, "GET_ITEM_INFO_RECEIVED")
@@ -435,22 +438,21 @@ end
 -- The loot strip ----------------------------------------------------------
 -- A boss's loot as icons beside the widget, in the loot window's groups
 -- (epic, rare, green, recipes, extras: each starts a row). Hover for the
--- item, Shift-click to link it. Click outside it, the boss again, or Escape,
--- to close.
+-- item, Shift-click to link it. It closes a moment after the mouse leaves,
+-- or on clicking the boss again, or Escape.
 
-local STRIP_ICON, STRIP_GAP, STRIP_PAD, STRIP_PER_ROW = 24, 4, 6, 8
+local STRIP_ICON, STRIP_GAP, STRIP_PAD, STRIP_PER_ROW = 24, 4, 6, 6 -- 6 a row: a little narrower than the widget
 local strip = CreateFrame("Frame", "LewtLootStrip", UIParent)
 strip:Hide()
 strip:SetFrameStrata("DIALOG")
 strip:SetClampedToScreen(true)
 strip:EnableMouse(true)
 table.insert(UISpecialFrames, "LewtLootStrip") -- Escape closes it
-local applyStrip = ns.CreateChrome(strip, nil, 3 + STRIP_PAD) -- concentric with the icons
+local applyStrip = ns.CreateChrome(strip) -- the widget's corners: the two read as one set
 strip.heading = strip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 strip.heading:SetPoint("TOPLEFT", STRIP_PAD, -STRIP_PAD)
 strip.heading:SetJustifyH("LEFT")
 local stripIcons = {}
-local stripOwner -- the portrait whose loot is shown
 local stripKey   -- and its boss (portraits are reused as the widget redraws)
 
 local function StripIcon(i)
@@ -524,27 +526,34 @@ local function LayoutStrip()
     width = math.max(width, math.ceil(strip.heading:GetStringWidth() or 0))
     strip:SetSize(2 * STRIP_PAD + width, 2 * STRIP_PAD + y + (used > 0 and STRIP_ICON or 0))
     applyStrip(style, ns.BORDER_HOVER, style.windowBg)
-    -- Beside the widget, on whichever side has room.
+    -- Beside the widget, one screen pixel off it (it reads as part of the
+    -- widget), on whichever side has room.
     strip:ClearAllPoints()
+    local px = ns.Pixel(strip)
     local right = (frame:GetRight() or 0) * frame:GetEffectiveScale()
     local room = UIParent:GetRight() * UIParent:GetEffectiveScale() - right
-    if room >= strip:GetWidth() * strip:GetEffectiveScale() + GAP then
-        strip:SetPoint("TOPLEFT", frame, "TOPRIGHT", GAP, 0)
+    if room >= (strip:GetWidth() + px) * strip:GetEffectiveScale() then
+        strip:SetPoint("TOPLEFT", frame, "TOPRIGHT", px, 0)
     else
-        strip:SetPoint("TOPRIGHT", frame, "TOPLEFT", -GAP, 0)
+        strip:SetPoint("TOPRIGHT", frame, "TOPLEFT", -px, 0)
     end
 end
 
--- While the strip is open: item data arriving redraws it, and a click
--- anywhere outside it (and outside its boss, which toggles it) closes it.
+-- While the strip is open, item data arriving redraws it.
 local stripEvents = CreateFrame("Frame")
-stripEvents:SetScript("OnEvent", function(_, event)
-    if not strip:IsShown() then return end
-    if event == "GLOBAL_MOUSE_DOWN" then
-        if not strip:IsMouseOver() and not (stripOwner and stripOwner:IsMouseOver()) then CloseStrip() end
-    else
-        LayoutStrip()
+stripEvents:SetScript("OnEvent", function() if strip:IsShown() then LayoutStrip() end end)
+
+-- It closes by itself once the mouse has been away from both the widget and
+-- the strip for a moment; coming back in time keeps it open.
+local STRIP_AWAY = 2 -- seconds
+local stripAway = 0
+strip:SetScript("OnUpdate", function(self, elapsed)
+    if self:IsMouseOver() or frame:IsMouseOver() then
+        stripAway = 0
+        return
     end
+    stripAway = stripAway + elapsed
+    if stripAway >= STRIP_AWAY then CloseStrip() end
 end)
 
 CloseStrip = function()
@@ -568,7 +577,7 @@ ToggleStrip = function(p)
     LayoutStrip()
     strip:Show()
     pcall(stripEvents.RegisterEvent, stripEvents, "GET_ITEM_INFO_RECEIVED")
-    pcall(stripEvents.RegisterEvent, stripEvents, "GLOBAL_MOUSE_DOWN")
+    stripAway = 0
 end
 
 titleLink:SetScript("OnEnter", function()

@@ -484,6 +484,9 @@ end
 -- (by client instance ID) at the end of the list. Checked on the instance's
 -- Wowhead zone page; loot for them is in EXTRA_LOOT.
 local EXTRA_BOSSES = {
+    [429] = { -- Dire Maul: summoned in the pentagram near Immol'thar (warlock epic mount quest)
+        { name = "Lord Hel'nurath", npc = 14506, wing = "Dire Maul: West" },
+    },
     [3039] = { -- Krol'dok Stronghold
         { name = "Kroog", npc = 262716, rare = true }, -- a rare elite there
     },
@@ -507,6 +510,9 @@ local EXTRA_BOSSES = {
 -- up. Trash and zone-wide drops are left out. Checked 2026-11-28 against
 -- every Forever dungeon.
 local EXTRA_LOOT = {
+    [429] = { -- Dire Maul
+        ["Lord Hel'nurath"] = { 18755, 18756, 18754, 18757 },
+    },
     [3001] = { -- The Shaper's Terrace, wowhead.com/forever/zone=16667
         ["Titanosaur"] = { 280009, 280010, 280011 },
         ["Venomridge"] = { 280015, 280016, 280017 },
@@ -578,6 +584,14 @@ local OPTIONAL = {
     ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme: summoned for plans
     ["Lyn the Ignored"] = true,          -- City of Dalaran: summoned with the Tome of Dalaran
 }
+-- Other summoned bosses, listed with the Tier 0.5 summons (last, apart, off
+-- the widget) under a line of their own: name -> its kind (the line's text
+-- is in Locales, SUMMON_<KIND>).
+local SUMMON_KIND = {
+    ["Death Knight Darkreaver"] = "paladin", -- Scholomance: the paladin's epic mount quest
+    ["Lord Hel'nurath"] = "warlock",         -- Dire Maul: the warlock's epic mount quest
+}
+
 -- Side errands: bosses summoned for plans, never shown on the widget (the
 -- Tier 0.5 summons are the same). In the loot window as usual.
 local ERRAND = {
@@ -763,12 +777,18 @@ for id, extras in pairs(EXTRA_BOSSES) do
             for _, boss in ipairs(instance.bosses) do
                 if SameName(boss.name, extra.name) then existing = boss end
             end
+            local boss = existing
             if existing then
                 -- Listed already: only what AtlasLoot doesn't say (rare).
                 existing.rare = existing.rare or extra.rare
             else
-                table.insert(instance.bosses, { name = extra.name, npc = extra.npc, rare = extra.rare,
-                    encounters = {}, loot = {} })
+                boss = { name = extra.name, npc = extra.npc, rare = extra.rare, encounters = {}, loot = {} }
+                table.insert(instance.bosses, boss)
+            end
+            -- In a winged dungeon, into the wing named (else it's left out of
+            -- wings, as client-only bosses are).
+            for _, wing in ipairs(instance.wingList or {}) do
+                if wing.name == extra.wing then table.insert(wing.bosses, boss) end
             end
         end
     end
@@ -953,7 +973,7 @@ local ROUTE = {
     ["City of Dalaran"] = { "Atrexis the Grave Knight", "Arcane Anomaly", "Fel Ancient", "Unstable Sentinel", "Mana Devourer", "Arcanic Enigma", "Lyn the Ignored", "Shade of the Archmage" },
     ["Deadmines"] = { "Rhahk'Zor", "Miner Johnson", "Sneed's Shredder", "Sneed", "Gilnid", "Mr. Smite", "Captain Greenskin", "Edwin VanCleef", "Cookie" },
     ["Dire Maul: North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok", "Knot Thimblejack's Cache" },
-    ["Dire Maul: West"] = { "Tendris Warpwood", "Tsu'zee", "Magister Kalendris", "Illyanna Ravenoak", "Immol'thar", "Prince Tortheldrin" },
+    ["Dire Maul: West"] = { "Tendris Warpwood", "Tsu'zee", "Magister Kalendris", "Illyanna Ravenoak", "Immol'thar", "Prince Tortheldrin", "Lord Hel'nurath" },
     ["Gnomeregan"] = { "Grubbis", "Viscous Fallout", "Electrocutioner 6000", "Crowd Pummeler 9-60", "Mekgineer Thermaplugg", "Dark Iron Ambassador" },
     ["Krol'dok Stronghold"] = { "Slavecrusher Grox", "Twilight Commander Zarmok", "War Handler Ashka", "Nar'gurk", "Bossman Toof", "Kroog", "Overlord Mugg" },
     ["Lower Blackrock Spire"] = { "Spirestone Butcher", "Spirestone Battle Lord", "Spirestone Lord Magus", "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb", "Crystal Fang", "Urok Doomhowl", "Bannok Grimaxe", "Burning Felguard", "Quartermaster Zigris", "Halycon", "Gizrul the Slavener", "Ghok Bashguud", "Overlord Wyrmthalak" },
@@ -996,8 +1016,10 @@ for _, inst in ipairs(entries) do
         -- (npc IDs aren't written: nothing in game reads them.)
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
-        if OPTIONAL[boss.name] or boss.summon then table.insert(fields, "optional = true") end
-        if boss.summon then table.insert(fields, "summon = true") end
+        local kind = SUMMON_KIND[boss.name]
+        if OPTIONAL[boss.name] or boss.summon or kind then table.insert(fields, "optional = true") end
+        if boss.summon or kind then table.insert(fields, "summon = true") end
+        if kind then table.insert(fields, ("summonKind = %q"):format(kind)) end
         if ERRAND[boss.name] then table.insert(fields, "errand = true") end
         if FACTION_ONLY[boss.name] then table.insert(fields, ("faction = %q"):format(FACTION_ONLY[boss.name])) end
         table.insert(out, "            { " .. table.concat(fields, ", ") .. " },")

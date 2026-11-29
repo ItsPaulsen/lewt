@@ -570,7 +570,17 @@ local function Build()
 
     -- Data -----------------------------------------------------------------------------
 
-    local sections -- { { title, { instanceIDs } } }, dungeons then raids, by level
+    local DUNGEON_ORDER = {
+        "The Hall of Thanes", "Ragefire Chasm", "Ruins of Lordaeron", "Deadmines", "Wailing Caverns",
+        "Shadowfang Keep", "Blackfathom Deeps", "Stormwind Stockade", "Excavation Site: Wetlands",
+        "City of Dalaran", "Gnomeregan", "Razorfen Kraul", "Scarlet Monastery: Graveyard",
+        "Scarlet Monastery: Library", "The Drowned City", "Scarlet Monastery: Armory",
+        "Scarlet Monastery: Cathedral", "Razorfen Downs", "Krol'dok Stronghold", "Uldaman", "Zul'Farrak",
+        "Maraudon", "Alcaz Prison", "Sunken Temple", "Blackrock Depths", "Lower Blackrock Spire",
+        "Upper Blackrock Spire", "Dire Maul: East", "Dire Maul: West", "Dire Maul: North", "Blackmaw Hold",
+        "Scholomance", "Stratholme: Living", "Stratholme: Undead", "The Shaper's Terrace",
+    }
+    local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level
     local function Sections()
         if sections then return sections end
         local dungeons, raids = {}, {}
@@ -583,7 +593,15 @@ local function Build()
             if la ~= lb then return la < lb end
             return ns.INSTANCES[a].name < ns.INSTANCES[b].name
         end
-        table.sort(dungeons, ByLevel)
+        -- Dungeons in the order you reach them; one not listed (a new one)
+        -- goes after these, by level.
+        local rank = {}
+        for i, name in ipairs(DUNGEON_ORDER) do rank[name] = i end
+        table.sort(dungeons, function(a, b)
+            local ra, rb = rank[ns.INSTANCES[a].name] or 999, rank[ns.INSTANCES[b].name] or 999
+            if ra ~= rb then return ra < rb end
+            return ByLevel(a, b)
+        end)
         table.sort(raids, ByLevel)
         sections = { { L.DUNGEONS, dungeons }, { L.RAIDS, raids } }
         return sections
@@ -996,7 +1014,8 @@ local function Build()
             row.sub:SetShown(sub)
             if sub then
                 ns.StyleText(row.sub, "label", style, colors, style.fontSize - 1)
-                row.sub:SetText(L.SUMMON)
+                -- "Tier 0.5 summon", or its own kind ("Paladin mount quest").
+                row.sub:SetText(boss.summonKind and L["SUMMON_" .. boss.summonKind:upper()] or L.SUMMON)
                 row.name:SetHeight(style.line)
                 row.sub:SetHeight(style.line - 1)
                 row.name:SetPoint("BOTTOMLEFT", row, "LEFT", nameX, 0)

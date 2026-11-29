@@ -1,5 +1,9 @@
 **Unreleased**
-- Click a boss on the widget to see its loot beside it (click outside to close); right-click opens Lewt on that boss.
+- Dungeons listed in the order you reach them.
+- Lord Hel'nurath added to Dire Maul West, marked "Warlock mount quest".
+- Death Knight Darkreaver sits with the summons, marked "Paladin mount quest".
+- The loot strip shows 6 items a row.
+- Click a boss on the widget to see its loot beside it (it closes once the mouse moves away); right-click opens Lewt on that boss.
 - A killed boss's tooltip shows what it dropped.
 - Click the dungeon name on the widget to open Lewt.
 - Going from one wing to another (Stratholme: Undead, then Living) starts a new run for it.
