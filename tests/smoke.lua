@@ -278,6 +278,11 @@ for _, dataID in ipairs(ns.WINGS[429]) do
     if ns.INSTANCES[dataID].name == "Dire Maul: East" then east = dataID end
 end
 Check(east ~= nil, "Dire Maul is split into wings, East among them")
+Check(ns.WingUnknown(ns.CurrentRun()) and ns.DataID(ns.CurrentRun()) == nil,
+    "before any sign, the wing is unknown, not guessed")
+units.nameplate3 = "Gordok Brute"
+Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+Check(ns.INSTANCES[ns.DataID(ns.CurrentRun())].name == "Dire Maul: North", "a Gordok mob puts you in North")
 subzone = "Area " .. ns.INSTANCES[east].areas[1]
 Fire("ZONE_CHANGED")
 Check(ns.DataID(ns.CurrentRun()) == east, "the subzone puts you in Dire Maul: East")

@@ -1,3 +1,6 @@
+**Unreleased**
+- Winged dungeons (Stratholme, Blackrock Spire, Dire Maul) find your wing from its first mobs instead of guessing.
+
 **0.3.3**
 - Summons show "Tier 0.5 summon" under their name.
 - Summons show on the widget only once killed.

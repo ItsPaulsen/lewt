@@ -447,6 +447,8 @@ local function Layout()
 
     local top = PAD + LINE + TITLE_GAP
     top = top + Grid(entries, top) + GAP
+    -- In a winged dungeon before its wing is known: say Lewt is on it.
+    empty:SetText(ns.WingUnknown(run) and L.WING_UNKNOWN or L.EMPTY)
     empty:SetShown(#entries == 0)
     rareLabel:SetShown(#rares > 0)
     if #rares > 0 then

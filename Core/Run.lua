@@ -53,12 +53,19 @@ end
 -- Which data entry a run shows: the instance's own, or for an instance split
 -- into wings (Dire Maul, Scarlet Monastery, Blackrock Spire) the wing you're
 -- in (run.wing), the first wing until that's known.
+-- The data entry a run shows: the instance, or for one with wings the wing
+-- you're in, nil until Lewt knows which (no guessing: see UpdateWing and
+-- the wing signs below).
 function ns.DataID(run)
     if not run then return nil end
     if run.wing then return run.wing end
     if ns.INSTANCES[run.instanceID] then return run.instanceID end
-    local wings = ns.WINGS[run.instanceID]
-    return wings and wings[1] or run.instanceID
+    return nil
+end
+
+-- Whether a run is in a winged instance whose wing isn't known yet.
+function ns.WingUnknown(run)
+    return run ~= nil and not run.wing and ns.WINGS[run.instanceID] ~= nil
 end
 
 function ns.InstanceData(run)
@@ -193,7 +200,7 @@ local function UpdateWing()
         for _, areaID in ipairs(ns.INSTANCES[dataID].areas or {}) do
             local ok, areaName = pcall(C_Map.GetAreaInfo, areaID)
             if ok and areaName == subzone then
-                if run.wing ~= dataID then
+                if run.wing ~= dataID and run.wingBy ~= "kill" then
                     run.wing = dataID
                     ns.Fire("RUN_UPDATED")
                 end
@@ -278,7 +285,7 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     StartClock(run) -- a kill is a fight, should the combat event have been missed
     if hit and hitData and (hitData.parent or hit[1]) == run.instanceID then
         -- A kill in a wing puts you in that wing.
-        if hitData.parent then run.wing = hit[1] end
+        if hitData.parent then run.wing, run.wingBy = hit[1], "kill" end
         local indexes = hit[2]
         for _, index in ipairs(indexes) do
             local key = ns.KillKey(hit[1], index)
@@ -303,13 +310,42 @@ end)
 -- A rare seen alive (on a nameplate, as your target or under your mouse) is
 -- "spotted": the widget lights it up. The same sightings Portraits.lua uses.
 
+-- Wing signs: mobs found in only one wing (by name, from the start). The
+-- first one seen picks the wing, until a boss kill settles it. The game
+-- gives English names on an English client; other clients wait for a kill.
+local WING_SIGNS = {
+    ["Stratholme: Living"] = { "Crimson " },
+    ["Stratholme: Undead"] = { "Thuzadin ", "Bile Spewer", "Venom Belcher", "Black Guard " },
+    ["Lower Blackrock Spire"] = { "Spirestone ", "Smolderthorn ", "Scarshield " },
+    ["Upper Blackrock Spire"] = { "Blackhand ", "Rage Talon ", "Chromatic ", "Rookery " },
+    ["Dire Maul: East"] = { "Whip Lasher", "Wildspawn ", "Warpwood ", "Phase Lasher", "Fel Lash" },
+    ["Dire Maul: West"] = { "Petrified Treant", "Ironbark Protector", "Eldreth ", "Arcane Aberration",
+        "Mana Remnant", "Residual Monstrosity" },
+    ["Dire Maul: North"] = { "Gordok " },
+}
+local function SignWing(run, name)
+    if run.wingBy == "kill" then return end
+    for _, dataID in ipairs(ns.WINGS[run.instanceID] or {}) do
+        for _, sign in ipairs(WING_SIGNS[ns.INSTANCES[dataID].name] or {}) do
+            if name:sub(1, #sign) == sign then
+                if run.wing ~= dataID then
+                    run.wing, run.wingBy = dataID, "sign"
+                    ns.Fire("RUN_UPDATED")
+                end
+                return
+            end
+        end
+    end
+end
+
 local function Spot(unit)
     local run = ns.CurrentRun()
-    local data = run and ns.InstanceData(run)
-    if not data or not Plain(UnitExists(unit)) or Plain(UnitIsPlayer(unit)) then return end
-    if Plain(UnitIsDead(unit)) then return end
+    if not run or not Plain(UnitExists(unit)) or Plain(UnitIsPlayer(unit)) then return end
     local name = Plain(UnitName(unit))
     if not name then return end
+    if ns.WINGS[run.instanceID] then SignWing(run, name) end
+    local data = ns.InstanceData(run)
+    if not data or Plain(UnitIsDead(unit)) then return end
     local dataID = ns.DataID(run)
     for index, boss in ipairs(data.bosses) do
         if boss.rare and boss.name == name then
