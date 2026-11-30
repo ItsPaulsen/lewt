@@ -489,7 +489,8 @@ do -- the PvP category lists the classes, then back to the dungeons
     ns.db.category = "pvp"
     ns.Browser.Toggle(36) -- opened on a dungeon: back to the dungeons
     Check(ns.db.category == "dungeons", "opening Lewt on a dungeon shows the dungeons")
-    ns.db.category = "pvp"
+    local okSwitch, errSwitch = pcall(ns.Browser.SwitchCategory, "pvp")
+    Check(okSwitch, "switching to PvP draws the window: " .. tostring(errSwitch))
     local listed = ns.Browser.Listed()
     Check(#listed == 9 and tostring(listed[1]):sub(1, 4) == "pvp:", "the PvP category lists the classes")
     ns.db.category = "dungeons"

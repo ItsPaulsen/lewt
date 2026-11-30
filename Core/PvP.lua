@@ -13,6 +13,10 @@ local ARMOR_OF = {
 }
 local ARMOR_SUBCLASS = { Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
 
+-- Each kind's round avatar: your faction's banner (the game's PvP banner
+-- icons), mounts their first mount's icon.
+local BANNER = { Alliance = 136781, Horde = 136782 } -- INV_BannerPVP_02, _01
+
 local entries, order
 
 local function Faction()
@@ -38,9 +42,10 @@ local function Build()
     entries, order = {}, {}
     for _, class in ipairs(pvp.classes) do
         local kinds = {}
-        local function Add(name, items)
+        local function Add(name, items, mount)
             if items and #items > 0 then
-                table.insert(kinds, { name = name, icon = items[1], loot = items })
+                table.insert(kinds, { name = name, loot = items,
+                    icon = mount and items[1] or nil, texture = not mount and BANNER[side] or nil })
             end
         end
         for _, setID in ipairs(pvp.sets[class] and pvp.sets[class][side] or {}) do
@@ -60,7 +65,7 @@ local function Build()
             end
             Add(bg.name, wearable)
         end
-        Add(L.PVP_MOUNTS, pvp.mounts[side])
+        Add(L.PVP_MOUNTS, pvp.mounts[side], true)
         local id = "pvp:" .. class
         local names = LOCALIZED_CLASS_NAMES_MALE
         entries[id] = { name = names and names[class] or (class:sub(1, 1) .. class:sub(2):lower()), class = class, pvp = true, bosses = kinds }

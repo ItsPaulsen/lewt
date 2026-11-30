@@ -578,8 +578,9 @@ local function Build()
     Checkbox("REAL_REMINDER",
         function() return ns.db.realReminder ~= false end,
         function(on) ns.db.realReminder = on end)
-    -- The hairline over the settings row, across the window.
-    local settingsLine = ns.CreateHairline(frame)
+    -- The line over the settings row: a plain 1px light line, edge to edge
+    -- inside the window's border (as a status bar's).
+    local settingsLine = frame:CreateTexture(nil, "ARTWORK")
 
     local emptyText = bossList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     emptyText:SetPoint("TOPLEFT", ROW_INSET, 0)
@@ -610,7 +611,10 @@ local function Build()
     }
     -- The categories the list switches between (its top header): Dungeons
     -- (and raids), PvP. More can join (professions, collections).
-    local CATEGORIES = { { key = "dungeons", name = L.DUNGEONS }, { key = "pvp", name = L.PVP } }
+    local CATEGORIES = {
+        { key = "dungeons", name = L.CAT_PVE, short = L.CAT_PVE_SHORT },
+        { key = "pvp", name = L.PVP, short = L.PVP },
+    }
     local function Category() return ns.db.category == "pvp" and "pvp" or "dungeons" end
 
     local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level
@@ -643,7 +647,7 @@ local function Build()
     local pvpSections
     local function Sections()
         if Category() == "pvp" then
-            pvpSections = pvpSections or { { L.PVP, ns.PvPOrder() } }
+            pvpSections = pvpSections or { { nil, ns.PvPOrder() } } -- the classes, no header
             return pvpSections
         end
         return DungeonSections()
@@ -918,21 +922,44 @@ local function Build()
         return header
     end
 
-    -- The category switcher: the list's top header ("Dungeons ▾") is a
-    -- button; it opens a small menu of the categories, in the set drawer's
-    -- style. Choosing one shows its list; the search covers it only.
-    local switch = CreateFrame("Button", nil, list)
-    switch:Hide()
+    -- The category switcher: a box at the top of the list, styled as the
+    -- search field (dark inset surface, faint border lifting on hover, accent
+    -- while its menu is open), the category in white and a ▾ at its end. It
+    -- opens a small menu of the categories, in the set drawer's style;
+    -- choosing one shows its list, and the search covers that one only.
+    local switch, TintSwitch, SwitchCategory -- SwitchCategory: defined below
+    do
+    switch = CreateFrame("Button", nil, list)
+    switch:SetHeight(CONTROL_H)
+    switch.text = switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    switch.text:SetPoint("LEFT", ROW_INSET, 0)
+    switch.chevron = switch:CreateTexture(nil, "ARTWORK")
+    switch.chevron:SetSize(10, 10)
+    switch.chevron:SetPoint("RIGHT", -ROW_INSET, 0)
+    switch.chevron:SetTexture(ns.CHEVRON_DOWN)
+    local applySwitch = ns.CreateChrome(switch, nil, 3)
     local menu = CreateFrame("Frame", nil, frame)
     menu:SetFrameLevel(frame:GetFrameLevel() + 40)
     menu:EnableMouse(true)
     menu:Hide()
     local applyMenu = ns.CreateChrome(menu, nil, 3)
     local menuRows = {}
-    local SwitchCategory -- defined below
+    local function CategoryOf(key)
+        for _, category in ipairs(CATEGORIES) do
+            if category.key == key then return category end
+        end
+    end
+    TintSwitch = function()
+        local hover = switch:IsMouseOver()
+        local border = (menu:IsShown() and colors.title) or (hover and BORDER_HOVER) or BORDER_REST
+        applySwitch(style, border, SEARCH_BG)
+        switch.chevron:SetVertexColor(unpack((hover or menu:IsShown()) and colors.value or colors.label))
+        ns.StyleText(switch.text, "value", style, colors)
+        local category = CategoryOf(Category())
+        switch.text:SetText(ns.db.compact and category.short or category.name)
+    end
     local function ShowMenu()
         applyMenu(style, nil, style.windowBg)
-        local widest = 0
         for i, category in ipairs(CATEGORIES) do
             local row = menuRows[i]
             if not row then
@@ -952,30 +979,32 @@ local function Build()
             end
             row.key, row.current = category.key, category.key == Category()
             ns.StyleText(row.text, row.current and "title" or "label", style, colors)
-            row.text:SetText(category.name)
-            widest = math.max(widest, row.text:GetStringWidth() or 0)
+            row.text:SetText(ns.db.compact and category.short or category.name)
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -(GAP / 2 + (i - 1) * ROW_H))
             row:SetPoint("RIGHT")
             row:Show()
         end
-        menu:SetSize(math.ceil(widest) + 2 * ROW_INSET + 24, GAP + #CATEGORIES * ROW_H)
+        -- As wide as the box, just under it.
+        menu:SetSize(switch:GetWidth(), GAP + #CATEGORIES * ROW_H)
         menu:ClearAllPoints()
         menu:SetPoint("TOPLEFT", switch, "BOTTOMLEFT", 0, -2)
         menu:Show()
+        TintSwitch()
     end
     switch:SetScript("OnClick", function()
         if menu:IsShown() then menu:Hide() else ShowMenu() end
+        TintSwitch()
     end)
-    -- Its name lights up under the mouse, as the widget's dungeon name does.
-    switch:SetScript("OnEnter", function() if headers[1] then headers[1]:SetTextColor(unpack(colors.value)) end end)
-    switch:SetScript("OnLeave", function() if headers[1] then headers[1]:SetTextColor(unpack(colors.title)) end end)
+    switch:SetScript("OnEnter", TintSwitch)
+    switch:SetScript("OnLeave", TintSwitch)
     -- A click anywhere else closes the menu.
     menu:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
-    menu:SetScript("OnHide", function(self) self:UnregisterAllEvents() end)
+    menu:SetScript("OnHide", function(self) self:UnregisterAllEvents() TintSwitch() end)
     menu:SetScript("OnEvent", function(self)
         if not self:IsMouseOver() and not switch:IsMouseOver() then self:Hide() end
     end)
+    end
 
     local rowY = {} -- instance ID -> its row's offset in the list, from the last render
 
@@ -986,26 +1015,26 @@ local function Build()
         local compact = ns.db.compact
         BuildWish()
         local listed = {}
+        -- The switcher box first, inset as the search field over it (in
+        -- compact, a little in from the narrow sidebar's edges).
+        local boxX = compact and math.floor(PAD / 2) or PAD
+        switch:ClearAllPoints()
+        switch:SetPoint("TOPLEFT", boxX, -y)
+        switch:SetWidth(SideWidth() - 2 * boxX)
+        TintSwitch()
+        y = y + CONTROL_H + GAP
         for _, section in ipairs(Sections()) do
             local shown = {}
             for _, id in ipairs(section[2]) do
                 if InstanceMatches(id) then table.insert(shown, id) end
             end
-            if #shown > 0 then
+            if #shown > 0 and section[1] then
                 headerIndex = headerIndex + 1
                 local header = Header(headerIndex)
                 -- Section headers, as EllesmereUI's sidebar groups: a size larger
                 -- than the rows, in the accent colour.
                 ns.StyleText(header, "title", style, colors, style.fontSize + 1)
-                if headerIndex == 1 then
-                    -- The category switcher: its name and a ▾, in the accent.
-                    local size = style.fontSize + 1
-                    local r, g, b = unpack(colors.title)
-                    header:SetText(("%s |T%s:%d:%d:0:0:32:32:0:32:0:32:%d:%d:%d|t"):format(
-                        section[1], ns.CHEVRON_DOWN, size, size, r * 255, g * 255, b * 255))
-                else
-                    header:SetText(section[1])
-                end
+                header:SetText(section[1])
                 -- Compact keeps the headers centred over the short names.
                 header:ClearAllPoints()
                 if compact then
@@ -1019,19 +1048,15 @@ local function Build()
                 end
                 header:Show()
                 y = y + ROW_H
-                if headerIndex == 1 then
-                    switch:ClearAllPoints()
-                    switch:SetPoint("TOPLEFT", header, "TOPLEFT", -ROW_INSET, 0)
-                    switch:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", ROW_INSET, 0)
-                    switch:Show()
-                end
+            end
+            if #shown > 0 then
                 for _, id in ipairs(shown) do
                     firstMatch = firstMatch or id
                     rowIndex = rowIndex + 1
                     local row = ListRow(rowIndex)
                     StyleListRow(row)
                     row.instanceID = id
-                    row.name:SetText(compact and ShortName(id, ns.INSTANCES[id]) or ns.INSTANCES[id].name)
+                    row.name:SetText(compact and ShortName(id, Inst(id)) or Inst(id).name)
                     row:ClearAllPoints()
                     row:SetPoint("TOPLEFT", 0, -y)
                     row:Show()
@@ -1876,9 +1901,12 @@ local function Build()
             row:SetPoint("BOTTOMLEFT", left, PAD)
             left = left + row:GetWidth() + GAP
         end
-        settingsLine:SetPoints(PAD, itemX + ItemWidth(), LINE_Y)
+        settingsLine:ClearAllPoints()
+        settingsLine:SetPoint("BOTTOMLEFT", px, LINE_Y)
+        settingsLine:SetPoint("BOTTOMRIGHT", -px, LINE_Y)
+        settingsLine:SetHeight(px)
+        settingsLine:SetColorTexture(unpack(BORDER_REST))
         settingsLine:SetShown(not compact)
-        settingsLine:Apply()
         collapse.icon:SetTexCoord(compact and 1 or 0, compact and 0 or 1, compact and 1 or 0, compact and 0 or 1) -- ↗ when compact
 
         -- The list runs down to the hairline above the settings, or, without
@@ -1983,9 +2011,15 @@ local function Build()
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
         ns.StyleText(measure, "title", style, colors, style.fontSize + 1)
-        for _, title in ipairs({ L.RAIDS, L.DUNGEONS .. "  ", L.PVP .. "  " }) do -- the switcher: its ▾ too
+        for _, title in ipairs({ L.DUNGEONS, L.RAIDS }) do
             measure:SetText(title)
-            widest = math.max(widest, (measure:GetStringWidth() or 0) + (title:sub(-2) == "  " and style.fontSize + 1 or 0))
+            widest = math.max(widest, measure:GetStringWidth() or 0)
+        end
+        -- The switcher box's short name, its ▾ and insets fit too.
+        ns.StyleText(measure, "value", style, colors)
+        for _, category in ipairs(CATEGORIES) do
+            measure:SetText(category.short)
+            widest = math.max(widest, (measure:GetStringWidth() or 0) + 10 + 2 * ROW_INSET + GAP)
         end
         compactW = ns.Snap(math.ceil(widest) + 2 * COMPACT_TEXT_X, ns.Pixel(frame))
         Layout()
@@ -2022,6 +2056,8 @@ local function Build()
             end
             return ids
         end,
+        -- Switch category, as the menu does (used by the tests).
+        SwitchCategory = function(key) SwitchCategory(key) end,
         -- Fill the search box (used by the tests).
         Search = function(text)
             search:SetText(text or "")
