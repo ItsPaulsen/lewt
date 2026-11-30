@@ -59,6 +59,9 @@ local LABEL = {
     [19318] = L.FOOD_DRINK, -- Bottled Alterac Spring Water (Alterac Valley)
     [19301] = L.FOOD_DRINK, -- Alterac Manna Biscuit
     [19307] = L.FIRST_AID, -- Alterac Heavy Runecloth Bandage
+    [19060] = L.FOOD_DRINK, -- Warsong Gulch Enriched Ration
+    [19061] = L.FOOD_DRINK, -- Warsong Gulch Iron Ration
+    [19062] = L.FOOD_DRINK, -- Warsong Gulch Field Ration
     [19045] = L.OTHER, -- Stormpike Battle Standard (Alterac Valley)
     [19046] = L.OTHER, -- Frostwolf Battle Standard
     -- Use items the game flags as crafting reagents: shown as what they are.
@@ -103,7 +106,9 @@ local function ConsumableKind(itemID, subclassID)
     if name then
         if name:find("Potion", 1, true) then return L.POTION end
         if name:find("Bandage", 1, true) then return L.FIRST_AID end
-        if name:find("Water", 1, true) or name:find("Biscuit", 1, true) then return L.FOOD_DRINK end
+        if name:find("Water", 1, true) or name:find("Biscuit", 1, true) or name:find("Ration", 1, true) then
+            return L.FOOD_DRINK
+        end
     end
 end
 
