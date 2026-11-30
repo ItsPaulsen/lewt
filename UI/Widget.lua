@@ -31,7 +31,23 @@ local GLOW = 2          -- a spotted rare's ring, outside the portrait
 local RESET_SIZE = 12  -- the ↺ button, the title row's height
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
 
-local CHECK_TEXTURE = ns.CHECK
+
+-- The wishlist mark: a small star in the top right corner, with a dark star
+-- a little larger behind it so it stays clear on light art. Returns both.
+local function WishMark(parent, sublevel)
+    local back = parent:CreateTexture(nil, "OVERLAY", nil, sublevel)
+    back:SetSize(WISH_MARK + WISH_EDGE, WISH_MARK + WISH_EDGE)
+    back:SetTexture(ns.STAR_FILLED)
+    back:SetVertexColor(0, 0, 0, 0.85)
+    local mark = parent:CreateTexture(nil, "OVERLAY", nil, sublevel + 1)
+    mark:SetSize(WISH_MARK, WISH_MARK)
+    mark:SetPoint("TOPRIGHT")
+    mark:SetTexture(ns.STAR_FILLED)
+    back:SetPoint("CENTER", mark)
+    mark:Hide()
+    back:Hide()
+    return mark, back
+end
 
 local frame = CreateFrame("Frame", "LewtWidget", UIParent)
 frame:Hide()
@@ -261,20 +277,10 @@ local function GetPortrait(index)
     p.check = p:CreateTexture(nil, "OVERLAY")
     p.check:SetSize(CHECK, CHECK)
     p.check:SetPoint("BOTTOMRIGHT")
-    p.check:SetTexture(CHECK_TEXTURE)
-    -- A boss that can drop something on your wishlist: a small star in the
-    -- accent, top right (the tick has the bottom right).
-    -- A dark star a little larger behind it keeps it clear on light
-    -- portraits.
-    p.wishBack = p:CreateTexture(nil, "OVERLAY", nil, 1)
-    p.wishBack:SetSize(WISH_MARK + WISH_EDGE, WISH_MARK + WISH_EDGE)
-    p.wishBack:SetTexture(ns.STAR_FILLED)
-    p.wishBack:SetVertexColor(0, 0, 0, 0.85)
-    p.wish = p:CreateTexture(nil, "OVERLAY", nil, 2)
-    p.wish:SetSize(WISH_MARK, WISH_MARK)
-    p.wish:SetPoint("TOPRIGHT")
-    p.wish:SetTexture(ns.STAR_FILLED)
-    p.wishBack:SetPoint("CENTER", p.wish)
+    p.check:SetTexture(ns.CHECK)
+    -- A boss that can drop something on your wishlist (the tick has the
+    -- bottom right).
+    p.wish, p.wishBack = WishMark(p, 1)
 
     portraits[index] = p
     return p
@@ -478,19 +484,8 @@ local function StripIcon(i)
     mask:SetTexture(ns.ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetAllPoints(b.icon)
     b.icon:AddMaskTexture(mask)
-    -- Starred: a small star in the accent, in the top right corner (inside
-    -- the icon, as the portraits' star).
-    b.wishBack = b:CreateTexture(nil, "OVERLAY", nil, 6)
-    b.wishBack:SetSize(WISH_MARK + WISH_EDGE, WISH_MARK + WISH_EDGE)
-    b.wishBack:SetTexture(ns.STAR_FILLED)
-    b.wishBack:SetVertexColor(0, 0, 0, 0.85)
-    b.wish = b:CreateTexture(nil, "OVERLAY", nil, 7)
-    b.wish:SetSize(WISH_MARK, WISH_MARK)
-    b.wish:SetPoint("TOPRIGHT")
-    b.wish:SetTexture(ns.STAR_FILLED)
-    b.wishBack:SetPoint("CENTER", b.wish)
-    b.wish:Hide()
-    b.wishBack:Hide()
+    -- Starred (or had: the tick), inside the icon's top right corner.
+    b.wish, b.wishBack = WishMark(b, 6)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.itemID then
