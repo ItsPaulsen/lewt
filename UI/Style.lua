@@ -395,6 +395,25 @@ function ns.TooltipHint(text)
     AddResized(text, function(size) return size - 1 end, unpack(ns.TIP_MUTED))
 end
 
+-- The wishlist mark: a small star in the accent in a frame's top right
+-- corner, a dark star a little larger behind it so it stays clear on light
+-- art. Hidden until shown. Returns the star and its edge (show both).
+function ns.WishMark(parent, sublevel, size, edge)
+    local back = parent:CreateTexture(nil, "OVERLAY", nil, sublevel)
+    back:SetSize(size + edge, size + edge)
+    back:SetTexture(ns.STAR_FILLED)
+    back:SetVertexColor(0, 0, 0, 0.85)
+    local mark = parent:CreateTexture(nil, "OVERLAY", nil, sublevel + 1)
+    mark:SetSize(size, size)
+    mark:SetPoint("TOPRIGHT")
+    mark:SetTexture(ns.STAR_FILLED)
+    mark:SetVertexColor(unpack(ACCENT))
+    back:SetPoint("CENTER", mark)
+    mark:Hide()
+    back:Hide()
+    return mark, back
+end
+
 -- Redraw when the screen or UI scale changes, so 1px lines stay 1px.
 ns.On("UI_SCALE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)
 ns.On("DISPLAY_SIZE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)

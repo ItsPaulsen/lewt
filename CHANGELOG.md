@@ -1,4 +1,6 @@
 **Unreleased**
+- Ring of Law, the Lost Dwarves and Warder Stilgiss (with Verek) show their loot by who drops it.
+- In the loot window, bosses with starred loot you don't have yet get the same star as on the widget.
 - New in the loot window: Gordok Tribute Chest (Dire Maul North), rares Sabella No-Eyes (Blackmaw Hold) and Sandarr Dunereaver (Zul'Farrak), and Arugal's Voidwalker (Shadowfang Keep).
 - Forever's own boss drops added: blueprints, formulas and quest items from about 20 bosses.
 - The Great Fras Siabi (Stratholme) with the summons, marked "Summoned for a quest".

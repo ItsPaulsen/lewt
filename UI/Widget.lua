@@ -32,22 +32,7 @@ local RESET_SIZE = 12  -- the ↺ button, the title row's height
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
 
 
--- The wishlist mark: a small star in the top right corner, with a dark star
--- a little larger behind it so it stays clear on light art. Returns both.
-local function WishMark(parent, sublevel)
-    local back = parent:CreateTexture(nil, "OVERLAY", nil, sublevel)
-    back:SetSize(WISH_MARK + WISH_EDGE, WISH_MARK + WISH_EDGE)
-    back:SetTexture(ns.STAR_FILLED)
-    back:SetVertexColor(0, 0, 0, 0.85)
-    local mark = parent:CreateTexture(nil, "OVERLAY", nil, sublevel + 1)
-    mark:SetSize(WISH_MARK, WISH_MARK)
-    mark:SetPoint("TOPRIGHT")
-    mark:SetTexture(ns.STAR_FILLED)
-    back:SetPoint("CENTER", mark)
-    mark:Hide()
-    back:Hide()
-    return mark, back
-end
+local function WishMark(parent, sublevel) return ns.WishMark(parent, sublevel, WISH_MARK, WISH_EDGE) end
 
 local frame = CreateFrame("Frame", "LewtWidget", UIParent)
 frame:Hide()

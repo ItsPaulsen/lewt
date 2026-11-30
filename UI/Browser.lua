@@ -954,6 +954,7 @@ local function Build()
     local bossRows = {}
     local RenderItems -- defined below
 
+    local WISH_MARK, WISH_EDGE = 8, 3 -- the widget's star (10 on 32) scaled to these 26 portraits
     local function BossRow(i)
         local row = bossRows[i]
         if row then return row end
@@ -965,6 +966,13 @@ local function Build()
         row.portrait:SetSize(PORTRAIT, PORTRAIT)
         row.portrait:SetPoint("LEFT", ROW_INSET, 0)
         row.avatar = ns.CreateAvatar(row.portrait)
+        -- A boss with starred loot you don't have yet: the widget's star, on
+        -- the portrait's corner; in compact rows (no portraits), at the end.
+        row.wish, row.wishBack = ns.WishMark(row.portrait, 5, WISH_MARK, WISH_EDGE)
+        row.wishEnd = row:CreateTexture(nil, "OVERLAY")
+        row.wishEnd:SetSize(WISH_MARK + 2, WISH_MARK + 2)
+        row.wishEnd:SetTexture(ns.STAR_FILLED)
+        row.wishEnd:SetVertexColor(unpack(ns.ACCENT))
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
@@ -1084,8 +1092,20 @@ local function Build()
                 row.name:SetPoint("LEFT", nameX, 0)
             end
             row.tag:SetShown(boss.rare == true)
-            row.name:SetPoint("RIGHT", boss.rare and row.tag or row, boss.rare and "LEFT" or "RIGHT",
-                boss.rare and -GAP or -ROW_INSET, 0)
+            local wished = #ns.WishedLoot(boss.dataID or selected, boss.index or index, true) > 0
+            row.wish:SetShown(wished and not compact)
+            row.wishBack:SetShown(wished and not compact)
+            row.wishEnd:SetShown(wished and compact)
+            -- The name ends before what sits at the row's end: the compact
+            -- star, the rare marker, both (star first), or neither.
+            local last, lastPoint, lastGap = row, "RIGHT", -ROW_INSET
+            if boss.rare then last, lastPoint, lastGap = row.tag, "LEFT", -GAP end
+            row.wishEnd:ClearAllPoints()
+            if wished and compact then
+                row.wishEnd:SetPoint("RIGHT", last, lastPoint, lastGap, 0)
+                last, lastPoint, lastGap = row.wishEnd, "LEFT", -GAP
+            end
+            row.name:SetPoint("RIGHT", last, lastPoint, lastGap, 0)
 
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -y)
@@ -1452,9 +1472,29 @@ local function Build()
                 table.insert(groups[group], itemID)
             end
         end
+        -- A boss folded from several (Ring of Law, the Lost Dwarves): a group
+        -- per one who drops it, in the loot's order, then what they share.
+        local from = boss and boss.from
+        if from then
+            local byName, names, shared = {}, {}, {}
+            for _, itemID in ipairs(Loot(selected, selectedBoss)) do
+                if not absent[itemID] then
+                    local name = from[itemID]
+                    if name then
+                        if not byName[name] then byName[name] = {}; table.insert(names, name) end
+                        table.insert(byName[name], itemID)
+                    else
+                        table.insert(shared, itemID)
+                    end
+                end
+            end
+            groups = {}
+            for _, name in ipairs(names) do table.insert(groups, byName[name]) end
+            table.insert(groups, shared)
+        end
         -- A lone recipe isn't a group of its own: it joins the other extras,
         -- in AtlasLoot's order (Zigris: Plans: Annihilator by his footlocker).
-        if #groups[4] == 1 then
+        if not from and #groups[4] == 1 then
             table.insert(groups[5], groups[4][1])
             table.sort(groups[5], function(a, b) return order[a] < order[b] end)
             groups[4] = {}
@@ -1463,14 +1503,14 @@ local function Build()
         -- half a row apart from the rest, when there is a rest).
         if selected == WISH then
             local had = {}
-            for g = 1, 5 do
+            for g = 1, #groups do
                 local kept = {}
                 for _, itemID in ipairs(groups[g]) do
                     table.insert(ns.HasItem(itemID) and had or kept, itemID)
                 end
                 groups[g] = kept
             end
-            groups[6] = had
+            table.insert(groups, had)
         end
         local loot, itemY, y = {}, {}, 0
         for _, group in ipairs(groups) do
@@ -1519,7 +1559,9 @@ local function Build()
                 row.name:SetText("")
             end
             row:EnableMouse(name ~= nil)
-            row.slot:SetText(SlotText(itemID))
+            -- In a boss folded from several, who drops it after the slot.
+            local dropper = from and from[itemID]
+            row.slot:SetText(dropper and (SlotText(itemID) .. "  ·  " .. dropper) or SlotText(itemID))
 
             -- The border shows the item's quality, grey and white included. White
             -- (common) is at 60%, so the plainest items don't outshine the rest.

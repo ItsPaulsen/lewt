@@ -286,6 +286,9 @@ local MERGE = {
     -- The Drowned City: Deathless Marrow is one of the Deathless Guardians.
     ["Deathless Marrow"] = "Deathless Guardians",
 }
+-- Merged entries whose loot isn't another creature's: no "dropped by".
+local NO_SOURCE = { ["Chest of The Seven"] = true }
+
 -- Two bosses fought apart, each with its own kill event, listed as one (as
 -- DungeonJournal groups them): their loot together, ticked off once both
 -- are dead. Each event counts for its own half, so the second kill isn't
@@ -424,7 +427,17 @@ for _, item in ipairs(entries) do
 
         -- One AtlasLoot entry, or one part of a split one, as a boss: a new
         -- one, or more loot for one already listed under that name.
-        local function AddBoss(bossEntry, name, loot, merged)
+        -- source: for a boss folded into another (MERGE), its own name, kept
+        -- per item so the loot window can show who drops what.
+        local function AddBoss(bossEntry, name, loot, merged, source)
+            local function Note(boss)
+                if not source then return end
+                boss.sources = boss.sources or {}
+                for _, id in ipairs(loot) do
+                    boss.sources[id] = boss.sources[id] or {}
+                    boss.sources[id][source] = true
+                end
+            end
             local existing
             for _, boss in ipairs(instance.bosses) do
                 if SameName(boss.name, name) then existing = boss; break end
@@ -436,6 +449,7 @@ for _, item in ipairs(entries) do
                 for _, id in ipairs(loot) do
                     if not seen[id] then table.insert(existing.loot, id) end
                 end
+                Note(existing)
                 InWing(existing)
             else
                 local npc = bossEntry.npcID
@@ -453,6 +467,7 @@ for _, item in ipairs(entries) do
                     encounters = {},
                     loot = loot,
                 })
+                Note(instance.bosses[#instance.bosses])
                 InWing(instance.bosses[#instance.bosses])
             end
         end
@@ -483,7 +498,8 @@ for _, item in ipairs(entries) do
                     for _, name in ipairs(order) do AddBoss(bossEntry, name, parts[name], true) end
                 else
                     local merged = MERGE[cleanName]
-                    AddBoss(bossEntry, merged or cleanName, ItemIDs(bossEntry), merged)
+                    AddBoss(bossEntry, merged or cleanName, ItemIDs(bossEntry), merged,
+                        merged and not NO_SOURCE[cleanName] and cleanName or nil)
                     if IsSummon(bossEntry) then
                         for _, boss in ipairs(instance.bosses) do
                             if SameName(boss.name, cleanName) then boss.summon = true end
@@ -1101,6 +1117,24 @@ for _, inst in ipairs(entries) do
     for _, boss in ipairs(inst.bosses) do
         local fields = { ("name = %s"):format(Quote(boss.name)) }
         if #boss.encounters > 0 then table.insert(fields, "encounters = " .. List(boss.encounters)) end
+        -- Who drops what, in a boss folded from several (Ring of Law): every
+        -- item named, the boss's own loot under its own name.
+        -- An item more than one of them drops (the dragon pairs share theirs)
+        -- isn't anyone's; written only when at least two names remain.
+        if boss.sources then
+            local parts, names = {}, {}
+            for _, id in ipairs(boss.loot or {}) do
+                local from, count = boss.name, 0
+                for name in pairs(boss.sources[id] or {}) do from, count = name, count + 1 end
+                if count <= 1 then
+                    table.insert(parts, ("[%d] = %s"):format(id, Quote(from)))
+                    names[from] = true
+                end
+            end
+            local distinct = 0
+            for _ in pairs(names) do distinct = distinct + 1 end
+            if distinct >= 2 then table.insert(fields, "from = { " .. table.concat(parts, ", ") .. " }") end
+        end
         if boss.parts then
             local parts = {}
             for n = 1, #PAIRS[boss.name] do table.insert(parts, List(boss.parts[n] or {})) end

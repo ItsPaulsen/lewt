@@ -344,6 +344,15 @@ for index, boss in ipairs(ns.INSTANCES[70].bosses) do
     if boss.name == "The Lost Dwarves" then uldaman = boss end
 end
 Check(uldaman and #uldaman.encounters > 0, "The Lost Dwarves are one boss with their kill event")
+do -- a boss folded from several keeps who drops what
+    local ring
+    for _, boss in ipairs(ns.INSTANCES[230].bosses) do
+        if boss.name == "Ring of Law" then ring = boss end
+    end
+    local names = {}
+    for _, name in pairs(ring and ring.from or {}) do names[name] = true end
+    Check(names["Grizzle"] and names["Gorosh the Dervish"], "Ring of Law's loot says which challenger drops it")
+end
 
 -- Loot and browser ---------------------------------------------------------------
 
