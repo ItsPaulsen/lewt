@@ -1,10 +1,10 @@
-**Unreleased**
-- Winged dungeons find your wing more reliably: by room name too (Blackrock Spire, Dire Maul, Stratholme), not from a hall or mobs two wings share; in Stratholme, from the gate you came in by.
-- A reminder in the middle of the screen to loot the Tarnished Undermine Real when a boss that drops one dies (silent; not if you've looted that boss's Real today or you're capped). Boss tooltips say if you've looted it today.
-- The loot window's settings sit in one row along its bottom (Show widget, Undermine Real reminder), with the search at its right end; All levels stays with the dungeon list.
+**0.6.0**
 - PvP in the loot window: switch with the box at the top of the list. Per class, for your faction: Forever's honor sets (by spec), armor, weapons, battleground rewards by reputation, and mounts.
 - Undermine Reals in the loot window: what the Real vendor sells, by price, then by kind (trinkets, cloaks, rings, belts by armor, relics).
+- A reminder in the middle of the screen to loot the Tarnished Undermine Real when a boss that drops one dies (silent; not if you've looted that boss's Real today or you're capped). Boss tooltips say if you've looted it today.
 - The wishlist has its own ★ button by the window's controls, gathering starred items from every category.
+- The loot window's settings sit in one row along its bottom (Show widget, Undermine Real reminder), with the search at its right end; All levels stays with the dungeon list.
+- Winged dungeons find your wing more reliably: by room name too (Blackrock Spire, Dire Maul, Stratholme), not from a hall or mobs two wings share; in Stratholme, from the gate you came in by.
 - Clearer item labels: Mount, Food & Drink, First Aid, Potion.
 
 **0.5.1**
