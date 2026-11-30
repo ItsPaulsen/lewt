@@ -13,9 +13,10 @@ local ARMOR_OF = {
 }
 local ARMOR_SUBCLASS = { Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
 
--- Each kind's round avatar: your faction's insignia; mounts, your
--- faction's war mount (items, so the game gives their icons).
-local INSIGNIA = { Alliance = 18859, Horde = 18850 } -- Insignia of the Alliance, of the Horde
+-- Each kind's round avatar: the class's icon; a battleground, its Mark of
+-- Honor; mounts, your faction's war mount (items, so the game gives their
+-- icons).
+local MARK = { ["Warsong Gulch"] = 20558, ["Arathi Basin"] = 20559, ["Alterac Valley"] = 20560 }
 local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tiger, Whistle of the Black War Raptor
 
 local entries, order
@@ -43,15 +44,15 @@ local function Build()
     entries, order = {}, {}
     for _, class in ipairs(pvp.classes) do
         local kinds = {}
-        local function Add(name, items, mount)
+        local function Add(name, items, icon, sub)
             if items and #items > 0 then
-                table.insert(kinds, { name = name, loot = items,
-                    icon = mount and MOUNT[side] or INSIGNIA[side] })
+                table.insert(kinds, { name = name, loot = items, icon = icon, classIcon = not icon and class or nil, sub = sub })
             end
         end
+        -- Sets under a second line saying which: rare (the lower ranks) or epic.
         for _, setID in ipairs(pvp.sets[class] and pvp.sets[class][side] or {}) do
             local set = pvp.setPieces[setID]
-            if set then Add(set.name, set.items) end
+            if set then Add(set.name, set.items, nil, set.epic and L.PVP_EPIC_SET or L.PVP_RARE_SET) end
         end
         local armor = {}
         for _, kind in ipairs({ ARMOR_OF[class], "Misc" }) do
@@ -64,9 +65,9 @@ local function Build()
             for _, id in ipairs(bg[side]) do
                 if Wearable(class, id) then table.insert(wearable, id) end
             end
-            Add(bg.name, wearable)
+            Add(bg.name, wearable, MARK[bg.name])
         end
-        Add(L.PVP_MOUNTS, pvp.mounts[side], true)
+        Add(L.PVP_MOUNTS, pvp.mounts[side], MOUNT[side])
         local id = "pvp:" .. class
         local names = LOCALIZED_CLASS_NAMES_MALE
         entries[id] = { name = names and names[class] or (class:sub(1, 1) .. class:sub(2):lower()), class = class, pvp = true, bosses = kinds }

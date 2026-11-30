@@ -107,7 +107,18 @@ function ns.CreateAvatar(host)
         self.art:ClearAllPoints()
         self.art:SetPoint("TOPLEFT", px, -px)
         self.art:SetPoint("BOTTOMRIGHT", -px, px)
-        -- A kind of PvP gear: an icon (a texture, or an item's), round like a portrait.
+        -- A kind of PvP gear: its class's icon, cropped a touch inside the
+        -- icon's own ring, round like a portrait.
+        local tc = boss.classIcon and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[boss.classIcon]
+        if tc then
+            local inset = 0.015
+            self.art:SetVertexColor(1, 1, 1, 1)
+            self.art:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+            self.art:SetTexCoord(tc[1] + inset, tc[2] - inset, tc[3] + inset, tc[4] - inset)
+            self.initial:Hide()
+            return
+        end
+        -- Or an icon (a texture, or an item's).
         if boss.texture or boss.icon then
             self.art:SetVertexColor(1, 1, 1, 1)
             -- (This client has the icon lookup under C_Item only.)

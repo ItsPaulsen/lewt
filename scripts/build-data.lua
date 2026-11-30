@@ -1350,6 +1350,18 @@ do
     end
 
     local pvp = { classes = {}, sets = {}, armor = {}, battlegrounds = {} }
+    -- A class's sets: rare ones in AtlasLoot's first column (rows 1-15),
+    -- epic ones in its second (16 on).
+    local epic = {}
+    for _, class in ipairs((Table("ForeverSets") or {}).items or {}) do
+        for _, side in ipairs({ "Alliance", "Horde" }) do
+            for _, row in ipairs(class[side] or {}) do
+                if type(row) == "table" and type(row[1]) == "number" and row[1] >= 16 and type(row[2]) == "number" then
+                    epic[row[2]] = true
+                end
+            end
+        end
+    end
     for _, class in ipairs((Table("ForeverSets") or {}).items or {}) do
         if class.name then -- (a list of ranks follows the classes)
             table.insert(pvp.classes, class.name)
@@ -1416,7 +1428,8 @@ do
     for id in pairs(used) do if setPieces[id] then table.insert(usedIDs, id) end end
     table.sort(usedIDs)
     for _, id in ipairs(usedIDs) do
-        table.insert(lines, ("        [%d] = { name = %s, items = %s },"):format(id, Quote(setNames[id] or ""), List(setPieces[id])))
+        table.insert(lines, ("        [%d] = { name = %s,%s items = %s },"):format(id, Quote(setNames[id] or ""),
+            epic[id] and " epic = true," or "", List(setPieces[id])))
     end
     table.insert(lines, "    },")
     table.insert(lines, "    armor = {")
