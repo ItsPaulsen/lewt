@@ -13,9 +13,10 @@ local ARMOR_OF = {
 }
 local ARMOR_SUBCLASS = { Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
 
--- Each kind's round avatar: your faction's banner (the game's PvP banner
--- icons), mounts their first mount's icon.
-local BANNER = { Alliance = 136781, Horde = 136782 } -- INV_BannerPVP_02, _01
+-- Each kind's round avatar: your faction's insignia; mounts, your
+-- faction's war mount (items, so the game gives their icons).
+local INSIGNIA = { Alliance = 18859, Horde = 18850 } -- Insignia of the Alliance, of the Horde
+local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tiger, Whistle of the Black War Raptor
 
 local entries, order
 
@@ -45,7 +46,7 @@ local function Build()
         local function Add(name, items, mount)
             if items and #items > 0 then
                 table.insert(kinds, { name = name, loot = items,
-                    icon = mount and items[1] or nil, texture = not mount and BANNER[side] or nil })
+                    icon = mount and MOUNT[side] or INSIGNIA[side] })
             end
         end
         for _, setID in ipairs(pvp.sets[class] and pvp.sets[class][side] or {}) do

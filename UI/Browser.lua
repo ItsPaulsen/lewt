@@ -70,6 +70,7 @@ local function Build()
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
     local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
+    local SEARCH_W = 180 -- the search field, at the settings row's right end
     -- Every bordered control (search field, close box, checkboxes) shares
     -- one border: white at 10% at rest, lifting to 20% on hover or focus.
     local BORDER_REST, BORDER_HOVER = ns.BORDER_REST, ns.BORDER_HOVER
@@ -199,8 +200,9 @@ local function Build()
     -- Search -----------------------------------------------------------------------
 
     local search = CreateFrame("EditBox", nil, frame)
-    search:SetSize(SIDE_INNER_W, CONTROL_H)
-    search:SetPoint("TOPLEFT", PAD, -PAD)
+    -- At the right end of the settings row, along the window's bottom (the
+    -- category box has the sidebar's top). Placed in Layout.
+    search:SetSize(SEARCH_W, CONTROL_H)
     search:SetAutoFocus(false)
     search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
     -- Rounded, like the panels but smaller. The border lights up while the
@@ -362,7 +364,7 @@ local function Build()
     local fade = listFoot:CreateTexture(nil, "BACKGROUND")
     local fadeSolid = listFoot:CreateTexture(nil, "BACKGROUND")
     local Gradient = ns.Gradient
-    -- The same fade at the list's top, under the search box.
+    -- The same fade at the list's top, under the category box.
     local listHead = CreateFrame("Frame", nil, frame)
     listHead:SetFrameLevel(listScroll:GetFrameLevel() + 5)
     listHead:SetPoint("TOPLEFT", 0, -BODY_TOP)
@@ -785,7 +787,7 @@ local function Build()
     -- Instance list ----------------------------------------------------------------------
 
     local rows, headers = {}, {}
-    local Render -- defined below
+    local Render, Layout -- defined below
 
     -- Menu rows (instances and bosses) use EllesmereUI's menu values, so both
     -- columns select alike:
@@ -929,7 +931,7 @@ local function Build()
     -- choosing one shows its list, and the search covers that one only.
     local switch, TintSwitch, SwitchCategory -- SwitchCategory: defined below
     do
-    switch = CreateFrame("Button", nil, list)
+    switch = CreateFrame("Button", nil, frame) -- the sidebar's top row, level with the breadcrumb
     switch:SetHeight(CONTROL_H)
     switch.text = switch:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     switch.text:SetPoint("LEFT", ROW_INSET, 0)
@@ -1015,14 +1017,13 @@ local function Build()
         local compact = ns.db.compact
         BuildWish()
         local listed = {}
-        -- The switcher box first, inset as the search field over it (in
-        -- compact, a little in from the narrow sidebar's edges).
+        -- The switcher box, at the sidebar's top (in compact, a little in
+        -- from the narrow sidebar's edges).
         local boxX = compact and math.floor(PAD / 2) or PAD
         switch:ClearAllPoints()
-        switch:SetPoint("TOPLEFT", boxX, -y)
+        switch:SetPoint("TOPLEFT", boxX, -PAD)
         switch:SetWidth(SideWidth() - 2 * boxX)
         TintSwitch()
-        y = y + CONTROL_H + GAP
         for _, section in ipairs(Sections()) do
             local shown = {}
             for _, id in ipairs(section[2]) do
@@ -1812,6 +1813,7 @@ local function Build()
         bossScroll:SetVerticalScroll(0)
         itemScroll:SetVerticalScroll(0)
         UpdatePlaceholder()
+        Layout()
         Render()
     end
 
@@ -1879,7 +1881,7 @@ local function Build()
     -- and the window narrows by the same amount.
     local measure = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     measure:Hide()
-    local function Layout()
+    Layout = function()
         local compact = ns.db.compact
         local sideW = SideWidth()
         local bossX = sideW + PAD / 2 -- the sidebar ends halfway across the gap
@@ -1891,16 +1893,27 @@ local function Build()
         ApplySidebar(style.sidebarBg, sideW, not compact and LINE_Y or nil)
 
         search:SetShown(not compact)
+        search:ClearAllPoints()
+        search:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", itemX + ItemWidth(), PAD) -- its right edge on the loot's
         -- The settings: in a row, the first in line with the list's text,
         -- each as wide as its label, a little apart.
         local left = PAD
         for _, row in ipairs(checkboxes) do
-            row:SetShown(not compact)
-            row:SetWidth(math.ceil(ROW_INSET + BOX + GAP + (row.label:GetStringWidth() or 0) + ROW_INSET))
-            row:ClearAllPoints()
-            row:SetPoint("BOTTOMLEFT", left, PAD)
-            left = left + row:GetWidth() + GAP
+            if row ~= levelToggle then
+                row:SetShown(not compact)
+                row:SetWidth(math.ceil(ROW_INSET + BOX + GAP + (row.label:GetStringWidth() or 0) + ROW_INSET))
+                row:ClearAllPoints()
+                row:SetPoint("BOTTOMLEFT", left, PAD)
+                left = left + row:GetWidth() + GAP
+            end
         end
+        -- "All levels" filters the dungeon list only: it sits at the foot of
+        -- the sidebar, over the settings line, while the list shows dungeons.
+        local levels = not compact and Category() == "dungeons"
+        levelToggle:SetShown(levels)
+        levelToggle:SetWidth(SIDE_INNER_W)
+        levelToggle:ClearAllPoints()
+        levelToggle:SetPoint("BOTTOMLEFT", PAD, LINE_Y + GAP)
         settingsLine:ClearAllPoints()
         settingsLine:SetPoint("BOTTOMLEFT", px, LINE_Y)
         settingsLine:SetPoint("BOTTOMRIGHT", -px, LINE_Y)
@@ -1909,11 +1922,11 @@ local function Build()
         settingsLine:SetShown(not compact)
         collapse.icon:SetTexCoord(compact and 1 or 0, compact and 0 or 1, compact and 1 or 0, compact and 0 or 1) -- ↗ when compact
 
-        -- The list runs down to the hairline above the settings, or, without
-        -- them, to the window's bottom inset.
-        local listBottom = ns.Snap(compact and PAD or LINE_Y + 1, px)
-        -- Compact has no search over the list: it starts at the top inset.
-        local listTop = ns.Snap(compact and PAD or BODY_TOP, px)
+        -- The list runs down to the hairline over "All levels", or the line
+        -- over the settings, or, without them (compact), the bottom inset.
+        local listBottom = ns.Snap(compact and PAD or levels and LINE_Y + GAP + CONTROL_H + GAP or LINE_Y + 1, px)
+        -- The list starts under the category box, in compact too.
+        local listTop = ns.Snap(BODY_TOP, px) -- under the category box, compact too
         listScroll:ClearAllPoints()
         listScroll:SetPoint("TOPLEFT", 0, -listTop)
         listScroll:SetPoint("BOTTOMLEFT", 0, listBottom)
@@ -1930,7 +1943,7 @@ local function Build()
         listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - px)
         listFoot:SetWidth(bandW)
         footLine:SetPoints(0, bandW, 0)
-        footLine:SetShown(false) -- the settings row's line spans the window now
+        footLine:SetShown(levels) -- over "All levels"; the settings line spans the window
         ApplyListFoot(listBottom - px, listTop)
         bossFades.Apply()
         itemFades.Apply()
@@ -2076,6 +2089,7 @@ local function Build()
             if instanceID and ns.INSTANCES[instanceID] and Category() ~= "dungeons" then
                 ns.db.category = "dungeons"
                 UpdatePlaceholder()
+                Layout()
             end
             chosen = instanceID or chosen
                 or (Category() == "pvp" and ns.db.browserPvP or ns.db.browserInstance)
