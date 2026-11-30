@@ -1,8 +1,21 @@
 # Lewt
 
-A light dungeon and raid tracker for WoW Forever, and every dungeon's loot in one window. Bosses, run time and loot, nothing else.
+**Bosses, run time and loot. Nothing else.**
+
+A light dungeon and raid tracker for WoW Forever. One window holds every dungeon's loot, and a small widget follows your run.
 
 <img src="assets/readme/loot-window.png" alt="The loot window" width="838">
+
+## The loot window
+
+`/lewt`, or click Lewt in the AddOns button by the minimap. Inside a dungeon it opens at the next boss.
+
+- **Dungeons** near your level ("All levels" for the rest), their bosses, and each boss's loot.
+- **One search** for dungeons, bosses and items.
+- **Loot in groups:** epic, rare, green, recipes, then extras (quest items, keys, reagents).
+- **Set pieces, book halves and Darkmoon aces:** click to show the rest.
+- **Shift-click** links an item, **Ctrl-click** tries it on, hold **Shift** to compare.
+- **↙** makes the window compact.
 
 ## The widget
 
@@ -16,17 +29,6 @@ Shows inside a dungeon or raid. Drag it anywhere.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.
 - **↺** starts the run over. Lewt also does this itself when a boss you've killed dies again (the dungeon was reset).
 - **Wings** (Dire Maul, Scarlet Monastery, Blackrock Spire, Stratholme) count as dungeons of their own.
-
-## The loot window
-
-`/lewt`, or click Lewt in the AddOns button by the minimap. Inside a dungeon it opens at the next boss.
-
-- Dungeons near your level ("All levels" for the rest), their bosses, and each boss's loot.
-- One search for dungeons, bosses and items.
-- Loot in groups: epic, rare, green, recipes, then extras (quest items, keys, reagents).
-- Set pieces, book halves and Darkmoon aces: click to show the rest.
-- Shift-click links an item, Ctrl-click tries it on, hold Shift to compare.
-- ↙ makes the window compact.
 
 ## Commands
 
