@@ -62,6 +62,12 @@ local LABEL = {
     [13514] = L.MISC, -- Wail of the Banshee
 }
 
+-- Gear: weapons and armour (what you equip, so what you can "have").
+function ns.IsGear(itemID)
+    local classID = select(4, Instant(itemID))
+    return classID == WEAPON or classID == ARMOR
+end
+
 -- The sub-line without the set prefix.
 local function Line(itemID)
     if LABEL[itemID] then return LABEL[itemID] end

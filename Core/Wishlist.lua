@@ -20,15 +20,35 @@ function ns.ToggleWish(itemID)
     ns.Fire("RUN_UPDATED") -- the widget's markers
 end
 
+-- Gear you have: equipped, in your bags or (once seen) your bank. Only
+-- gear: owning a key or a reagent doesn't mean you're done with it.
+function ns.HasItem(itemID)
+    if not itemID or not ns.IsGear(itemID) then return false end
+    if IsEquippedItem and IsEquippedItem(itemID) then return true end
+    return (GetItemCount and GetItemCount(itemID, true) or 0) > 0
+end
+
+-- Starred and not had yet: what still counts (the widget's markers).
+function ns.IsNeededWish(itemID)
+    return ns.IsWished(itemID) and not ns.HasItem(itemID)
+end
+
+-- Getting or losing gear redraws the ticks and markers.
+local function GearChanged() ns.Fire("WISHLIST_CHANGED") ns.Fire("RUN_UPDATED") end
+ns.On("BAG_UPDATE_DELAYED", GearChanged)
+ns.On("PLAYER_EQUIPMENT_CHANGED", GearChanged)
+
 function ns.HasWishes()
     return next(Items()) ~= nil
 end
 
--- A boss's starred items, in its loot's order.
-function ns.WishedLoot(dataID, bossIndex)
+-- A boss's starred items, in its loot's order; only those not had yet
+-- with neededOnly.
+function ns.WishedLoot(dataID, bossIndex, neededOnly)
     local wished = {}
+    local test = neededOnly and ns.IsNeededWish or ns.IsWished
     for _, itemID in ipairs(ns.GetLoot(dataID, bossIndex) or {}) do
-        if ns.IsWished(itemID) then table.insert(wished, itemID) end
+        if test(itemID) then table.insert(wished, itemID) end
     end
     return wished
 end

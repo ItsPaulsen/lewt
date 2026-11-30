@@ -31,7 +31,7 @@ local GLOW = 2          -- a spotted rare's ring, outside the portrait
 local RESET_SIZE = 12  -- the ↺ button, the title row's height
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
 
-local CHECK_TEXTURE = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local CHECK_TEXTURE = ns.CHECK
 
 local frame = CreateFrame("Frame", "LewtWidget", UIParent)
 frame:Hide()
@@ -495,7 +495,11 @@ local function StripIcon(i)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.itemID then
             GameTooltip:SetItemByID(self.itemID)
-            ns.TooltipHint(ns.IsWished(self.itemID) and L.WISH_ALT_CLICK_REMOVE or L.WISH_ALT_CLICK)
+            if ns.IsWished(self.itemID) then
+                ns.TooltipHint(L.WISH_ALT_CLICK_REMOVE)
+            elseif not ns.HasItem(self.itemID) then
+                ns.TooltipHint(L.WISH_ALT_CLICK)
+            end
         else -- the "?" of a boss with no loot listed: why
             TooltipTitle(self.noteTitle)
             if self.noteWhy then GameTooltip:AddLine(self.noteWhy, unpack(ns.TIP_MUTED)) end
@@ -506,6 +510,7 @@ local function StripIcon(i)
     b:SetScript("OnClick", function(self)
         if not self.itemID then return end
         if IsAltKeyDown() then
+            if ns.HasItem(self.itemID) and not ns.IsWished(self.itemID) then return end -- you have it
             ns.ToggleWish(self.itemID)
             self:GetScript("OnEnter")(self) -- the hint follows
             return
@@ -543,9 +548,12 @@ local function LayoutStrip()
                 used = used + 1
                 local b = StripIcon(used)
                 b.itemID = itemID
-                b.wish:SetShown(ns.IsWished(itemID))
-                b.wishBack:SetShown(ns.IsWished(itemID))
-                b.wish:SetVertexColor(unpack(colors.title))
+                -- Gear you have: the tick; starred: the star.
+                local had, wished = ns.HasItem(itemID), ns.IsWished(itemID)
+                b.wish:SetShown(had or wished)
+                b.wishBack:SetShown(wished and not had)
+                b.wish:SetTexture(had and ns.CHECK or ns.STAR_FILLED)
+                if had then b.wish:SetVertexColor(1, 1, 1, 1) else b.wish:SetVertexColor(unpack(colors.title)) end
                 b.icon:SetTexture(GetItemIcon and GetItemIcon(itemID) or (C_Item and C_Item.GetItemIconByID(itemID)))
                 local px = ns.Pixel(b)
                 b.icon:ClearAllPoints()
@@ -700,7 +708,7 @@ local function Layout()
             local isRare = entry.boss.rare == true
             SetKilled(p, entry.kill ~= nil, isRare and not entry.spotted)
             SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
-            local wished = entry.index and #ns.WishedLoot(ns.DataID(run), entry.index) > 0
+            local wished = entry.index and #ns.WishedLoot(ns.DataID(run), entry.index, true) > 0 -- not had yet
             p.wish:SetShown(wished and true or false)
             p.wishBack:SetShown(wished and true or false)
             if wished then

@@ -89,6 +89,9 @@ C_Item = {
     end,
 }
 INVTYPE_SHIELD, INVTYPE_2HWEAPON = "Off Hand", "Two-Hand"
+local owned = {} -- item ID -> how many you have
+GetItemCount = function(id) return owned[id] or 0 end
+IsEquippedItem = function() return false end
 C_Map = { GetAreaInfo = function(id) return "Area " .. id end }
 C_Timer = {
     After = function(_, fn) fn() end,
@@ -443,6 +446,14 @@ end
 
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
+do -- gear you have is done: no longer needed; owning a key isn't
+    owned[13502], owned[11602] = 1, 1
+    ns.ToggleWish(13502)
+    Check(ns.HasItem(13502) and not ns.IsNeededWish(13502), "starred gear you have no longer counts")
+    Check(not ns.HasItem(11602), "owning a key doesn't count as having it")
+    ns.ToggleWish(13502)
+    owned[13502], owned[11602] = nil, nil
+end
 do -- unstar: the wishlist empties
     local starred = ns.GetLoot(36, 1)[1]
     ns.ToggleWish(starred)

@@ -1240,11 +1240,21 @@ local function Build()
         end
     end)
     -- The star: filled in the accent when starred; an outline, muted, while
-    -- the row is hovered (white under the mouse); hidden otherwise.
+    -- the row is hovered (white under the mouse); hidden otherwise. Gear you
+    -- have gets the green tick instead, nothing to star (a starred one can
+    -- still be taken off the list by clicking it).
     local STAR_SIZE = 14
     local function UpdateStar(row)
         local wished = ns.IsWished(row.itemID)
         local hovered = row:IsMouseOver()
+        local had = ns.HasItem(row.itemID)
+        row.star:EnableMouse(not had or wished)
+        if had then
+            row.star:SetShown(true)
+            row.star.icon:SetTexture(ns.CHECK)
+            row.star.icon:SetVertexColor(1, 1, 1, 1)
+            return
+        end
         row.star:SetShown(row.itemID ~= nil and (wished or hovered))
         row.star.icon:SetTexture(wished and ns.STAR_FILLED or ns.STAR)
         if wished then
@@ -1292,6 +1302,7 @@ local function Build()
             parent.hover:Show()
             UpdateStar(parent)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            if ns.HasItem(parent.itemID) then ns.TooltipTitle(L.HAVE_IT) end
             ns.TooltipHint(ns.IsWished(parent.itemID) and L.WISH_REMOVE or L.WISH_ADD)
             GameTooltip:Show()
         end)
@@ -1447,6 +1458,19 @@ local function Build()
             table.insert(groups[5], groups[4][1])
             table.sort(groups[5], function(a, b) return order[a] < order[b] end)
             groups[4] = {}
+        end
+        -- In the wishlist, gear you have goes last, a group of its own (so
+        -- half a row apart from the rest, when there is a rest).
+        if selected == WISH then
+            local had = {}
+            for g = 1, 5 do
+                local kept = {}
+                for _, itemID in ipairs(groups[g]) do
+                    table.insert(ns.HasItem(itemID) and had or kept, itemID)
+                end
+                groups[g] = kept
+            end
+            groups[6] = had
         end
         local loot, itemY, y = {}, {}, 0
         for _, group in ipairs(groups) do
