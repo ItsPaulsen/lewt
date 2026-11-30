@@ -113,7 +113,9 @@ local function Build()
         -- Armor: your class's armour skill icon (Plate Mail, Leather...).
         local skill = ({ Cloth = 1, Leather = 2, Mail = 3, Plate = 4 })[ARMOR_OF[class]]
         Add(L.PVP_ARMOR, armor, Pick(armor, Chest), nil, nil, ns.ARMOR_ICON and { texture = ns.ARMOR_ICON[skill] })
-        Add(L.PVP_WEAPONS, pvp.weapons[side], Pick(pvp.weapons[side], Blade))
+        -- Weapons: the Swords skill's icon, as Armor has its armour skill's.
+        Add(L.PVP_WEAPONS, pvp.weapons[side], Pick(pvp.weapons[side], Blade), nil, nil,
+            { texture = "Interface\\Icons\\INV_Sword_04" })
         for _, bg in ipairs(pvp.battlegrounds) do
             local wearable = {}
             for _, id in ipairs(bg[side]) do
