@@ -529,6 +529,23 @@ Check(ns.InstancesThisHour() == 0, "an hour later they no longer count")
 instance.inside = false
 Fire("PLAYER_ENTERING_WORLD")
 
+-- Tarnished Undermine Real: a kill in a level 60 dungeon says to loot it;
+-- looting it (the currency line) clears it, for that boss, for the day.
+instance.inside, instance.id, instance.name = true, 289, "Scholomance"
+Fire("PLAYER_ENTERING_WORLD")
+ns.charDB.reals = {}
+Fire("ENCOUNTER_END", 2811, "Rattlegore", 1, 5, 1)
+local realKey = ns.RealPending()
+Check(realKey ~= nil, "a boss that drops a Real says to loot it")
+Fire("CHAT_MSG_CURRENCY", "You receive currency: |cff1eff00|Hcurrency:3469:1|h[Tarnished Undermine Real]|h|r")
+Check(ns.RealPending() == nil and ns.RealLootedToday(realKey), "looting the Real clears it, and it's noted for the day")
+ns.charDB.run = nil
+Fire("PLAYER_ENTERING_WORLD")
+Fire("ENCOUNTER_END", 2811, "Rattlegore", 1, 5, 1)
+Check(ns.RealPending() == nil, "a boss already looted today doesn't ask again")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+
 -- Preview: with the browser open outside an instance, the widget shows a
 -- sample run; closing the browser ends it.
 instance.inside = false

@@ -28,6 +28,8 @@ end
 local ACCENT = { 220 / 255, 167 / 255, 127 / 255, 1 }
 ns.ACCENT = ACCENT
 
+ns.STYLE_FONT = LATIN_FONT_OK and EXPRESSWAY or nil -- Lewt's font, where it has the letters
+
 local STYLE = {
     line = 13,      -- text line height for 11pt text
     fontSize = 11,  -- condensed, like AtlasLoot; secondary numbers go one smaller
@@ -341,19 +343,23 @@ function ns.CreateSidebar(frame, width)
         corners[key] = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
         corners[key]:SetTexture(CORNERS .. "fill-" .. key)
     end
-    -- Apply(color[, newWidth]): a new width for a sidebar that collapses.
-    return function(color, newWidth)
+    -- Apply(color[, newWidth[, bottom]]): a new width for a sidebar that
+    -- collapses; bottom: where it ends, above a footer (square there), or at
+    -- the window's bottom (rounded).
+    return function(color, newWidth, bottom)
         width = newWidth or width
         local px = Pixel(frame)
         local r = Snap(RADIUS, px)
+        local above = bottom and Snap(bottom, px) or nil
         band:ClearAllPoints()
         band:SetPoint("TOPLEFT", r, -px)
-        band:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", Snap(width, px), px)
+        band:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", Snap(width, px), above or px)
         band:SetColorTexture(unpack(color))
         side:ClearAllPoints()
         side:SetPoint("TOPLEFT", px, -r)
-        side:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", r, r)
+        side:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", r, above or r)
         side:SetColorTexture(unpack(color))
+        corners.bl:SetShown(not above)
         for key, corner in pairs(corners) do
             local point, sx, sy = CORNER_POINT[key], CORNER_SIGN[key][1], CORNER_SIGN[key][2]
             corner:ClearAllPoints()

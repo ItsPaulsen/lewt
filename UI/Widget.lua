@@ -157,6 +157,11 @@ local function Portrait_OnEnter(self)
     elseif self.spotted then
         GameTooltip:AddLine(L.SPOTTED_AT:format(ns.FormatDuration(math.max(0, self.spotted - (run.startedAt or self.spotted)))), unpack(ns.TIP_MUTED))
     end
+    -- A boss that drops a Tarnished Undermine Real: looted from it today?
+    if self.index and ns.HasReal(run.instanceID, boss) then
+        local line = ns.RealLootedToday(key) and L.REAL_LOOTED or L.REAL_NOT_LOOTED
+        GameTooltip:AddLine(line:format(L.REAL), unpack(ns.TIP_MUTED))
+    end
     if loot and #loot > 0 then
         TooltipGap(6)
         GameTooltip:AddLine(L.DROPPED, NORMAL_FONT_COLOR:GetRGB())

@@ -1,4 +1,6 @@
 **Unreleased**
+- A reminder in the middle of the screen to loot the Tarnished Undermine Real when a boss that drops one dies (silent; not if you've looted that boss's today or you're capped). Boss tooltips say if you've looted it today.
+- The loot window's settings sit in one row along its bottom: All levels, Show widget, Real reminder.
 - PvP in the loot window: click "Dungeons" at the top of the list to switch. Per class: Forever's honor sets, armor, weapons, battleground rewards and mounts.
 - The wishlist has its own ★ button by the window's controls, gathering starred items from every category.
 

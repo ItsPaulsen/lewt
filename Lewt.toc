@@ -26,5 +26,6 @@ Core\Portraits.lua
 Core\Sample.lua
 UI\Style.lua
 UI\Widget.lua
+UI\Real.lua
 UI\Browser.lua
 Core\Slash.lua

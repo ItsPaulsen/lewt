@@ -1,0 +1,127 @@
+-- Tarnished Undermine Real: a currency some of Forever's level 60 bosses
+-- drop, once a day per boss. When one dies and its Real is still to be had
+-- (not looted from it today, and you're under the cap), a line in the middle
+-- of the screen says to loot it; it goes once you do, or after a while.
+-- Silent. Which bosses: every boss with a kill event in these dungeons,
+-- summoned and optional ones aside.
+local _, ns = ...
+local L = ns.L
+
+local CURRENCY = 3469 -- Tarnished Undermine Real
+local CAP = 165
+local SHOWN_FOR = 10 -- seconds
+local DUNGEONS = {
+    [329] = true, -- Stratholme
+    [289] = true, -- Scholomance
+    [429] = true, -- Dire Maul
+    [230] = true, -- Blackrock Depths
+    [229] = true, -- Blackrock Spire
+    [109] = true, -- Sunken Temple
+    [2974] = true, -- Blackmaw Hold
+    [3001] = true, -- The Shaper's Terrace
+}
+
+local function Info()
+    local ok, info = pcall(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, CURRENCY)
+    return ok and info or nil
+end
+
+local function RealName()
+    local info = Info()
+    return info and ns.Plain(info.name) or L.REAL
+end
+
+local function Capped()
+    local info = Info()
+    local have = info and ns.Plain(info.quantity)
+    return type(have) == "number" and have >= CAP
+end
+
+-- Looted today, per character: [kill key] = when the day resets.
+local function Looted()
+    ns.charDB.reals = ns.charDB.reals or {}
+    return ns.charDB.reals
+end
+
+local function DayEnds()
+    local left = C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and C_DateAndTime.GetSecondsUntilDailyReset()
+    return ns.Now() + (type(left) == "number" and left or 24 * 60 * 60)
+end
+
+-- Can this boss drop a Real? (instanceID: the run's, not a wing's)
+function ns.HasReal(instanceID, boss)
+    return DUNGEONS[instanceID] == true and ns.IsTracked(boss) and not boss.optional and not boss.summon
+end
+
+function ns.RealLootedToday(key)
+    local until_ = Looted()[key]
+    return until_ ~= nil and until_ > ns.Now()
+end
+
+-- The message -----------------------------------------------------------------------
+
+local message = CreateFrame("Frame", nil, UIParent)
+message:SetSize(600, 30)
+message:SetPoint("CENTER", 0, 180)
+message:SetFrameStrata("HIGH")
+message:Hide()
+message.text = message:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+message.text:SetPoint("CENTER")
+local hideTimer
+local pending -- the kill key the shown message is about
+
+local function Hide()
+    if hideTimer then hideTimer:Cancel() end
+    hideTimer = nil
+    pending = nil
+    if message:IsShown() and UIFrameFadeOut then
+        UIFrameFadeOut(message, 0.4, message:GetAlpha(), 0)
+        C_Timer.After(0.4, function() if not pending then message:Hide() end end)
+    else
+        message:Hide()
+    end
+end
+
+local function Show(key)
+    pending = key
+    local info = Info()
+    local quality = info and ns.Plain(info.quality)
+    local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    local name = RealName()
+    if color then name = color.hex and (color.hex .. name .. "|r") or name end
+    local font, _, flags = message.text:GetFont()
+    if ns.STYLE_FONT and font then message.text:SetFont(ns.STYLE_FONT, 18, flags) end
+    message.text:SetText(L.REAL_LOOT:format(name))
+    message:SetAlpha(1)
+    message:Show()
+    if hideTimer then hideTimer:Cancel() end
+    hideTimer = C_Timer.NewTimer and C_Timer.NewTimer(SHOWN_FOR, Hide)
+end
+
+-- What's pending, for the tests.
+function ns.RealPending() return pending end
+
+ns.On("ENCOUNTER_END", function(encounterID, _, _, _, success)
+    encounterID, success = ns.Plain(encounterID), ns.Plain(success)
+    local run = ns.CurrentRun()
+    local hit = encounterID and ns.ENCOUNTER_INDEX[encounterID]
+    if ns.db.realReminder == false then return end -- turned off in the loot window
+    if success ~= 1 or not run or not hit or not DUNGEONS[run.instanceID] then return end
+    local data = ns.INSTANCES[hit[1]]
+    local index = hit[2][1]
+    local boss = data and index and data.bosses[index]
+    if not boss or not ns.HasReal(run.instanceID, boss) then return end
+    local key = ns.KillKey(hit[1], index)
+    if ns.RealLootedToday(key) or Capped() then return end
+    Show(key)
+end)
+
+-- "You receive currency: [Tarnished Undermine Real]": looted.
+ns.On("CHAT_MSG_CURRENCY", function(text)
+    text = ns.Plain(text)
+    if type(text) ~= "string" or not text:find("currency:" .. CURRENCY .. ":", 1, true) then return end
+    if pending then
+        Looted()[pending] = DayEnds()
+        Hide()
+    end
+end)

@@ -273,14 +273,13 @@ local function Build()
         return scroll, child
     end
 
-    -- Two checkbox rows sit at the bottom of the list column; the list stops
-    -- above them.
-    -- The list starts at the window's very edge, so a selected row's bar
-    -- covers the 1px window border instead of sitting beside it.
-    -- Above the two setting rows: a hairline, then the list. The list runs
-    -- down to the line, under an 8px fade, so scrolling text melts away
-    -- before it reaches it.
-    local LINE_Y = PAD + 2 * CONTROL_H + GAP
+    -- The settings sit in one row along the window's bottom, under a
+    -- hairline across it; the sidebar and the columns end at that line. The
+    -- list starts at the window's very edge, so a selected row's bar covers
+    -- the 1px window border instead of sitting beside it. The list runs down
+    -- to the line, under an 8px fade, so scrolling text melts away before it
+    -- reaches it.
+    local LINE_Y = PAD + CONTROL_H + GAP
     local FADE_H = 8
     local listScroll, list = CreateScrollArea(0, SIDEBAR_W, LINE_Y + 1)
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
@@ -532,10 +531,9 @@ local function Build()
         row.label:SetAlpha((on or row.hovered) and 1 or 0.8)
     end
     local checkboxes = {}
-    local function Checkbox(bottom, labelKey, get, set)
+    local function Checkbox(labelKey, get, set)
         local row = CreateFrame("Button", nil, frame)
-        row:SetSize(SIDE_INNER_W, CONTROL_H)
-        row:SetPoint("BOTTOMLEFT", PAD, bottom)
+        row:SetSize(SIDE_INNER_W, CONTROL_H) -- sized to its label in Layout
         row.box = CreateFrame("Frame", nil, row)
         row.box:SetSize(BOX, BOX)
         row.box:SetPoint("LEFT", ROW_INSET, 0)
@@ -568,14 +566,20 @@ local function Build()
     end
 
     -- "All levels": off by default, so the list shows instances near your level.
-    local levelToggle = Checkbox(PAD + CONTROL_H, "ALL_LEVELS",
+    local levelToggle = Checkbox("ALL_LEVELS",
         function() return ns.db.allLevels == true end,
         function(on) ns.db.allLevels = on end)
     -- "Show widget": the widget's on/off switch.
-    local widgetToggle = Checkbox(PAD, "SHOW_WIDGET",
+    local widgetToggle = Checkbox("SHOW_WIDGET",
         function() return ns.db.shown end,
         function(on) ns.db.shown = on end)
     widgetToggle.onChange = function() ns.Fire("SETTINGS_CHANGED") end
+    -- "Real reminder": the line to loot a Tarnished Undermine Real (on by default).
+    Checkbox("REAL_REMINDER",
+        function() return ns.db.realReminder ~= false end,
+        function(on) ns.db.realReminder = on end)
+    -- The hairline over the settings row, across the window.
+    local settingsLine = ns.CreateHairline(frame)
 
     local emptyText = bossList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     emptyText:SetPoint("TOPLEFT", ROW_INSET, 0)
@@ -1857,10 +1861,24 @@ local function Build()
         local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
         frame:SetSize(itemX + ItemWidth() + PAD, Height())
-        ApplySidebar(style.sidebarBg, sideW)
+        -- Compact has no settings row: the sidebar and columns go to the bottom.
+        local bottom = compact and PAD or ns.Snap(LINE_Y + GAP, px)
+        ApplySidebar(style.sidebarBg, sideW, not compact and LINE_Y or nil)
 
         search:SetShown(not compact)
-        for _, row in ipairs(checkboxes) do row:SetShown(not compact) end
+        -- The settings: in a row, the first in line with the list's text,
+        -- each as wide as its label, a little apart.
+        local left = PAD
+        for _, row in ipairs(checkboxes) do
+            row:SetShown(not compact)
+            row:SetWidth(math.ceil(ROW_INSET + BOX + GAP + (row.label:GetStringWidth() or 0) + ROW_INSET))
+            row:ClearAllPoints()
+            row:SetPoint("BOTTOMLEFT", left, PAD)
+            left = left + row:GetWidth() + GAP
+        end
+        settingsLine:SetPoints(PAD, itemX + ItemWidth(), LINE_Y)
+        settingsLine:SetShown(not compact)
+        settingsLine:Apply()
         collapse.icon:SetTexCoord(compact and 1 or 0, compact and 0 or 1, compact and 1 or 0, compact and 0 or 1) -- ↗ when compact
 
         -- The list runs down to the hairline above the settings, or, without
@@ -1884,29 +1902,29 @@ local function Build()
         listFoot:SetPoint("BOTTOMLEFT", 0, listBottom - px)
         listFoot:SetWidth(bandW)
         footLine:SetPoints(0, bandW, 0)
-        footLine:SetShown(not compact)
+        footLine:SetShown(false) -- the settings row's line spans the window now
         ApplyListFoot(listBottom - px, listTop)
         bossFades.Apply()
         itemFades.Apply()
 
         heading:ClearAllPoints()
         heading:SetPoint("TOPLEFT", bossX + ROW_INSET, -PAD)
-        heading:SetPoint("RIGHT", collapse, "LEFT", -GAP, 0)
+        heading:SetPoint("RIGHT", wishButton, "LEFT", -GAP, 0)
         for _, area in ipairs({ { bossScroll, bossList, bossX, BossWidth() }, { itemScroll, itemList, itemX, ItemWidth() } }) do
             area[1]:ClearAllPoints()
             area[1]:SetPoint("TOPLEFT", area[3], -BODY_TOP)
-            area[1]:SetPoint("BOTTOMLEFT", area[3], PAD)
+            area[1]:SetPoint("BOTTOMLEFT", area[3], bottom)
             area[1]:SetWidth(area[4])
             area[2]:SetWidth(area[4])
         end
         local x = ns.Snap(itemX - PAD / 2, px)
-        local MID_Y = ns.Snap((Height() - BODY_TOP + PAD) / 2, px) -- halfway, from the bottom
+        local MID_Y = ns.Snap((Height() - BODY_TOP + bottom) / 2, px) -- halfway, from the bottom
         dividerTop:ClearAllPoints()
         dividerTop:SetPoint("TOP", frame, "TOPLEFT", x, -BODY_TOP)
         dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, MID_Y)
         dividerBottom:ClearAllPoints()
         dividerBottom:SetPoint("TOP", frame, "BOTTOMLEFT", x, MID_Y)
-        dividerBottom:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, PAD)
+        dividerBottom:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, bottom)
     end
 
     -- Shrinking keeps the window's right edge in place, so the button stays
