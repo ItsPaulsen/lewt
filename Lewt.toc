@@ -19,6 +19,7 @@ Data\Loot.lua
 Data\Tokens.lua
 Core\Run.lua
 Core\Items.lua
+Core\Wishlist.lua
 Core\Portraits.lua
 Core\Sample.lua
 UI\Style.lua

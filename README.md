@@ -17,6 +17,7 @@ A light dungeon and raid tracker for WoW Forever. One window holds every dungeon
 - **Loot in groups:** epic, rare, green, recipes, then extras (quest items, keys, reagents).
 - **Set pieces, book halves and Darkmoon aces:** click to show the rest.
 - **Shift-click** links an item, **Ctrl-click** tries it on, hold **Shift** to compare.
+- **Wishlist:** hover an item and click its star (or Alt-click it in a boss's loot). Starred items gather under Wishlist at the top of the list, and the widget marks bosses that drop one.
 - **↙** makes the window compact.
 
 ## The widget

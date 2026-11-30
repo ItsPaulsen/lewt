@@ -430,8 +430,24 @@ do
     Check(second ~= nil and second > first, "a kill moves the next boss on")
 end
 
+-- Wishlist: star an item, and its boss shows up with it; the loot window
+-- opens with the Wishlist entry.
+do
+    local starred = ns.GetLoot(36, 1)[1]
+    ns.ToggleWish(starred)
+    Check(ns.IsWished(starred) and ns.HasWishes(), "an item can be starred")
+    local found = ns.WishedBosses({ 36 })
+    Check(#found == 1 and found[1].index == 1 and ns.WishedLoot(36, 1)[1] == starred,
+        "its boss is listed with only the starred item")
+end
+
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
+do -- unstar: the wishlist empties
+    local starred = ns.GetLoot(36, 1)[1]
+    ns.ToggleWish(starred)
+    Check(not ns.IsWished(starred) and not ns.HasWishes(), "starring again removes it")
+end
 for _, command in ipairs({ "help", "reset" }) do
     local okCmd, errCmd = pcall(SlashCmdList.LEWT, command)
     Check(okCmd, "/lewt " .. command .. ": " .. tostring(errCmd))

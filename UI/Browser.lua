@@ -607,7 +607,37 @@ local function Build()
         return sections
     end
 
+    -- The wishlist, as an instance of its own at the top of the list: its
+    -- bosses are those with a starred item (each under its dungeon's name),
+    -- its loot only the starred items. Rebuilt on every render; only there
+    -- while something is starred.
+    local WISH = "wishlist"
+    local wish
+    local function BuildWish()
+        local order = {}
+        for _, section in ipairs(Sections()) do
+            for _, id in ipairs(section[2]) do table.insert(order, id) end
+        end
+        local bosses = {}
+        for _, found in ipairs(ns.WishedBosses(order)) do
+            table.insert(bosses, setmetatable({
+                dataID = found.dataID, index = found.index,
+                dungeon = ns.INSTANCES[found.dataID].name,
+                summon = false, rare = false, -- one plain list here
+            }, { __index = found.boss }))
+        end
+        wish = #bosses > 0 and { name = L.WISHLIST, bosses = bosses } or nil
+    end
+    local function Inst(id)
+        if id == WISH then return wish end
+        return id and ns.INSTANCES[id]
+    end
+
     local function Loot(instanceID, index)
+        if instanceID == WISH then
+            local boss = wish and wish.bosses[index]
+            return boss and ns.WishedLoot(boss.dataID, boss.index) or {}
+        end
         return ns.GetLoot(instanceID, index) or {}
     end
 
@@ -800,7 +830,8 @@ local function Build()
         row.name:SetWordWrap(false)
         row:HookScript("OnEnter", function(self)
             if not ns.db.compact then return end
-            local instance = ns.INSTANCES[self.instanceID]
+            local instance = Inst(self.instanceID)
+            if not instance then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             ns.TooltipTitle(instance.name) -- the full name only
             GameTooltip:Show()
@@ -838,6 +869,21 @@ local function Build()
         local y, rowIndex, headerIndex = 0, 0, 0
         local firstMatch
         local compact = ns.db.compact
+        BuildWish()
+        -- The wishlist, above the dungeons, while something is starred and
+        -- no search is on.
+        if wish and query == "" then
+            rowIndex = 1
+            local row = ListRow(1)
+            StyleListRow(row)
+            row.instanceID = WISH
+            row.name:SetText(L.WISHLIST)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -y)
+            row:Show()
+            rowY[WISH] = y
+            y = y + ROW_H + GAP
+        end
         for _, section in ipairs(Sections()) do
             local shown = {}
             for _, id in ipairs(section[2]) do
@@ -891,7 +937,13 @@ local function Build()
         list:SetHeight(math.max(1, y))
 
         -- Show the picked instance, or the first match while a search hides it.
-        if chosen and InstanceMatches(chosen) then selected = chosen else selected = firstMatch end
+        if chosen == WISH and wish and query == "" then
+            selected = WISH
+        elseif chosen and chosen ~= WISH and InstanceMatches(chosen) then
+            selected = chosen
+        else
+            selected = firstMatch
+        end
         for i = 1, rowIndex do
             SetRowSelected(rows[i], rows[i].instanceID == selected)
         end
@@ -945,7 +997,7 @@ local function Build()
     end
 
     local function RenderBosses()
-        local instance = selected and ns.INSTANCES[selected]
+        local instance = Inst(selected)
         heading:SetText(instance and instance.name or "")
         emptyText:SetShown(not instance)
         selectedBoss = nil
@@ -1004,18 +1056,23 @@ local function Build()
 
             row:SetSize(BossWidth(), rowH)
             row.portrait:SetShown(not compact)
-            if not compact then row.avatar:Draw(selected, boss) end
+            if not compact then row.avatar:Draw(boss.dataID or selected, boss) end
             row.name:SetText(boss.name)
             row.name:ClearAllPoints()
             -- A summon's name sits over a muted "Tier 0.5 summon" line, the
             -- pair centred on the portrait, as an item's name over its slot.
             -- Compact rows are one line.
-            local sub = boss.summon and not compact
-            row.sub:SetShown(sub)
+            local sub = (boss.summon or boss.dungeon) and not compact
+            row.sub:SetShown(sub and true or false)
             if sub then
                 ns.StyleText(row.sub, "label", style, colors, style.fontSize - 1)
-                -- "Tier 0.5 summon", or its own kind ("Paladin mount quest").
-                row.sub:SetText(boss.summonKind and L["SUMMON_" .. boss.summonKind:upper()] or L.SUMMON)
+                -- In the wishlist, the boss's dungeon. Otherwise "Tier 0.5
+                -- summon", or its own kind ("Paladin mount quest").
+                if boss.dungeon then
+                    row.sub:SetText(boss.dungeon)
+                else
+                    row.sub:SetText(boss.summonKind and L["SUMMON_" .. boss.summonKind:upper()] or L.SUMMON)
+                end
                 row.name:SetHeight(style.line)
                 row.sub:SetHeight(style.line - 1)
                 row.name:SetPoint("BOTTOMLEFT", row, "LEFT", nameX, 0)
@@ -1182,6 +1239,23 @@ local function Build()
             row:GetScript("OnEnter")(row)
         end
     end)
+    -- The star: filled in the accent when starred; an outline, muted, while
+    -- the row is hovered (white under the mouse); hidden otherwise.
+    local STAR_SIZE = 14
+    local function UpdateStar(row)
+        local wished = ns.IsWished(row.itemID)
+        local hovered = row:IsMouseOver()
+        row.star:SetShown(row.itemID ~= nil and (wished or hovered))
+        row.star.icon:SetTexture(wished and ns.STAR_FILLED or ns.STAR)
+        if wished then
+            row.star.icon:SetVertexColor(unpack(colors.title))
+        elseif row.star:IsMouseOver() then
+            row.star.icon:SetVertexColor(1, 1, 1, 1)
+        else
+            row.star.icon:SetVertexColor(1, 1, 1, 0.4)
+        end
+    end
+
     local function ItemRow(i)
         local row = itemRows[i]
         if row then return row end
@@ -1203,18 +1277,43 @@ local function Build()
         mask:SetAllPoints(row.icon)
         row.icon:AddMaskTexture(mask)
         -- Name over slot, the pair centred on the icon.
+        -- The wishlist star at the row's end: an outline while the row is
+        -- hovered (click to star), filled in the accent once starred.
+        row.star = CreateFrame("Button", nil, row)
+        row.star:SetSize(STAR_SIZE, STAR_SIZE)
+        row.star:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.star.icon = row.star:CreateTexture(nil, "OVERLAY")
+        row.star.icon:SetAllPoints()
+        row.star:SetScript("OnClick", function(self)
+            ns.ToggleWish(self:GetParent().itemID)
+        end)
+        row.star:SetScript("OnEnter", function(self)
+            local parent = self:GetParent()
+            parent.hover:Show()
+            UpdateStar(parent)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            ns.TooltipHint(ns.IsWished(parent.itemID) and L.WISH_REMOVE or L.WISH_ADD)
+            GameTooltip:Show()
+        end)
+        row.star:SetScript("OnLeave", function(self)
+            local parent = self:GetParent()
+            if not parent:IsMouseOver() then parent.hover:Hide() end
+            UpdateStar(parent)
+            GameTooltip:Hide()
+        end)
         row.name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.name:SetPoint("BOTTOMLEFT", row.iconFrame, "RIGHT", GAP, 0)
-        row.name:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.name:SetPoint("RIGHT", row.star, "LEFT", -GAP, 0)
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
         row.slot = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.slot:SetPoint("TOPLEFT", row.iconFrame, "RIGHT", GAP, 0)
-        row.slot:SetPoint("RIGHT", -ROW_INSET, 0)
+        row.slot:SetPoint("RIGHT", row.star, "LEFT", -GAP, 0)
         row.slot:SetJustifyH("LEFT")
         row.slot:SetWordWrap(false)
         row:SetScript("OnEnter", function(self)
             self.hover:Show()
+            UpdateStar(self)
             modifierWatch.row = self
             pcall(modifierWatch.RegisterEvent, modifierWatch, "MODIFIER_STATE_CHANGED")
             GameTooltip:SetOwner(self, "ANCHOR_NONE")
@@ -1238,11 +1337,14 @@ local function Build()
                 -- A name cut short with "..." ends at its box, not its full length.
                 local function Shown(fs) return math.min(fs:GetStringWidth() or 0, fs:GetWidth() or math.huge) end
                 local textWidth = math.max(Shown(self.name), Shown(self.slot))
-                GameTooltip:SetPoint("TOPLEFT", self.iconFrame, "TOPRIGHT", GAP + textWidth + 12, 0)
+                -- Never over the star at the row's end.
+                local afterStar = (self.star:GetRight() or 0) - (self.iconFrame:GetRight() or 0) + 4
+                GameTooltip:SetPoint("TOPLEFT", self.iconFrame, "TOPRIGHT", math.max(GAP + textWidth + 12, afterStar), 0)
             end
         end)
         row:SetScript("OnLeave", function(self)
-            self.hover:Hide()
+            if not self.star:IsMouseOver() then self.hover:Hide() end
+            UpdateStar(self)
             modifierWatch.row = nil
             modifierWatch:UnregisterAllEvents()
             GameTooltip:Hide()
@@ -1315,8 +1417,8 @@ local function Build()
     end
 
     RenderItems = function()
-        local instance = selected and ns.INSTANCES[selected]
-        if instance then Prefetch(selected) end
+        local instance = Inst(selected)
+        if instance and selected ~= WISH then Prefetch(selected) end
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
         -- Drops first, then a row's space, then the extras AtlasLoot sets
         -- apart, in its order: food, drink and other consumables (class 0:
@@ -1367,6 +1469,7 @@ local function Build()
             local row = ItemRow(i)
             row:SetWidth(ItemWidth())
             row.itemID = itemID
+            UpdateStar(row)
             -- Item names a step larger than the slot line under them, as in AtlasLoot.
             ns.StyleText(row.name, "value", style, colors, style.fontSize + 1)
             -- The slot line a size down, so the name leads.
@@ -1429,6 +1532,7 @@ local function Build()
             local row = ItemRow(1)
             row:SetWidth(ItemWidth())
             row.itemID, row.waiting = nil, nil
+            UpdateStar(row)
             ns.StyleText(row.name, "label", style, colors, style.fontSize + 1)
             row.name:SetHeight(line + 1)
             row.name:SetText(L.LOOT_PENDING)
@@ -1615,6 +1719,8 @@ local function Build()
             measure:SetText(ShortName(id, instance))
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
+        measure:SetText(L.WISHLIST) -- its row, when something is starred
+        widest = math.max(widest, measure:GetStringWidth() or 0)
         ns.StyleText(measure, "title", style, colors, style.fontSize + 1)
         for i = 2, #Sections() do
             measure:SetText(Sections()[i][1])
@@ -1637,6 +1743,9 @@ local function Build()
         search:ClearFocus()
     end)
 
+    ns.Listen("WISHLIST_CHANGED", function()
+        if frame:IsShown() then Render() end
+    end)
     ns.Listen("STYLE_CHANGED", function()
         if frame:IsShown() then ApplyStyle(); Render() end
     end)

@@ -26,6 +26,7 @@ end
 -- edit-mode border. Green is kept only for "done" (a completed run, a killed
 -- boss's tick).
 local ACCENT = { 220 / 255, 167 / 255, 127 / 255, 1 }
+ns.ACCENT = ACCENT
 
 local STYLE = {
     line = 13,      -- text line height for 11pt text
@@ -321,6 +322,7 @@ ns.ICON_MASK = CORNERS .. "rounded-mask"
 -- A × (close, clear search) as one white image, tinted where it's used.
 ns.CROSS = CORNERS .. "cross"
 ns.CHEVRON = CORNERS .. "chevron" -- ›, for the breadcrumb
+ns.STAR, ns.STAR_FILLED = CORNERS .. "star", CORNERS .. "star-fill" -- the wishlist: to star, starred
 ns.QUESTION_ICON = "Interface\\Icons\\INV_Misc_QuestionMark" -- loot not known, or not sent yet
 ns.RESET = CORNERS .. "reset" -- ↺, the widget's reset button
 ns.ARROW = CORNERS .. "arrow" -- ↙, flipped both ways with SetTexCoord for ↗

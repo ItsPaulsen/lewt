@@ -160,4 +160,34 @@ def reload_alpha(x, y):
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/reset.tga", [round(reload_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
+# star.tga and star-fill.tga: a white five-point star, 32x32, for the
+# wishlist: an outline (the same stroke as the ×) to star an item, and the
+# same star filled once it's starred. Its points sit on a circle of 13, the
+# inner corners at 0.45 of that, the top point straight up.
+STAR = []
+for k in range(10):
+    r = 13 if k % 2 == 0 else 13 * 0.45
+    a = math.radians(-90 + 36 * k)
+    STAR.append((16 + r * math.cos(a), 16.8 + r * math.sin(a)))
+STAR_EDGES = [(*STAR[k], *STAR[(k + 1) % 10]) for k in range(10)]
+
+def in_star(px, py):
+    inside = False
+    for ax, ay, bx, by in STAR_EDGES:
+        if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
+            inside = not inside
+    return inside
+
+def star_alpha(x, y, filled):
+    hits = 0
+    for sy in range(SAMPLES):
+        for sx in range(SAMPLES):
+            px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
+            edge = min(seg_dist(px, py, *e) for e in STAR_EDGES) <= STROKE
+            if edge or (filled and in_star(px, py)):
+                hits += 1
+    return hits / (SAMPLES * SAMPLES)
+write_tga(f"{OUT}/star.tga", [round(star_alpha(x, y, False) * 255) for y in range(32) for x in range(32)])
+write_tga(f"{OUT}/star-fill.tga", [round(star_alpha(x, y, True) * 255) for y in range(32) for x in range(32)])
+
 print("Wrote", OUT)

@@ -25,6 +25,7 @@ local GAP = 6          -- between portraits, and between rows
 local PER_ROW = 5      -- portraits per row before wrapping
 local CONTENT_W = PER_ROW * ICON + (PER_ROW - 1) * GAP -- one full row: 184
 local CHECK = 12       -- killed tick size
+local WISH_MARK = 10   -- wishlist star on a portrait, a little under the tick
 local GLOW = 2          -- a spotted rare's ring, outside the portrait
 local RESET_SIZE = 12  -- the ↺ button, the title row's height
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
@@ -163,7 +164,13 @@ local function Portrait_OnEnter(self)
             local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
             if name then
                 local color = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
-                GameTooltip:AddLine(("|T%s:0|t %s"):format(icon, name), color.r, color.g, color.b)
+                -- A starred item that dropped: the star after its name.
+                local star = ""
+                if ns.IsWished(itemID) then
+                    local r, g, b = unpack(ns.ACCENT)
+                    star = ("  |T%s:0:0:0:0:32:32:0:32:0:32:%d:%d:%d|t"):format(ns.STAR_FILLED, r * 255, g * 255, b * 255)
+                end
+                GameTooltip:AddLine(("|T%s:0|t %s%s"):format(icon, name, star), color.r, color.g, color.b)
             else
                 C_Item.RequestLoadItemDataByID(itemID)
             end
@@ -254,6 +261,12 @@ local function GetPortrait(index)
     p.check:SetSize(CHECK, CHECK)
     p.check:SetPoint("BOTTOMRIGHT")
     p.check:SetTexture(CHECK_TEXTURE)
+    -- A boss that can drop something on your wishlist: a small star in the
+    -- accent, top right (the tick has the bottom right).
+    p.wish = p:CreateTexture(nil, "OVERLAY")
+    p.wish:SetSize(WISH_MARK, WISH_MARK)
+    p.wish:SetPoint("TOPRIGHT")
+    p.wish:SetTexture(ns.STAR_FILLED)
 
     portraits[index] = p
     return p
@@ -457,10 +470,18 @@ local function StripIcon(i)
     mask:SetTexture(ns.ICON_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetAllPoints(b.icon)
     b.icon:AddMaskTexture(mask)
+    -- Starred: a small star in the accent, in the top right corner (inside
+    -- the icon, as the portraits' star).
+    b.wish = b:CreateTexture(nil, "OVERLAY", nil, 7)
+    b.wish:SetSize(WISH_MARK, WISH_MARK)
+    b.wish:SetPoint("TOPRIGHT")
+    b.wish:SetTexture(ns.STAR_FILLED)
+    b.wish:Hide()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.itemID then
             GameTooltip:SetItemByID(self.itemID)
+            ns.TooltipHint(ns.IsWished(self.itemID) and L.WISH_ALT_CLICK_REMOVE or L.WISH_ALT_CLICK)
         else -- the "?" of a boss with no loot listed: why
             TooltipTitle(self.noteTitle)
             if self.noteWhy then GameTooltip:AddLine(self.noteWhy, unpack(ns.TIP_MUTED)) end
@@ -470,6 +491,11 @@ local function StripIcon(i)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b:SetScript("OnClick", function(self)
         if not self.itemID then return end
+        if IsAltKeyDown() then
+            ns.ToggleWish(self.itemID)
+            self:GetScript("OnEnter")(self) -- the hint follows
+            return
+        end
         local link = select(2, GetItemInfo(self.itemID))
         if link and IsModifiedClick() then HandleModifiedItemClick(link) end
     end)
@@ -503,6 +529,8 @@ local function LayoutStrip()
                 used = used + 1
                 local b = StripIcon(used)
                 b.itemID = itemID
+                b.wish:SetShown(ns.IsWished(itemID))
+                b.wish:SetVertexColor(unpack(colors.title))
                 b.icon:SetTexture(GetItemIcon and GetItemIcon(itemID) or (C_Item and C_Item.GetItemIconByID(itemID)))
                 local px = ns.Pixel(b)
                 b.icon:ClearAllPoints()
@@ -532,6 +560,7 @@ local function LayoutStrip()
         end
         local pending = instance and (instance.lootPending or (instance.forever and not anyLoot))
         b.itemID = nil
+        b.wish:Hide()
         b.noteTitle = pending and L.LOOT_PENDING or L.NO_LOOT
         b.noteWhy = pending and L.LOOT_PENDING_WHY or nil
         b.icon:SetTexture(ns.QUESTION_ICON)
@@ -655,6 +684,12 @@ local function Layout()
             local isRare = entry.boss.rare == true
             SetKilled(p, entry.kill ~= nil, isRare and not entry.spotted)
             SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
+            local wished = entry.index and #ns.WishedLoot(ns.DataID(run), entry.index) > 0
+            p.wish:SetShown(wished and true or false)
+            if wished then
+                local r, g, b = unpack(colors.title)
+                p.wish:SetVertexColor(r, g, b, entry.kill and 0.45 or 1) -- dead: faded with the portrait
+            end
             p:Show()
         end
         local rows = math.max(1, math.ceil(#list / PER_ROW))
