@@ -107,6 +107,14 @@ function ns.CreateAvatar(host)
         self.art:ClearAllPoints()
         self.art:SetPoint("TOPLEFT", px, -px)
         self.art:SetPoint("BOTTOMRIGHT", -px, px)
+        -- A kind of PvP gear: its first item's icon, round like a portrait.
+        if boss.icon then
+            self.art:SetVertexColor(1, 1, 1, 1)
+            self.art:SetTexture(GetItemIcon and GetItemIcon(boss.icon) or ns.QUESTION_ICON)
+            self.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            self.initial:Hide()
+            return
+        end
         local display = ns.PortraitFor(instanceID, boss)
         if display and SetPortraitTextureFromCreatureDisplayID then
             self.art:SetVertexColor(1, 1, 1, 1)

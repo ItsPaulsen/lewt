@@ -88,6 +88,9 @@ end
 local shownLoot = {}
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 function ns.GetLoot(instanceID, bossIndex)
+    -- A PvP class's kinds of gear carry their items themselves.
+    local entry = ns.Entry and type(instanceID) == "string" and ns.Entry(instanceID)
+    if entry then return entry.bosses[bossIndex] and entry.bosses[bossIndex].loot end
     local instance = ns.LOOT and ns.LOOT[instanceID]
     local raw = instance and instance[bossIndex]
     if not raw then return nil end

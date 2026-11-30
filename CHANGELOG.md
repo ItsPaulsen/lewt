@@ -1,3 +1,7 @@
+**Unreleased**
+- PvP in the loot window: click "Dungeons" at the top of the list to switch. Per class: Forever's honor sets, armor, weapons, battleground rewards and mounts.
+- The wishlist has its own ★ button by the window's controls, gathering starred items from every category.
+
 **0.5.1**
 - New in the loot window: Gordok Tribute Chest (Dire Maul North), rares Sabella No-Eyes (Blackmaw Hold) and Sandarr Dunereaver (Zul'Farrak), Arugal's Voidwalker (Shadowfang Keep), and The Great Fras Siabi (Stratholme, "Summoned for a quest").
 - Forever's own boss drops added: blueprints, formulas and quest items from about 20 bosses.

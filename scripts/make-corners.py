@@ -160,6 +160,19 @@ def reload_alpha(x, y):
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/reset.tga", [round(reload_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
+# chevron-down.tga: the ›, turned to point down (▾), the same stroke, for
+# the loot window's category switcher.
+CHEVRON_DOWN = [(7, 12, 16, 21), (16, 21, 25, 12)]
+def chevron_down_alpha(x, y):
+    inside = 0
+    for sy in range(SAMPLES):
+        for sx in range(SAMPLES):
+            px, py = x + (sx + 0.5) / SAMPLES, y + (sy + 0.5) / SAMPLES
+            if min(seg_dist(px, py, *seg) for seg in CHEVRON_DOWN) <= STROKE:
+                inside += 1
+    return inside / (SAMPLES * SAMPLES)
+write_tga(f"{OUT}/chevron-down.tga", [round(chevron_down_alpha(x, y) * 255) for y in range(32) for x in range(32)])
+
 # star.tga and star-fill.tga: a white five-point star, 32x32, for the
 # wishlist: an outline (the same stroke as the ×) to star an item, and the
 # same star filled once it's starred. Its points sit on a circle of 13, the

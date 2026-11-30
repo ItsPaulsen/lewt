@@ -453,6 +453,23 @@ do
         "its boss is listed with only the starred item")
 end
 
+-- PvP: one entry per class, its kinds of gear; a weapon every class lists
+-- shows once in the wishlist; the list switches to the classes.
+do
+    local order = ns.PvPOrder()
+    local warrior = ns.Entry("pvp:WARRIOR")
+    Check(#order == 9 and warrior and #warrior.bosses >= 5, "PvP has nine classes, each with its kinds of gear")
+    local weapons
+    for index, kind in ipairs(warrior.bosses) do
+        if kind.name == ns.L.PVP_WEAPONS then weapons = index end
+    end
+    local weapon = weapons and ns.GetLoot("pvp:WARRIOR", weapons)[1]
+    ns.ToggleWish(weapon)
+    local found = ns.WishedBosses(order)
+    Check(weapon and #found == 1, "a weapon every class lists is in the wishlist once")
+    ns.ToggleWish(weapon)
+end
+
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
 do -- gear you have is done: no longer needed; owning a key isn't
@@ -467,6 +484,15 @@ do -- unstar: the wishlist empties
     local starred = ns.GetLoot(36, 1)[1]
     ns.ToggleWish(starred)
     Check(not ns.IsWished(starred) and not ns.HasWishes(), "starring again removes it")
+end
+do -- the PvP category lists the classes, then back to the dungeons
+    ns.db.category = "pvp"
+    ns.Browser.Toggle(36) -- opened on a dungeon: back to the dungeons
+    Check(ns.db.category == "dungeons", "opening Lewt on a dungeon shows the dungeons")
+    ns.db.category = "pvp"
+    local listed = ns.Browser.Listed()
+    Check(#listed == 9 and tostring(listed[1]):sub(1, 4) == "pvp:", "the PvP category lists the classes")
+    ns.db.category = "dungeons"
 end
 for _, command in ipairs({ "help", "reset" }) do
     local okCmd, errCmd = pcall(SlashCmdList.LEWT, command)

@@ -17,9 +17,11 @@ Core\Init.lua
 Data\Instances.lua
 Data\Loot.lua
 Data\Tokens.lua
+Data\PvP.lua
 Core\Run.lua
 Core\Items.lua
 Core\Wishlist.lua
+Core\PvP.lua
 Core\Portraits.lua
 Core\Sample.lua
 UI\Style.lua

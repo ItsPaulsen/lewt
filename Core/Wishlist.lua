@@ -56,16 +56,24 @@ function ns.WishedLoot(dataID, bossIndex, neededOnly)
     return wished
 end
 
--- Every boss with a starred item: { dataID, index, boss } in the loot
--- window's dungeon order (order: data IDs in that order).
+-- Every boss (or kind of PvP gear) with a starred item: { dataID, index,
+-- boss, items } in the given order of entries. An item listed in several
+-- (PvP weapons under every class) counts at its first.
 function ns.WishedBosses(order)
-    local found = {}
+    local found, seen = {}, {}
     if not ns.HasWishes() then return found end
     for _, dataID in ipairs(order) do
-        local instance = ns.INSTANCES[dataID]
-        for index, boss in ipairs(instance and instance.bosses or {}) do
-            if #ns.WishedLoot(dataID, index) > 0 then
-                table.insert(found, { dataID = dataID, index = index, boss = boss })
+        local entry = ns.Entry(dataID)
+        for index, boss in ipairs(entry and entry.bosses or {}) do
+            local items = {}
+            for _, itemID in ipairs(ns.WishedLoot(dataID, index)) do
+                if not seen[itemID] then
+                    seen[itemID] = true
+                    table.insert(items, itemID)
+                end
+            end
+            if #items > 0 then
+                table.insert(found, { dataID = dataID, index = index, boss = boss, items = items })
             end
         end
     end

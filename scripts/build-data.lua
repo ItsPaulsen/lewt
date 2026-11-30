@@ -1295,6 +1295,147 @@ end
 table.insert(tokenLines, "}")
 Write("Data/Tokens.lua", tokenLines)
 
+-- PvP ------------------------------------------------------------------------------
+-- Forever's honor gear (its own class sets, armour, weapons, mounts) and the
+-- battlegrounds' reputation rewards, from AtlasLoot's PvP module, each per
+-- faction. Set pieces come from AtlasLoot's item sets for Forever (it re-uses
+-- set IDs with its own items). Battleground rewards keep only the highest
+-- level's version where an item comes in several.
+do
+    local function ReadFile(path)
+        local handle = io.open(path, "r")
+        if not handle then return "" end
+        local text = handle:read("a")
+        handle:close()
+        return text
+    end
+    local source = ReadFile(addonsDir .. "/AtlasLootClassic_PvP/data.lua")
+    local env = setmetatable({
+        ALLIANCE_DIFF = "Alliance", HORDE_DIFF = "Horde", NORMAL_DIFF = "Normal", LOAD_DIFF = "Alliance",
+        CL_DRUID = "DRUID", CL_HUNTER = "HUNTER", CL_MAGE = "MAGE", CL_PALADIN = "PALADIN", CL_PRIEST = "PRIEST",
+        CL_ROGUE = "ROGUE", CL_SHAMAN = "SHAMAN", CL_WARLOCK = "WARLOCK", CL_WARRIOR = "WARRIOR",
+        AL = setmetatable({}, { __index = function(_, k) return k end }),
+        ALIL = setmetatable({}, { __index = function(_, k) return k end }),
+        _G = setmetatable({}, { __index = function(_, k) return k end }),
+        private = {}, PVP_RANKS = { ranks = true },
+    }, { __index = function() return nil end })
+    local function Table(key)
+        local body = source:match('data%["' .. key .. '"%]%s*=%s*(%b{})')
+        if not body then return nil end
+        local chunk = load("return " .. body, key, "t", env)
+        local ok, value = pcall(chunk or error)
+        return ok and value or nil
+    end
+    -- topOnly: where rows come in level brackets ("50 - 59", "60"), only the
+    -- last (highest) bracket's.
+    local function IDs(rows, topOnly)
+        local list, seen, bracket, top = {}, {}, nil, nil
+        for _, row in ipairs(rows or {}) do
+            if type(row) == "table" and type(row[2]) == "string" and type(row[4]) == "string" then top = row[4] end
+        end
+        for _, row in ipairs(rows or {}) do
+            if type(row) == "table" then
+                if type(row[2]) == "string" and type(row[4]) == "string" then bracket = row[4] end
+                local id = row[2]
+                if type(id) == "number" and id > 0 and not seen[id] and (not topOnly or not bracket or bracket == top) then
+                    seen[id] = true
+                    table.insert(list, id)
+                end
+            end
+        end
+        return list
+    end
+    local function Sides(item, keep60)
+        return { Alliance = IDs(item.Alliance or item.Normal, keep60), Horde = IDs(item.Horde or item.Normal, keep60) }
+    end
+
+    local pvp = { classes = {}, sets = {}, armor = {}, battlegrounds = {} }
+    for _, class in ipairs((Table("ForeverSets") or {}).items or {}) do
+        if class.name then -- (a list of ranks follows the classes)
+            table.insert(pvp.classes, class.name)
+            pvp.sets[class.name] = Sides(class)
+        end
+    end
+    for _, kind in ipairs((Table("ForeverArmor") or {}).items or {}) do
+        if kind.name then pvp.armor[kind.name] = Sides(kind) end
+    end
+    local weapons = Table("ForeverWeapons")
+    pvp.weapons = weapons and weapons.items[1] and Sides(weapons.items[1]) or { Alliance = {}, Horde = {} }
+    local mounts = Table("ForeverMounts")
+    pvp.mounts = mounts and mounts.items[1] and Sides(mounts.items[1]) or { Alliance = {}, Horde = {} }
+    for _, bg in ipairs({ { "WarsongGulch", "Warsong Gulch" }, { "ArathiBasin", "Arathi Basin" }, { "AlteracValley", "Alterac Valley" } }) do
+        local all = { name = bg[2], Alliance = {}, Horde = {} }
+        local seen = { Alliance = {}, Horde = {} }
+        for _, level in ipairs((Table(bg[1]) or {}).items or {}) do
+            local sides = Sides(level, true)
+            for side, ids in pairs(sides) do
+                for _, id in ipairs(ids) do
+                    if not seen[side][id] then seen[side][id] = true; table.insert(all[side], id) end
+                end
+            end
+        end
+        table.insert(pvp.battlegrounds, all)
+    end
+
+    -- Forever's item sets: the second Classic table in AtlasLoot's ItemSet.lua.
+    local itemSets = ReadFile(addonsDir .. "/AtlasLootClassic/Data/ItemSet.lua")
+    local foreverBlock = itemSets:match("WOW_PROJECT_CAMELOT then%s*ITEM_SET_DATA_RAW%.CLASSIC = (%b{})") or ""
+    local setPieces, setNames = {}, {}
+    for line in foreverBlock:gmatch("[^\n]+") do
+        local id, pieces, name = line:match("%[(%d+)%]%s*=%s*{%s*(%b{}).-%-%-%s*(.-)%s*$")
+        if id then
+            local ids = {}
+            for piece in pieces:gmatch("%d+") do table.insert(ids, tonumber(piece)) end
+            setPieces[tonumber(id)] = ids
+            setNames[tonumber(id)] = name:gsub("'$", "") -- (one has a stray quote)
+        end
+    end
+
+    local lines = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "",
+        "-- Forever's honor gear and the battlegrounds' rewards, per faction.", "ns.PVP = {" }
+    local function Side(sides)
+        return ("{ Alliance = %s, Horde = %s }"):format(List(sides.Alliance), List(sides.Horde))
+    end
+    table.insert(lines, "    classes = { " .. table.concat((function()
+        local q = {}
+        for _, c in ipairs(pvp.classes) do table.insert(q, ("%q"):format(c)) end
+        return q
+    end)(), ", ") .. " },")
+    table.insert(lines, "    -- [class] = its sets' IDs (rare first, then epic)")
+    table.insert(lines, "    sets = {")
+    for _, c in ipairs(pvp.classes) do table.insert(lines, ("        %s = %s,"):format(c, Side(pvp.sets[c]))) end
+    table.insert(lines, "    },")
+    table.insert(lines, "    setPieces = {")
+    local used = {}
+    for _, c in ipairs(pvp.classes) do
+        for _, side in ipairs({ "Alliance", "Horde" }) do
+            for _, id in ipairs(pvp.sets[c][side]) do used[id] = true end
+        end
+    end
+    local usedIDs = {}
+    for id in pairs(used) do if setPieces[id] then table.insert(usedIDs, id) end end
+    table.sort(usedIDs)
+    for _, id in ipairs(usedIDs) do
+        table.insert(lines, ("        [%d] = { name = %s, items = %s },"):format(id, Quote(setNames[id] or ""), List(setPieces[id])))
+    end
+    table.insert(lines, "    },")
+    table.insert(lines, "    armor = {")
+    for _, kind in ipairs({ "Plate", "Mail", "Leather", "Cloth", "Misc" }) do
+        if pvp.armor[kind] then table.insert(lines, ("        %s = %s,"):format(kind, Side(pvp.armor[kind]))) end
+    end
+    table.insert(lines, "    },")
+    table.insert(lines, "    weapons = " .. Side(pvp.weapons) .. ",")
+    table.insert(lines, "    mounts = " .. Side(pvp.mounts) .. ",")
+    table.insert(lines, "    battlegrounds = {")
+    for _, bg in ipairs(pvp.battlegrounds) do
+        table.insert(lines, ("        { name = %s, Alliance = %s, Horde = %s },"):format(Quote(bg.name), List(bg.Alliance), List(bg.Horde)))
+    end
+    table.insert(lines, "    },")
+    table.insert(lines, "}")
+    Write("Data/PvP.lua", lines)
+    report.pvp = ("%d classes, %d sets, %d battlegrounds"):format(#pvp.classes, #usedIDs, #pvp.battlegrounds)
+end
+
 -- Report -------------------------------------------------------------------------------
 
 local bossCount, itemCount = 0, 0
@@ -1312,6 +1453,7 @@ local function Section(title, list)
     for _, line in ipairs(list) do print("  " .. line) end
 end
 print(("Client build %s, AtlasLoot %s."):format(build, atlasLootVersion))
+print("PvP: " .. tostring(report.pvp))
 print(("Portraits added: %d from creature caches, %d from overrides."):format(report.portraits.cache, report.portraits.override))
 Section("Bosses still without a portrait (learned in game until a cache or override has them)", report.portraits.missing)
 Section("Overrides a creature cache disagrees with (the cache wins; check the override)", report.portraits.conflicts)

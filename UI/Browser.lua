@@ -164,13 +164,37 @@ local function Build()
     collapse:SetScript("OnEnter", function() TintCollapse(true) end)
     collapse:SetScript("OnLeave", function() TintCollapse(false) end)
 
+    -- The wishlist: a ★ beside the compact button, boxed the same. An outline
+    -- normally; filled in the accent, its border too, while the wishlist is
+    -- open. Its click is set up with the list.
+    local wishButton = CreateFrame("Button", nil, frame)
+    wishButton:SetSize(CONTROL_H, CONTROL_H)
+    wishButton:SetPoint("RIGHT", collapse, "LEFT", -GAP, 0)
+    wishButton.icon = wishButton:CreateTexture(nil, "ARTWORK")
+    wishButton.icon:SetSize(12, 12)
+    wishButton.icon:SetPoint("CENTER")
+    local ApplyWishBox = ns.CreateChrome(wishButton, nil, 3)
+    local wishOpen = false
+    local function TintWish(hover)
+        wishButton.icon:SetTexture(wishOpen and ns.STAR_FILLED or ns.STAR)
+        wishButton.icon:SetVertexColor(unpack((wishOpen and colors.title) or (hover and colors.value) or colors.label))
+        ApplyWishBox(style, (wishOpen and colors.title) or (hover and BORDER_HOVER) or BORDER_REST, SEARCH_BG)
+    end
+    wishButton:SetScript("OnEnter", function(self)
+        TintWish(true)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        ns.TooltipTitle(L.WISHLIST)
+        GameTooltip:Show()
+    end)
+    wishButton:SetScript("OnLeave", function() TintWish(false) GameTooltip:Hide() end)
+
     -- Header (over columns 2 and 3): instance name, its level range by the close.
     local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     heading:SetPoint("TOPLEFT", BOSS_X + ROW_INSET, -PAD)
     heading:SetHeight(CONTROL_H)
     heading:SetJustifyH("LEFT")
     heading:SetWordWrap(false)
-    heading:SetPoint("RIGHT", collapse, "LEFT", -GAP, 0)
+    heading:SetPoint("RIGHT", wishButton, "LEFT", -GAP, 0)
 
     -- Search -----------------------------------------------------------------------
 
@@ -580,8 +604,13 @@ local function Build()
         "Upper Blackrock Spire", "Dire Maul: East", "Dire Maul: West", "Dire Maul: North", "Blackmaw Hold",
         "Scholomance", "Stratholme: Living", "Stratholme: Undead", "The Shaper's Terrace",
     }
+    -- The categories the list switches between (its top header): Dungeons
+    -- (and raids), PvP. More can join (professions, collections).
+    local CATEGORIES = { { key = "dungeons", name = L.DUNGEONS }, { key = "pvp", name = L.PVP } }
+    local function Category() return ns.db.category == "pvp" and "pvp" or "dungeons" end
+
     local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level
-    local function Sections()
+    local function DungeonSections()
         if sections then return sections end
         local dungeons, raids = {}, {}
         for id, instance in pairs(ns.INSTANCES) do
@@ -606,23 +635,33 @@ local function Build()
         sections = { { L.DUNGEONS, dungeons }, { L.RAIDS, raids } }
         return sections
     end
+    -- The list's sections in the chosen category; PvP: the classes, yours first.
+    local pvpSections
+    local function Sections()
+        if Category() == "pvp" then
+            pvpSections = pvpSections or { { L.PVP, ns.PvPOrder() } }
+            return pvpSections
+        end
+        return DungeonSections()
+    end
 
-    -- The wishlist, as an instance of its own at the top of the list: its
-    -- bosses are those with a starred item (each under its dungeon's name),
-    -- its loot only the starred items. Rebuilt on every render; only there
-    -- while something is starred.
+    -- The wishlist (the ★ by the window's controls), as an entry of its
+    -- own: its bosses are those with a starred item, from every category
+    -- (each under its dungeon's or class's name), its loot only the starred
+    -- items. Rebuilt on every render; nil while nothing is starred.
     local WISH = "wishlist"
     local wish
     local function BuildWish()
         local order = {}
-        for _, section in ipairs(Sections()) do
+        for _, section in ipairs(DungeonSections()) do
             for _, id in ipairs(section[2]) do table.insert(order, id) end
         end
+        for _, id in ipairs(ns.PvPOrder()) do table.insert(order, id) end
         local bosses = {}
         for _, found in ipairs(ns.WishedBosses(order)) do
             table.insert(bosses, setmetatable({
-                dataID = found.dataID, index = found.index,
-                dungeon = ns.INSTANCES[found.dataID].name,
+                dataID = found.dataID, index = found.index, items = found.items,
+                dungeon = ns.Entry(found.dataID).name,
                 summon = false, rare = false, -- one plain list here
             }, { __index = found.boss }))
         end
@@ -630,13 +669,17 @@ local function Build()
     end
     local function Inst(id)
         if id == WISH then return wish end
-        return id and ns.INSTANCES[id]
+        return ns.Entry(id)
     end
 
     local function Loot(instanceID, index)
         if instanceID == WISH then
             local boss = wish and wish.bosses[index]
-            return boss and ns.WishedLoot(boss.dataID, boss.index) or {}
+            local items = {}
+            for _, itemID in ipairs(boss and boss.items or {}) do
+                if ns.IsWished(itemID) then table.insert(items, itemID) end
+            end
+            return items
         end
         return ns.GetLoot(instanceID, index) or {}
     end
@@ -683,8 +726,10 @@ local function Build()
     end
 
     local function InstanceMatches(id)
-        local instance = ns.INSTANCES[id]
+        local instance = Inst(id)
+        if not instance then return false end
         if query == "" then
+            if instance.pvp then return true end
             -- Without a search, the list keeps to your level unless "All
             -- levels" is on. The instance you're in, and the one you picked,
             -- always show, so the selection never jumps.
@@ -706,6 +751,13 @@ local function Build()
         for _, bosses in pairs(ns.LOOT) do
             for _, loot in ipairs(bosses) do
                 for _, itemID in ipairs(loot) do
+                    if not GetItemName(itemID) then table.insert(ids, itemID) end
+                end
+            end
+        end
+        for _, id in ipairs(ns.PvPOrder()) do
+            for _, kind in ipairs(ns.Entry(id).bosses) do
+                for _, itemID in ipairs(kind.loot) do
                     if not GetItemName(itemID) then table.insert(ids, itemID) end
                 end
             end
@@ -841,7 +893,7 @@ local function Build()
         end)
         row:SetScript("OnClick", function(self)
             chosen = self.instanceID
-            ns.db.browserInstance = chosen
+            if Category() == "pvp" then ns.db.browserPvP = chosen else ns.db.browserInstance = chosen end
             chosenBoss = nil
             bossScroll:SetVerticalScroll(0)
             itemScroll:SetVerticalScroll(0)
@@ -862,6 +914,65 @@ local function Build()
         return header
     end
 
+    -- The category switcher: the list's top header ("Dungeons ▾") is a
+    -- button; it opens a small menu of the categories, in the set drawer's
+    -- style. Choosing one shows its list; the search covers it only.
+    local switch = CreateFrame("Button", nil, list)
+    switch:Hide()
+    local menu = CreateFrame("Frame", nil, frame)
+    menu:SetFrameLevel(frame:GetFrameLevel() + 40)
+    menu:EnableMouse(true)
+    menu:Hide()
+    local applyMenu = ns.CreateChrome(menu, nil, 3)
+    local menuRows = {}
+    local SwitchCategory -- defined below
+    local function ShowMenu()
+        applyMenu(style, nil, style.windowBg)
+        local widest = 0
+        for i, category in ipairs(CATEGORIES) do
+            local row = menuRows[i]
+            if not row then
+                row = CreateFrame("Button", nil, menu)
+                row:SetHeight(ROW_H)
+                row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+                row.text:SetPoint("LEFT", ROW_INSET, 0)
+                row:SetScript("OnEnter", function(self) self.text:SetTextColor(unpack(colors.value)) end)
+                row:SetScript("OnLeave", function(self)
+                    self.text:SetTextColor(unpack(self.current and colors.title or colors.label))
+                end)
+                row:SetScript("OnClick", function(self)
+                    menu:Hide()
+                    SwitchCategory(self.key)
+                end)
+                menuRows[i] = row
+            end
+            row.key, row.current = category.key, category.key == Category()
+            ns.StyleText(row.text, row.current and "title" or "label", style, colors)
+            row.text:SetText(category.name)
+            widest = math.max(widest, row.text:GetStringWidth() or 0)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -(GAP / 2 + (i - 1) * ROW_H))
+            row:SetPoint("RIGHT")
+            row:Show()
+        end
+        menu:SetSize(math.ceil(widest) + 2 * ROW_INSET + 24, GAP + #CATEGORIES * ROW_H)
+        menu:ClearAllPoints()
+        menu:SetPoint("TOPLEFT", switch, "BOTTOMLEFT", 0, -2)
+        menu:Show()
+    end
+    switch:SetScript("OnClick", function()
+        if menu:IsShown() then menu:Hide() else ShowMenu() end
+    end)
+    -- Its name lights up under the mouse, as the widget's dungeon name does.
+    switch:SetScript("OnEnter", function() if headers[1] then headers[1]:SetTextColor(unpack(colors.value)) end end)
+    switch:SetScript("OnLeave", function() if headers[1] then headers[1]:SetTextColor(unpack(colors.title)) end end)
+    -- A click anywhere else closes the menu.
+    menu:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+    menu:SetScript("OnHide", function(self) self:UnregisterAllEvents() end)
+    menu:SetScript("OnEvent", function(self)
+        if not self:IsMouseOver() and not switch:IsMouseOver() then self:Hide() end
+    end)
+
     local rowY = {} -- instance ID -> its row's offset in the list, from the last render
 
     local function RenderList()
@@ -870,20 +981,7 @@ local function Build()
         local firstMatch
         local compact = ns.db.compact
         BuildWish()
-        -- The wishlist, above the dungeons, while something is starred and
-        -- no search is on.
-        if wish and query == "" then
-            rowIndex = 1
-            local row = ListRow(1)
-            StyleListRow(row)
-            row.instanceID = WISH
-            row.name:SetText(L.WISHLIST)
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -y)
-            row:Show()
-            rowY[WISH] = y
-            y = y + ROW_H + GAP
-        end
+        local listed = {}
         for _, section in ipairs(Sections()) do
             local shown = {}
             for _, id in ipairs(section[2]) do
@@ -895,10 +993,16 @@ local function Build()
                 -- Section headers, as EllesmereUI's sidebar groups: a size larger
                 -- than the rows, in the accent colour.
                 ns.StyleText(header, "title", style, colors, style.fontSize + 1)
-                header:SetText(section[1])
-                -- Compact keeps the headers centred over the short names, all
-                -- but the first: the list plainly starts with dungeons, and
-                -- "Raids" is what tells Ony apart from them.
+                if headerIndex == 1 then
+                    -- The category switcher: its name and a ▾, in the accent.
+                    local size = style.fontSize + 1
+                    local r, g, b = unpack(colors.title)
+                    header:SetText(("%s |T%s:%d:%d:0:0:32:32:0:32:0:32:%d:%d:%d|t"):format(
+                        section[1], ns.CHEVRON_DOWN, size, size, r * 255, g * 255, b * 255))
+                else
+                    header:SetText(section[1])
+                end
+                -- Compact keeps the headers centred over the short names.
                 header:ClearAllPoints()
                 if compact then
                     header:SetPoint("TOPLEFT", COMPACT_TEXT_X, -y)
@@ -909,11 +1013,13 @@ local function Build()
                     header:SetWidth(0)
                     header:SetJustifyH("LEFT")
                 end
-                if compact and headerIndex == 1 then
-                    header:Hide()
-                else
-                    header:Show()
-                    y = y + ROW_H
+                header:Show()
+                y = y + ROW_H
+                if headerIndex == 1 then
+                    switch:ClearAllPoints()
+                    switch:SetPoint("TOPLEFT", header, "TOPLEFT", -ROW_INSET, 0)
+                    switch:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", ROW_INSET, 0)
+                    switch:Show()
                 end
                 for _, id in ipairs(shown) do
                     firstMatch = firstMatch or id
@@ -926,6 +1032,7 @@ local function Build()
                     row:SetPoint("TOPLEFT", 0, -y)
                     row:Show()
                     rowY[id] = y
+                    listed[id] = true
                     y = y + ROW_H
                 end
                 y = y + GAP
@@ -937,9 +1044,9 @@ local function Build()
         list:SetHeight(math.max(1, y))
 
         -- Show the picked instance, or the first match while a search hides it.
-        if chosen == WISH and wish and query == "" then
+        if chosen == WISH then
             selected = WISH
-        elseif chosen and chosen ~= WISH and InstanceMatches(chosen) then
+        elseif chosen and listed[chosen] then
             selected = chosen
         else
             selected = firstMatch
@@ -1006,7 +1113,9 @@ local function Build()
 
     local function RenderBosses()
         local instance = Inst(selected)
-        heading:SetText(instance and instance.name or "")
+        heading:SetText(instance and instance.name or (selected == WISH and L.WISHLIST) or "")
+        -- Nothing starred yet: say how, where the bosses would be.
+        emptyText:SetText(selected == WISH and L.WISH_EMPTY or L.NO_RESULTS)
         emptyText:SetShown(not instance)
         selectedBoss = nil
         if not instance then
@@ -1452,7 +1561,7 @@ local function Build()
     local function Prefetch(instanceID)
         if prefetched[instanceID] or not (C_Item and C_Item.RequestLoadItemDataByID) then return end
         prefetched[instanceID] = true
-        for index in ipairs(ns.INSTANCES[instanceID].bosses) do
+        for index in ipairs(Inst(instanceID).bosses) do
             for _, itemID in ipairs(Loot(instanceID, index)) do
                 if not GetItemInfo(itemID) then C_Item.RequestLoadItemDataByID(itemID) end
             end
@@ -1461,7 +1570,7 @@ local function Build()
 
     RenderItems = function()
         local instance = Inst(selected)
-        if instance and selected ~= WISH then Prefetch(selected) end
+        if instance and selected ~= WISH then Prefetch(selected) end -- (the wishlist's are its bosses')
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
         -- Drops first, then a row's space, then the extras AtlasLoot sets
         -- apart, in its order: food, drink and other consumables (class 0:
@@ -1651,10 +1760,45 @@ local function Build()
     end
 
     Render = function()
+        wishOpen = chosen == WISH
+        TintWish(wishButton:IsMouseOver())
         RenderList()
         RenderBosses()
         RenderItems()
     end
+
+    local function UpdatePlaceholder()
+        search.placeholder:SetText(Category() == "pvp" and L.SEARCH_PVP or L.SEARCH)
+    end
+
+    -- To another category: its last pick (or its first entry; in PvP your
+    -- class), a fresh search.
+    SwitchCategory = function(key)
+        ns.db.category = key
+        if search:GetText() ~= "" then search:SetText("") end
+        chosen = key == "pvp" and ns.db.browserPvP or ns.db.browserInstance
+        if not Inst(chosen) then chosen = Sections()[1][2][1] end
+        chosenBoss = nil
+        listScroll:SetVerticalScroll(0)
+        bossScroll:SetVerticalScroll(0)
+        itemScroll:SetVerticalScroll(0)
+        UpdatePlaceholder()
+        Render()
+    end
+
+    -- The ★: the wishlist; again (or picking anything in the list) goes back.
+    local beforeWish
+    wishButton:SetScript("OnClick", function()
+        if chosen == WISH then
+            chosen = beforeWish or chosen
+        else
+            beforeWish, chosen = chosen, WISH
+        end
+        chosenBoss = nil
+        bossScroll:SetVerticalScroll(0)
+        itemScroll:SetVerticalScroll(0)
+        Render()
+    end)
 
     -- Turning "All levels" on or off adds or removes rows around the
     -- selection. Keep the selected row where it was on screen.
@@ -1798,7 +1942,7 @@ local function Build()
         ns.StyleText(search.placeholder, "label", style, colors)
         ns.StyleText(emptyText, "label", style, colors)
         ns.StyleText(noLoot, "label", style, colors)
-        search.placeholder:SetText(L.SEARCH)
+        UpdatePlaceholder()
         for _, row in ipairs(checkboxes) do
             ns.StyleText(row.label, "value", style, colors)
             row.label:SetText(L[row.labelKey])
@@ -1809,18 +1953,21 @@ local function Build()
         TintClear(false)
         TintClose(false)
         TintCollapse(false)
+        TintWish(false)
         local widest = 0
         ns.StyleText(measure, "value", style, colors)
         for id, instance in pairs(ns.INSTANCES) do
             measure:SetText(ShortName(id, instance))
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
-        measure:SetText(L.WISHLIST) -- its row, when something is starred
-        widest = math.max(widest, measure:GetStringWidth() or 0)
-        ns.StyleText(measure, "title", style, colors, style.fontSize + 1)
-        for i = 2, #Sections() do
-            measure:SetText(Sections()[i][1])
+        for _, id in ipairs(ns.PvPOrder()) do
+            measure:SetText(ShortName(id, ns.Entry(id)))
             widest = math.max(widest, measure:GetStringWidth() or 0)
+        end
+        ns.StyleText(measure, "title", style, colors, style.fontSize + 1)
+        for _, title in ipairs({ L.RAIDS, L.DUNGEONS .. "  ", L.PVP .. "  " }) do -- the switcher: its ▾ too
+            measure:SetText(title)
+            widest = math.max(widest, (measure:GetStringWidth() or 0) + (title:sub(-2) == "  " and style.fontSize + 1 or 0))
         end
         compactW = ns.Snap(math.ceil(widest) + 2 * COMPACT_TEXT_X, ns.Pixel(frame))
         Layout()
@@ -1871,8 +2018,14 @@ local function Build()
             if bossIndex and search:GetText() ~= "" then search:SetText("") end -- a search could hide it
             if instanceID and instanceID ~= chosen then chosenBoss = nil end
             if bossIndex then chosenBoss, scrollToBoss = bossIndex, true end
-            chosen = instanceID or chosen or ns.db.browserInstance
-            if not (chosen and ns.INSTANCES[chosen]) then
+            -- Opened on a dungeon (from the widget): the dungeons.
+            if instanceID and ns.INSTANCES[instanceID] and Category() ~= "dungeons" then
+                ns.db.category = "dungeons"
+                UpdatePlaceholder()
+            end
+            chosen = instanceID or chosen
+                or (Category() == "pvp" and ns.db.browserPvP or ns.db.browserInstance)
+            if chosen ~= WISH and not Inst(chosen) then
                 chosen = Sections()[1][2][1]
             end
             local point = ns.db.browserPoint
