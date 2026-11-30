@@ -80,7 +80,7 @@ local function Build()
     -- narrower; long names end in "...".
     local COMPACT_BOSS_W, COMPACT_ITEM_W = 150, 220
 
-    local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark" -- an item icon the game hasn't sent yet
+    local FALLBACK_ICON = ns.QUESTION_ICON -- an item icon the game hasn't sent yet
     local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local GetItemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
     local GetItemName = C_Item and C_Item.GetItemNameByID

@@ -280,6 +280,24 @@ units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 instance.id, instance.name = 36, "Deadmines"
 
+-- Pairs: Morphaz & Hazzas, two kill events, ticked off once both are dead;
+-- the second kill isn't taken for a reset.
+instance.inside, instance.id, instance.name = true, 109, "Sunken Temple"
+Fire("PLAYER_ENTERING_WORLD")
+do
+    local pairRun, key = ns.CurrentRun(), nil
+    for index, boss in ipairs(ns.INSTANCES[109].bosses) do
+        if boss.name == "Morphaz & Hazzas" then key = ns.KillKey(109, index) end
+    end
+    Fire("ENCOUNTER_END", 490, "Morphaz", 1, 5, 1)
+    Check(key and pairRun.kills[key] == nil, "one dragon of a pair dead: not ticked yet")
+    Fire("ENCOUNTER_END", 491, "Hazzas", 1, 5, 1)
+    Check(ns.CurrentRun() == pairRun, "the pair's second kill isn't taken for a reset")
+    Check(pairRun.kills[key] ~= nil, "both dead: the pair is ticked off")
+    Fire("ENCOUNTER_END", 490, "Morphaz", 1, 5, 1)
+    Check(ns.CurrentRun() ~= pairRun, "a pair's dragon dying again starts a new run")
+end
+
 -- Wings: Dire Maul's subzone picks the wing, and a wing can complete.
 instance.inside, instance.id, instance.name = true, 429, "Dire Maul"
 Fire("PLAYER_ENTERING_WORLD")

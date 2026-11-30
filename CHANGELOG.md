@@ -1,3 +1,9 @@
+**0.4.1**
+- Sunken Temple: Morphaz & Hazzas and Dreamscythe & Weaver as pairs, ticked off once both are dead, in the order you meet them.
+- A boss with no loot listed shows a "?" in its loot strip, saying why (Onyxia).
+- Eye of Arachnida, Clutch of Foresight and Wail of the Banshee show as Miscellaneous.
+- The loot strip matches the widget.
+
 **0.4.0**
 - Click a boss on the widget to see its loot beside it; right-click opens Lewt on that boss.
 - A killed boss's tooltip shows what it dropped.

@@ -282,6 +282,17 @@ local MERGE = {
     -- The Drowned City: Deathless Marrow is one of the Deathless Guardians.
     ["Deathless Marrow"] = "Deathless Guardians",
 }
+-- Two bosses fought apart, each with its own kill event, listed as one (as
+-- DungeonJournal groups them): their loot together, ticked off once both
+-- are dead. Each event counts for its own half, so the second kill isn't
+-- taken for a reset dungeon.
+local PAIRS = {
+    ["Morphaz & Hazzas"] = { "Morphaz", "Hazzas" },         -- Sunken Temple
+    ["Dreamscythe & Weaver"] = { "Dreamscythe", "Weaver" }, -- Sunken Temple
+}
+for pair, parts in pairs(PAIRS) do
+    for _, part in ipairs(parts) do MERGE[part] = pair end
+end
 
 -- AtlasLoot entries that hold several bosses' loot, in sections headed by
 -- who drops it: header name -> boss (false: not loot, left out). Each boss
@@ -564,6 +575,12 @@ local ALIASES = {
     ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
     ["The Vault"] = { "Secret Safe" }, -- Blackrock Depths: the game's name for the Secret Safe
 }
+for pair, parts in pairs(PAIRS) do
+    for _, part in ipairs(parts) do ALIASES[part] = { pair } end
+    -- The client also has one event for both ("Dreamscythe and Weaver"):
+    -- it ticks the whole pair.
+    ALIASES[table.concat(parts, " and ")] = { pair }
+end
 
 -- Client encounters that aren't bosses on Forever: left over from other
 -- versions of the game the client shares its data with.
@@ -638,6 +655,16 @@ for id, instance in pairs(instances) do
             end
             if #matches > 0 then
                 for _, match in ipairs(matches) do
+                    -- A pair: which half this event is.
+                    if PAIRS[match.name] then
+                        for n, part in ipairs(PAIRS[match.name]) do
+                            if Key(part) == Key(encounter.name) then
+                                match.parts = match.parts or {}
+                                match.parts[n] = match.parts[n] or {}
+                                table.insert(match.parts[n], encounter.id)
+                            end
+                        end
+                    end
                     local known = false
                     for _, e in ipairs(match.encounters) do known = known or e == encounter.id end
                     if not known then table.insert(match.encounters, encounter.id) end
@@ -986,7 +1013,7 @@ local ROUTE = {
     ["Razorfen Kraul"] = { "Roogug", "Aggem Thorncurse", "Death Speaker Jargba", "Overlord Ramtusk", "Agathelos the Raging", "Charlga Razorflank", "Blind Hunter", "Earthcaller Halmgar" },
     ["Scholomance"] = { "Kirtonos the Herald", "Jandice Barov", "Rattlegore", "Marduk Blackpool", "Vectus", "Ras Frostwhisper", "Instructor Malicia", "Doctor Theolen Krastinov", "Lorekeeper Polkelt", "The Ravenian", "Lord Alexei Barov", "Lady Illucia Barov", "Darkmaster Gandling", "Death Knight Darkreaver" },
     ["Stormwind Stockade"] = { "Targorr the Dread", "Kam Deepfury", "Hamhock", "Dextren Ward", "Bazil Thredd", "Bruegal Ironknuckle" },
-    ["Sunken Temple"] = { "Atal'alarion", "Jammal'an the Prophet", "Ogom the Wretched", "Shade of Eranikus", "Avatar of Hakkar" },
+    ["Sunken Temple"] = { "Balcony Minibosses", "Atal'alarion", "Morphaz & Hazzas", "Jammal'an the Prophet", "Ogom the Wretched", "Dreamscythe & Weaver", "Shade of Eranikus", "Avatar of Hakkar" },
     ["The Drowned City"] = { "Zul'Alai", "Var'Taka", "Captain Dreadrise", "Gill", "Umbra", "\"Pyromancer\" Braxton", "Min'loth the Serpent" },
     ["Zul'Farrak"] = { "Theka the Martyr", "Antu'sul", "Witch Doctor Zum'rah", "Nekrum Gutchewer", "Shadowpriest Sezz'ziz", "Sergeant Bly", "Hydromancer Velratha", "Gahz'rilla", "Zerillis", "Dustwraith", "Chief Ukorz Sandscalp" },
 }
@@ -1017,6 +1044,11 @@ for _, inst in ipairs(entries) do
     for _, boss in ipairs(inst.bosses) do
         local fields = { ("name = %s"):format(Quote(boss.name)) }
         if #boss.encounters > 0 then table.insert(fields, "encounters = " .. List(boss.encounters)) end
+        if boss.parts then
+            local parts = {}
+            for n = 1, #PAIRS[boss.name] do table.insert(parts, List(boss.parts[n] or {})) end
+            table.insert(fields, "parts = { " .. table.concat(parts, ", ") .. " }")
+        end
         -- (npc IDs aren't written: nothing in game reads them.)
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
@@ -1038,6 +1070,8 @@ table.insert(out, [[
 -- kill event can cover several bosses (The Lost Dwarves). The data ID is the
 -- entry's key: an instance ID, or a wing's.
 ns.ENCOUNTER_INDEX = {}
+-- Encounter ID -> which half of a pair it kills (Morphaz & Hazzas).
+ns.ENCOUNTER_PART = {}
 -- Instance ID -> its wings' data IDs, for instances split into wings.
 ns.WINGS = {}
 for dataID, instance in pairs(ns.INSTANCES) do
@@ -1046,6 +1080,9 @@ for dataID, instance in pairs(ns.INSTANCES) do
             local hit = ns.ENCOUNTER_INDEX[encounterID] or { dataID, {} }
             table.insert(hit[2], index)
             ns.ENCOUNTER_INDEX[encounterID] = hit
+        end
+        for part, ids in ipairs(boss.parts or {}) do
+            for _, encounterID in ipairs(ids) do ns.ENCOUNTER_PART[encounterID] = part end
         end
     end
     if instance.parent then

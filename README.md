@@ -2,19 +2,13 @@
 
 A light dungeon and raid tracker for WoW Forever, and every dungeon's loot in one window. Bosses, run time and loot, nothing else.
 
-```
-┌──────────────────────────────┐
-│ Deadmines                  ↺ │
-│ [■]  [■]  [■]  [■]  [■]      │
-│ [■]  [■]  [■]                │
-│  ─────────────────────────   │
-│ 18:42                 4g 24s │
-└──────────────────────────────┘
-```
+![The loot window](assets/curseforge/1-loot-window.png)
 
 ## The widget
 
 Shows inside a dungeon or raid. Drag it anywhere.
+
+![The widget](assets/curseforge/3-widget.png) ![A boss's loot beside the widget](assets/curseforge/4-loot-strip.png)
 
 - **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
 - **Rares** sit in their own row: faded until seen alive, then lit.
@@ -87,10 +81,10 @@ Hand-kept lists in `scripts/build-data.lua` cover what the sources miss: merged 
 ### Release
 
 ```bash
-git tag 0.4.0 && git push --tags
+git tag 0.4.1 && git push --tags
 ```
 
-The packager builds "Lewt 0.4.0" and publishes it to GitHub and CurseForge (project 1833099). Tag `0.5.0-beta1` for a beta.
+The packager builds "Lewt-0.4.1" and publishes it to GitHub and CurseForge (project 1833099). Tag `0.5.0-beta1` for a beta.
 
 ### Rules
 

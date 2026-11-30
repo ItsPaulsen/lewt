@@ -335,12 +335,10 @@ ns.INSTANCES = {
             { name = "Balcony Minibosses", display = 6701 },
             { name = "Atal'alarion", encounters = { 2952, 3582, 2814 }, display = 7873 },
             { name = "Spawn of Hakkar", display = 4065 },
+            { name = "Morphaz & Hazzas", encounters = { 3585, 3586, 490, 491, 2958 }, parts = { { 3586, 490 }, { 3585, 491 } }, display = 7975 },
             { name = "Jammal'an the Prophet", encounters = { 488, 2957, 3589 }, display = 6708 },
             { name = "Ogom the Wretched", encounters = { 2957 }, display = 6709 },
-            { name = "Dreamscythe", encounters = { 486, 2955, 3588 }, display = 7553 },
-            { name = "Weaver", encounters = { 487, 3587 }, display = 6375 },
-            { name = "Hazzas", encounters = { 3585, 491, 2958 }, display = 9584 },
-            { name = "Morphaz", encounters = { 3586, 490 }, display = 7975 },
+            { name = "Dreamscythe & Weaver", encounters = { 486, 487, 2955, 3587, 3588 }, parts = { { 486, 3588 }, { 487, 3587 } }, display = 7553 },
             { name = "Shade of Eranikus", encounters = { 3584, 2959, 493 }, display = 7806 },
             { name = "Avatar of Hakkar", encounters = { 492, 3583, 2956 }, display = 8053, optional = true },
         },
@@ -554,6 +552,8 @@ ns.INSTANCES = {
 -- kill event can cover several bosses (The Lost Dwarves). The data ID is the
 -- entry's key: an instance ID, or a wing's.
 ns.ENCOUNTER_INDEX = {}
+-- Encounter ID -> which half of a pair it kills (Morphaz & Hazzas).
+ns.ENCOUNTER_PART = {}
 -- Instance ID -> its wings' data IDs, for instances split into wings.
 ns.WINGS = {}
 for dataID, instance in pairs(ns.INSTANCES) do
@@ -562,6 +562,9 @@ for dataID, instance in pairs(ns.INSTANCES) do
             local hit = ns.ENCOUNTER_INDEX[encounterID] or { dataID, {} }
             table.insert(hit[2], index)
             ns.ENCOUNTER_INDEX[encounterID] = hit
+        end
+        for part, ids in ipairs(boss.parts or {}) do
+            for _, encounterID in ipairs(ids) do ns.ENCOUNTER_PART[encounterID] = part end
         end
     end
     if instance.parent then

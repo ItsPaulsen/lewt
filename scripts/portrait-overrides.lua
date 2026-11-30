@@ -117,6 +117,11 @@ return {
         -- The demon he becomes, not Grand Crusader Dathrohan, the human he starts as.
         ["Balnazzar"] = { display = 10691, npc = 10813, force = true, source = "wowhead.com/forever/npc=10813" },
     },
+    ["Sunken Temple"] = {
+        -- Pairs listed as one: the first dragon's portrait.
+        ["Morphaz & Hazzas"] = { display = 7975, npc = 5719, source = "wowhead.com/forever/npc=5719" },
+        ["Dreamscythe & Weaver"] = { display = 7553, npc = 5721, source = "wowhead.com/forever/npc=5721" },
+    },
     ["Scholomance"] = {
         ["Kormok"] = { display = 16020, npc = 16118, source = "wowhead.com/forever/npc=16118" },
     },

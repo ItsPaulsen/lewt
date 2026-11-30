@@ -429,11 +429,17 @@ local function StripIcon(i)
     b.icon:AddMaskTexture(mask)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetItemByID(self.itemID)
+        if self.itemID then
+            GameTooltip:SetItemByID(self.itemID)
+        else -- the "?" of a boss with no loot listed: why
+            TooltipTitle(self.noteTitle)
+            if self.noteWhy then GameTooltip:AddLine(self.noteWhy, unpack(ns.TIP_MUTED)) end
+        end
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     b:SetScript("OnClick", function(self)
+        if not self.itemID then return end
         local link = select(2, GetItemInfo(self.itemID))
         if link and IsModifiedClick() then HandleModifiedItemClick(link) end
     end)
@@ -484,10 +490,35 @@ local function LayoutStrip()
             end
         end
     end
+    -- No loot listed: one "?", whose tooltip says why, as the loot window
+    -- does (Onyxia's on Forever isn't known yet).
+    if used == 0 then
+        used = 1
+        local b = StripIcon(1)
+        local instance = ns.InstanceData(p.run)
+        local anyLoot = false -- as the loot window decides it
+        for index in ipairs(instance and instance.bosses or {}) do
+            anyLoot = anyLoot or #(ns.GetLoot(ns.DataID(p.run), index) or {}) > 0
+        end
+        local pending = instance and (instance.lootPending or (instance.forever and not anyLoot))
+        b.itemID = nil
+        b.noteTitle = pending and L.LOOT_PENDING or L.NO_LOOT
+        b.noteWhy = pending and L.LOOT_PENDING_WHY or nil
+        b.icon:SetTexture(ns.QUESTION_ICON)
+        local px = ns.Pixel(b)
+        b.icon:ClearAllPoints()
+        b.icon:SetPoint("TOPLEFT", px, -px)
+        b.icon:SetPoint("BOTTOMRIGHT", -px, px)
+        b.applyBorder(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
+        b:ClearAllPoints()
+        b:SetPoint("TOPLEFT", STRIP_PAD, -(STRIP_PAD + y))
+        b:Show()
+        width = math.max(width, STRIP_ICON)
+    end
     for i = used + 1, #stripIcons do stripIcons[i]:Hide() end
     width = math.max(width, math.ceil(strip.heading:GetStringWidth() or 0))
     strip:SetSize(2 * STRIP_PAD + width, 2 * STRIP_PAD + y + (used > 0 and STRIP_ICON or 0))
-    applyStrip(style, nil, style.windowBg) -- the widget's border; the portrait's ring marks it open
+    applyStrip(style) -- the widget's surface and border: one set; the portrait's ring marks it open
     -- Beside the widget, one screen pixel off it (it reads as part of the
     -- widget), on whichever side has room.
     strip:ClearAllPoints()

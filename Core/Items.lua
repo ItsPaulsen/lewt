@@ -52,10 +52,14 @@ local function IsCraftingReagent(itemID)
     return select(17, GetItemInfo(itemID)) == true
 end
 
--- Items the game files oddly, named by hand: drinks it calls "Other".
+-- Items the game files oddly, named by hand.
 local LABEL = {
     [18269] = L.FOOD_DRINK, -- Gordok Green Grog
     [18284] = L.FOOD_DRINK, -- Kreeg's Stout Beatdown
+    -- Use items the game flags as crafting reagents: shown as what they are.
+    [13508] = L.MISC, -- Eye of Arachnida
+    [13509] = L.MISC, -- Clutch of Foresight
+    [13514] = L.MISC, -- Wail of the Banshee
 }
 
 -- The sub-line without the set prefix.
@@ -71,8 +75,7 @@ local function Line(itemID)
     if IsToy(itemID) then return L.TOY end -- Piccolo of the Flaming Fire
     if classID == QUEST then return L.QUEST end
     -- Anything used in crafting that isn't gear is a reagent, whatever the
-    -- game files it under (Eye of Arachnida is "Other", Undeath Engine
-    -- "Miscellaneous"); so are Trade Goods, the old Reagent class and
+    -- game files it under (Undeath Engine is "Miscellaneous"); so are Trade Goods, the old Reagent class and
     -- Miscellaneous's own Reagent kind (subclass 1).
     if not gear and (IsCraftingReagent(itemID) or classID == TRADE_GOODS or classID == REAGENT
         or (classID == MISC and subclassID == 1)) then

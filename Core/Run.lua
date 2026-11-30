@@ -343,10 +343,14 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     -- A boss this run already has dead can only die again in a fresh copy of
     -- the dungeon: it was reset (the reset message only reaches whoever reset
     -- it). Start a new run, with this kill its first.
+    -- For a pair (Morphaz & Hazzas), only the half this event kills.
+    local part = ns.ENCOUNTER_PART and ns.ENCOUNTER_PART[encounterID]
     local again = false
     if hit then
         for _, index in ipairs(hit[2]) do
-            again = again or run.kills[ns.KillKey(hit[1], index)] ~= nil
+            local key = ns.KillKey(hit[1], index)
+            local halves = run.halves and run.halves[key]
+            again = again or run.kills[key] ~= nil or (part ~= nil and halves ~= nil and halves[part] ~= nil)
         end
     else
         for _, kill in ipairs(run.extra) do again = again or kill.id == encounterID end
@@ -367,7 +371,16 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
         local indexes = hit[2]
         for _, index in ipairs(indexes) do
             local key = ns.KillKey(hit[1], index)
-            if not run.kills[key] then
+            local boss = hitData.bosses[index]
+            if part and boss.parts and not run.kills[key] then
+                -- A pair: dead once both halves are.
+                run.halves = run.halves or {}
+                run.halves[key] = run.halves[key] or {}
+                run.halves[key][part] = Now()
+                local both = true
+                for n = 1, #boss.parts do both = both and run.halves[key][n] ~= nil end
+                if both then run.kills[key] = { at = Now() } end
+            elseif not run.kills[key] then
                 -- One event for a group (The Lost Dwarves) names the group, not
                 -- each boss, so the name is kept only for a single boss.
                 run.kills[key] = { at = Now(), name = #indexes == 1 and encounterName or nil }

@@ -22,14 +22,14 @@ L.CLICK_LOOT = "Left-click: See loot"
 L.RIGHT_CLICK_OPEN = "Right-click: Open in Lewt"
 L.DROPPED = "Dropped"
 
-L.CMD_HELP = "/lewt opens Lewt, where you can also show and move the widget. Also: /lewt reset"
+L.CMD_HELP = "/lewt opens Lewt. /lewt reset starts the run over."
 L.CMD_SHOWN = "Widget shown in dungeons and raids."
 L.CMD_HIDDEN = "Widget hidden. Turn it back on in /lewt."
 L.CMD_RESET = "Run reset."
 L.RESET_RUN = "Start the run over"
 L.RESET_RUN_HINT = "Clears the time, kills and gold."
-L.COMPARTMENT_HINT = "Click to browse loot"
-L.COMPARTMENT_HINT_RIGHT = "Right-click to show or hide the widget"
+L.COMPARTMENT_HINT = "Left-click: Open Lewt"
+L.COMPARTMENT_HINT_RIGHT = "Right-click: Show or hide the widget"
 
 -- Loot browser
 L.SEARCH = "Find an item or boss"
