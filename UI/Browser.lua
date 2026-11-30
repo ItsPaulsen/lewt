@@ -945,6 +945,22 @@ local function Build()
     menu:EnableMouse(true)
     menu:Hide()
     local applyMenu = ns.CreateChrome(menu, nil, 3)
+    -- Open, the menu is the box grown down: its title row (the category and
+    -- a ▴) over a divider, then the choices, all in one border.
+    menu.title = CreateFrame("Button", nil, menu)
+    menu.title:SetPoint("TOPLEFT")
+    menu.title:SetPoint("TOPRIGHT")
+    menu.title:SetHeight(CONTROL_H)
+    menu.title.text = menu.title:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    menu.title.text:SetPoint("LEFT", ROW_INSET, 0)
+    menu.title.chevron = menu.title:CreateTexture(nil, "ARTWORK")
+    menu.title.chevron:SetSize(10, 10)
+    menu.title.chevron:SetPoint("RIGHT", -ROW_INSET, 0)
+    menu.title.chevron:SetTexture(ns.CHEVRON_DOWN)
+    menu.title.chevron:SetTexCoord(0, 1, 1, 0) -- ▴: it closes
+    menu.title:SetScript("OnClick", function() menu:Hide() end)
+    menu.divider = menu:CreateTexture(nil, "ARTWORK")
+    local MENU_BG = { 0.035, 0.035, 0.035, 1 } -- the box's surface over the sidebar, opaque
     local menuRows = {}
     local function CategoryOf(key)
         for _, category in ipairs(CATEGORIES) do
@@ -961,7 +977,17 @@ local function Build()
         switch.text:SetText(ns.db.compact and category.short or category.name)
     end
     local function ShowMenu()
-        applyMenu(style, nil, style.windowBg)
+        local px = ns.Pixel(menu)
+        applyMenu(style, colors.title, MENU_BG) -- the open box's accent border
+        ns.StyleText(menu.title.text, "value", style, colors)
+        local current = CategoryOf(Category())
+        menu.title.text:SetText(ns.db.compact and current.short or current.name)
+        menu.title.chevron:SetVertexColor(unpack(colors.value))
+        menu.divider:ClearAllPoints()
+        menu.divider:SetPoint("TOPLEFT", px, -CONTROL_H)
+        menu.divider:SetPoint("TOPRIGHT", -px, -CONTROL_H)
+        menu.divider:SetHeight(px)
+        menu.divider:SetColorTexture(unpack(BORDER_REST))
         for i, category in ipairs(CATEGORIES) do
             local row = menuRows[i]
             if not row then
@@ -983,14 +1009,14 @@ local function Build()
             ns.StyleText(row.text, row.current and "title" or "label", style, colors)
             row.text:SetText(ns.db.compact and category.short or category.name)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -(GAP / 2 + (i - 1) * ROW_H))
+            row:SetPoint("TOPLEFT", 0, -(CONTROL_H + GAP / 2 + (i - 1) * ROW_H))
             row:SetPoint("RIGHT")
             row:Show()
         end
-        -- As wide as the box, just under it.
-        menu:SetSize(switch:GetWidth(), GAP + #CATEGORIES * ROW_H)
+        -- Over the box, as wide, grown down.
+        menu:SetSize(switch:GetWidth(), CONTROL_H + GAP + #CATEGORIES * ROW_H)
         menu:ClearAllPoints()
-        menu:SetPoint("TOPLEFT", switch, "BOTTOMLEFT", 0, -2)
+        menu:SetPoint("TOPLEFT", switch, "TOPLEFT")
         menu:Show()
         TintSwitch()
     end
