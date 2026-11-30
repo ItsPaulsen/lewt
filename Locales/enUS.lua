@@ -16,6 +16,7 @@ L.WING_UNKNOWN = "Finding your wing..." -- a winged dungeon, before its first mo
 L.GOLD_SUMMARY = "Gold"
 L.REAL = "Tarnished Undermine Real"
 L.REAL_REMINDER = "Undermine Real reminder"
+L.MINIMAP_BUTTON = "Minimap button"
 L.REAL_LOOT = "Loot the %s"
 L.REAL_LOOTED = "%s: looted today"
 L.REAL_NOT_LOOTED = "%s: not looted today"

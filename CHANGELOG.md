@@ -1,3 +1,6 @@
+**0.6.1**
+- A minimap button, for setups that hide the AddOns button (some minimap addons do); turn it off with "Minimap button" in the loot window.
+
 **0.6.0**
 - PvP in the loot window: switch with the box at the top of the list. Per class, for your faction: Forever's honor sets (by spec), armor, weapons, battleground rewards by reputation, and mounts.
 - Undermine Reals in the loot window: what the Real vendor sells, by price, then by kind (trinkets, cloaks, rings, belts by armor, relics).

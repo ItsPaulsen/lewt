@@ -580,6 +580,11 @@ local function Build()
     Checkbox("REAL_REMINDER",
         function() return ns.db.realReminder ~= false end,
         function(on) ns.db.realReminder = on end)
+    -- "Minimap button": only where a minimap button can be made (Core/Slash.lua).
+    local minimapToggle = Checkbox("MINIMAP_BUTTON",
+        function() return ns.db.minimapButton ~= false end,
+        function(on) ns.db.minimapButton = on end)
+    minimapToggle.onChange = function() ns.UpdateMinimapButton() end
     -- The line over the settings row: a plain 1px light line, edge to edge
     -- inside the window's border (as a status bar's).
     local settingsLine = frame:CreateTexture(nil, "ARTWORK")
@@ -1943,7 +1948,7 @@ local function Build()
         -- each as wide as its label, a little apart.
         local left = PAD
         for _, row in ipairs(checkboxes) do
-            if row ~= levelToggle then
+            if row ~= levelToggle and (row ~= minimapToggle or ns.MinimapAvailable()) then
                 row:SetShown(not compact)
                 row:SetWidth(math.ceil(ROW_INSET + BOX + GAP + (row.label:GetStringWidth() or 0) + ROW_INSET))
                 row:ClearAllPoints()

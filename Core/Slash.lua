@@ -59,3 +59,47 @@ end
 function Lewt_OnAddonCompartmentLeave()
     GameTooltip:Hide()
 end
+
+-- The minimap button: the standard one most addons make (LibDBIcon), so
+-- minimap addons that gather buttons into a bar (as EllesmereUI's does, which
+-- hides the AddOns button) have Lewt too. Lewt doesn't bundle the library:
+-- nearly every setup has it through another addon, and without it there's
+-- simply no button. Same clicks as the AddOns button; on or off in the loot
+-- window ("Minimap button").
+local function Libraries()
+    local stub = _G.LibStub
+    local broker = stub and stub("LibDataBroker-1.1", true)
+    local icon = stub and stub("LibDBIcon-1.0", true)
+    if broker and icon then return broker, icon end
+end
+
+function ns.MinimapAvailable()
+    return Libraries() ~= nil
+end
+
+local registered = false
+function ns.UpdateMinimapButton()
+    local broker, icon = Libraries()
+    if not broker then return end
+    ns.db.minimap = ns.db.minimap or {}
+    ns.db.minimap.hide = not ns.db.minimapButton -- LibDBIcon's own flag
+    if not registered then
+        registered = true
+        local launcher = broker:NewDataObject(addonName, {
+            type = "launcher",
+            icon = "Interface\\AddOns\\" .. addonName .. "\\Media\\Icon",
+            OnClick = function(_, button) Lewt_OnAddonCompartmentClick(nil, button) end,
+            OnTooltipShow = function(tip)
+                tip:AddLine(addonName, 1, 1, 1)
+                tip:AddLine(L.COMPARTMENT_HINT, unpack(ns.TIP_MUTED))
+                tip:AddLine(L.COMPARTMENT_HINT_RIGHT, unpack(ns.TIP_MUTED))
+            end,
+        })
+        if launcher then icon:Register(addonName, launcher, ns.db.minimap) end
+    end
+    if ns.db.minimap.hide then icon:Hide(addonName) else icon:Show(addonName) end
+end
+
+-- After every addon has loaded, so a library another addon brings is there.
+ns.On("PLAYER_LOGIN", function() ns.UpdateMinimapButton() end)
+

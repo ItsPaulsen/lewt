@@ -8,6 +8,7 @@ local DEFAULTS = {
     portraits = {}, -- display IDs learned in game, see Core/Portraits.lua
     entries = {}, -- when each fresh instance was entered, the last hour only (Core/Run.lua)
     best = {}, -- [data ID] = fastest completed run, seconds
+    minimapButton = true, -- the minimap button, where the library for it is loaded (Core/Slash.lua)
 }
 
 -- WoW Forever hands some values to addons as "secret": they exist but can't be

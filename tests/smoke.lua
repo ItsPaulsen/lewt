@@ -475,6 +475,27 @@ do
     ns.ToggleWish(weapon)
 end
 
+-- The minimap button: made through the shared libraries when another addon
+-- has loaded them; hidden and shown with "Minimap button".
+do
+    local shown
+    local broker = { NewDataObject = function(_, name, obj) obj.name = name return obj end }
+    local icon = {
+        Register = function() end,
+        Show = function() shown = true end,
+        Hide = function() shown = false end,
+    }
+    LibStub = function(name) return name == "LibDataBroker-1.1" and broker or name == "LibDBIcon-1.0" and icon or nil end
+    ns.db.minimapButton = true
+    ns.UpdateMinimapButton()
+    Check(ns.MinimapAvailable() and shown == true, "with the libraries loaded, the minimap button shows")
+    ns.db.minimapButton = false
+    ns.UpdateMinimapButton()
+    Check(shown == false, "turned off, it hides")
+    ns.db.minimapButton = true
+    LibStub = nil
+end
+
 local okSlash, errSlash = pcall(SlashCmdList.LEWT, "")
 Check(okSlash, "plain /lewt opens the browser: " .. tostring(errSlash))
 do -- gear you have is done: no longer needed; owning a key isn't

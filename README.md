@@ -42,7 +42,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 | `/lewt` | Open Lewt |
 | `/lewt reset` | Start the current run over |
 
-AddOns button: click to open Lewt, right-click to show or hide the widget.
+AddOns button (or the minimap button): click to open Lewt, right-click to show or hide the widget. "Minimap button" in the loot window turns the minimap button off.
 
 ---
 
@@ -91,10 +91,10 @@ What the sources miss is kept by hand in `scripts/build-data.lua` (merges, pairs
 Rename **Unreleased** in `CHANGELOG.md` to the version, commit, then:
 
 ```bash
-git tag 0.6.1 && git push origin 0.6.1
+git tag 0.6.2 && git push origin 0.6.2
 ```
 
-GitHub and CurseForge get "Lewt-0.6.1". A `-beta1` tag goes out as a beta.
+GitHub and CurseForge get "Lewt-0.6.2". A `-beta1` tag goes out as a beta.
 
 ### Rules
 
