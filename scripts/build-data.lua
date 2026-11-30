@@ -1465,6 +1465,26 @@ do
     report.pvp = ("%d classes, %d sets, %d battlegrounds"):format(#pvp.classes, #usedIDs, #pvp.battlegrounds)
 end
 
+-- Tarnished Undermine Real ---------------------------------------------------------
+-- What Forever's Real vendor sells (AtlasLoot's Collections module): the
+-- items in its order, each with its price in Reals.
+do
+    local handle = io.open(addonsDir .. "/AtlasLootClassic_Collections/data.lua", "r")
+    local source = handle and handle:read("a") or ""
+    if handle then handle:close() end
+    local body = source:match('data%["TarnishedUndermineReal"%]%s*=%s*(%b{})') or ""
+    local lines = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "",
+        "-- { item ID, price in Reals }, in the vendor's order.", "ns.REAL_VENDOR = {" }
+    local count = 0
+    for id, price in body:gmatch("{%s*%d+,%s*(%d+),%s*REAL_ID,%s*%[ATLASLOOT_IT_AMOUNT2%]%s*=%s*(%d+)%s*}") do
+        table.insert(lines, ("    { %s, %s },"):format(id, price))
+        count = count + 1
+    end
+    table.insert(lines, "}")
+    Write("Data/Reals.lua", lines)
+    report.reals = count
+end
+
 -- Report -------------------------------------------------------------------------------
 
 local bossCount, itemCount = 0, 0
@@ -1483,6 +1503,7 @@ local function Section(title, list)
 end
 print(("Client build %s, AtlasLoot %s."):format(build, atlasLootVersion))
 print("PvP: " .. tostring(report.pvp))
+print("Real vendor: " .. tostring(report.reals) .. " items")
 print(("Portraits added: %d from creature caches, %d from overrides."):format(report.portraits.cache, report.portraits.override))
 Section("Bosses still without a portrait (learned in game until a cache or override has them)", report.portraits.missing)
 Section("Overrides a creature cache disagrees with (the cache wins; check the override)", report.portraits.conflicts)

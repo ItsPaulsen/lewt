@@ -1,0 +1,64 @@
+-- Tarnished Undermine Reals in the loot window: what Forever's Real vendor
+-- sells, by price (the dearest first), each price's items split by kind:
+-- trinkets, cloaks, rings, belts by armour type, relics by kind. Nothing is
+-- filtered out: one short list, alts included. Built once, the first time
+-- asked for.
+local _, ns = ...
+local L = ns.L
+
+local ARMOR = { [1] = "REAL_CLOTH", [2] = "REAL_LEATHER", [3] = "REAL_MAIL", [4] = "REAL_PLATE" }
+local RELIC = { [7] = "REAL_LIBRAMS", [8] = "REAL_IDOLS", [9] = "REAL_TOTEMS" }
+local KIND_ORDER = {
+    "REAL_TRINKETS", "REAL_CLOAKS", "REAL_RINGS", "REAL_CLOTH", "REAL_LEATHER", "REAL_MAIL", "REAL_PLATE",
+    "REAL_IDOLS", "REAL_LIBRAMS", "REAL_TOTEMS", "REAL_OTHER",
+}
+
+local function KindOf(itemID)
+    local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local _, _, _, equipLoc, _, classID, subclassID = (Instant or function() end)(itemID)
+    if equipLoc == "INVTYPE_TRINKET" then return "REAL_TRINKETS" end
+    if equipLoc == "INVTYPE_CLOAK" then return "REAL_CLOAKS" end
+    if equipLoc == "INVTYPE_FINGER" then return "REAL_RINGS" end
+    if classID == 4 and RELIC[subclassID] then return RELIC[subclassID] end
+    if classID == 4 and ARMOR[subclassID] then return ARMOR[subclassID] end
+    return "REAL_OTHER"
+end
+
+local entries, order
+local function Build()
+    entries, order = {}, {}
+    local byPrice, prices = {}, {}
+    for _, row in ipairs(ns.REAL_VENDOR or {}) do
+        local price = row[2]
+        if not byPrice[price] then byPrice[price] = {}; table.insert(prices, price) end
+        table.insert(byPrice[price], row[1])
+    end
+    table.sort(prices, function(a, b) return a > b end) -- the dearest first
+    for _, price in ipairs(prices) do
+        local byKind = {}
+        for _, itemID in ipairs(byPrice[price]) do
+            local kind = KindOf(itemID)
+            byKind[kind] = byKind[kind] or {}
+            table.insert(byKind[kind], itemID)
+        end
+        local kinds = {}
+        for _, kind in ipairs(KIND_ORDER) do
+            local items = byKind[kind]
+            if items then table.insert(kinds, { name = L[kind], loot = items, icon = items[1] }) end
+        end
+        local id = "real:" .. price
+        entries[id] = { name = L.REAL_PRICE:format(price), pvp = true, bosses = kinds }
+        table.insert(order, id)
+    end
+end
+
+-- The prices' IDs, the dearest first.
+function ns.RealsOrder()
+    if not order then Build() end
+    return order
+end
+
+function ns.RealEntry(id)
+    if not entries then Build() end
+    return entries[id]
+end

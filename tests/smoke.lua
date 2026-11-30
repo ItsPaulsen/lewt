@@ -498,6 +498,11 @@ do -- the PvP category lists the classes, then back to the dungeons
     Check(okSwitch, "switching to PvP draws the window: " .. tostring(errSwitch))
     local listed = ns.Browser.Listed()
     Check(#listed == 9 and tostring(listed[1]):sub(1, 4) == "pvp:", "the PvP category lists the classes")
+    local okReals, errReals = pcall(ns.Browser.SwitchCategory, "reals")
+    Check(okReals and #ns.Browser.Listed() >= 4, "the Reals category lists the prices: " .. tostring(errReals))
+    local dearest = ns.Entry(ns.RealsOrder()[1])
+    Check(dearest and dearest.name == "125 Reals" and #dearest.bosses > 0, "the dearest price first, its items by kind")
+    ns.Browser.SwitchCategory("dungeons")
     ns.db.category = "dungeons"
 end
 for _, command in ipairs({ "help", "reset" }) do

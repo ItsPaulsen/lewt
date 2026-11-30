@@ -18,10 +18,12 @@ Data\Instances.lua
 Data\Loot.lua
 Data\Tokens.lua
 Data\PvP.lua
+Data\Reals.lua
 Core\Run.lua
 Core\Items.lua
 Core\Wishlist.lua
 Core\PvP.lua
+Core\Reals.lua
 Core\Portraits.lua
 Core\Sample.lua
 UI\Style.lua

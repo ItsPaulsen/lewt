@@ -1,9 +1,11 @@
 **Unreleased**
 - Winged dungeons find your wing more reliably: by room name too (Blackrock Spire, Dire Maul, Stratholme), not from a hall or mobs two wings share; in Stratholme, from the gate you came in by.
-- A reminder in the middle of the screen to loot the Tarnished Undermine Real when a boss that drops one dies (silent; not if you've looted that boss's today or you're capped). Boss tooltips say if you've looted it today.
+- A reminder in the middle of the screen to loot the Tarnished Undermine Real when a boss that drops one dies (silent; not if you've looted that boss's Real today or you're capped). Boss tooltips say if you've looted it today.
 - The loot window's settings sit in one row along its bottom (Show widget, Real reminder), with the search at its right end; All levels stays with the dungeon list.
 - PvP in the loot window: switch with the box at the top of the list. Per class, for your faction: Forever's honor sets (by spec), armor, weapons, battleground rewards by reputation, and mounts.
+- Undermine Reals in the loot window: what the Real vendor sells, by price, then by kind (trinkets, cloaks, rings, belts by armor, relics).
 - The wishlist has its own ★ button by the window's controls, gathering starred items from every category.
+- Clearer item labels: Mount, Food & Drink, First Aid, Potion.
 
 **0.5.1**
 - New in the loot window: Gordok Tribute Chest (Dire Maul North), rares Sabella No-Eyes (Blackmaw Hold) and Sandarr Dunereaver (Zul'Farrak), Arugal's Voidwalker (Shadowfang Keep), and The Great Fras Siabi (Stratholme, "Summoned for a quest").

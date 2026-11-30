@@ -616,8 +616,15 @@ local function Build()
     local CATEGORIES = {
         { key = "dungeons", name = L.CAT_PVE, short = L.CAT_PVE_SHORT },
         { key = "pvp", name = L.PVP, short = L.PVP },
+        { key = "reals", name = L.CAT_REALS, short = L.CAT_REALS_SHORT },
     }
-    local function Category() return ns.db.category == "pvp" and "pvp" or "dungeons" end
+    local function Category()
+        return (ns.db.category == "pvp" or ns.db.category == "reals") and ns.db.category or "dungeons"
+    end
+    -- Per category: its class list (PvP, Reals), its last pick, its search hint.
+    local CLASS_ORDER = { pvp = function() return ns.PvPOrder() end, reals = function() return ns.RealsOrder() end }
+    local LAST_KEY = { dungeons = "browserInstance", pvp = "browserPvP", reals = "browserReals" }
+    local SEARCH_HINT = { dungeons = "SEARCH", pvp = "SEARCH_PVP", reals = "SEARCH_REALS" }
 
     local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level
     local function DungeonSections()
@@ -647,11 +654,12 @@ local function Build()
         return sections
     end
     -- The list's sections in the chosen category; PvP: the classes, yours first.
-    local pvpSections
+    local classSections = {}
     local function Sections()
-        if Category() == "pvp" then
-            pvpSections = pvpSections or { { nil, ns.PvPOrder() } } -- the classes, no header
-            return pvpSections
+        local key = Category()
+        if CLASS_ORDER[key] then
+            classSections[key] = classSections[key] or { { nil, CLASS_ORDER[key]() } } -- the classes, no header
+            return classSections[key]
         end
         return DungeonSections()
     end
@@ -668,6 +676,7 @@ local function Build()
             for _, id in ipairs(section[2]) do table.insert(order, id) end
         end
         for _, id in ipairs(ns.PvPOrder()) do table.insert(order, id) end
+        for _, id in ipairs(ns.RealsOrder()) do table.insert(order, id) end
         local bosses = {}
         for _, found in ipairs(ns.WishedBosses(order)) do
             table.insert(bosses, setmetatable({
@@ -766,10 +775,12 @@ local function Build()
                 end
             end
         end
-        for _, id in ipairs(ns.PvPOrder()) do
-            for _, kind in ipairs(ns.Entry(id).bosses) do
-                for _, itemID in ipairs(kind.loot) do
-                    if not GetItemName(itemID) then table.insert(ids, itemID) end
+        for _, ids2 in ipairs({ ns.PvPOrder(), ns.RealsOrder() }) do
+            for _, id in ipairs(ids2) do
+                for _, kind in ipairs(ns.Entry(id).bosses) do
+                    for _, itemID in ipairs(kind.loot) do
+                        if not GetItemName(itemID) then table.insert(ids, itemID) end
+                    end
                 end
             end
         end
@@ -904,7 +915,7 @@ local function Build()
         end)
         row:SetScript("OnClick", function(self)
             chosen = self.instanceID
-            if Category() == "pvp" then ns.db.browserPvP = chosen else ns.db.browserInstance = chosen end
+            ns.db[LAST_KEY[Category()]] = chosen
             chosenBoss = nil
             bossScroll:SetVerticalScroll(0)
             itemScroll:SetVerticalScroll(0)
@@ -1831,7 +1842,7 @@ local function Build()
     end
 
     local function UpdatePlaceholder()
-        search.placeholder:SetText(Category() == "pvp" and L.SEARCH_PVP or L.SEARCH)
+        search.placeholder:SetText(L[SEARCH_HINT[Category()]])
     end
 
     -- To another category: its last pick (or its first entry; in PvP your
@@ -1839,7 +1850,7 @@ local function Build()
     SwitchCategory = function(key)
         ns.db.category = key
         if search:GetText() ~= "" then search:SetText("") end
-        chosen = key == "pvp" and ns.db.browserPvP or ns.db.browserInstance
+        chosen = ns.db[LAST_KEY[Category()]]
         if not Inst(chosen) then chosen = Sections()[1][2][1] end
         chosenBoss = nil
         listScroll:SetVerticalScroll(0)
@@ -2125,7 +2136,7 @@ local function Build()
                 Layout()
             end
             chosen = instanceID or chosen
-                or (Category() == "pvp" and ns.db.browserPvP or ns.db.browserInstance)
+                or ns.db[LAST_KEY[Category()]]
             if chosen ~= WISH and not Inst(chosen) then
                 chosen = Sections()[1][2][1]
             end
