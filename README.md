@@ -27,7 +27,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 
 - **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
 - **Rares** sit in their own row: faded until seen alive, then lit.
-- **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count.
+- **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.
 - **↺** starts the run over. Lewt also does this itself when a boss you've killed dies again (the dungeon was reset).
 - **Wings** (Dire Maul, Scarlet Monastery, Blackrock Spire, Stratholme) count as dungeons of their own.

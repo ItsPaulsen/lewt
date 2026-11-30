@@ -90,6 +90,36 @@ local lootTotal = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall
 lootTotal:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 lootTotal:SetJustifyH("RIGHT")
 
+-- Hovering the run time: this dungeon's best time, and, once you're near
+-- the game's cap, the fresh instances entered this hour (with when the next
+-- is free, once it's reached).
+local timerHit = CreateFrame("Frame", nil, frame)
+timerHit:SetPoint("TOPLEFT", timer, "TOPLEFT")
+timerHit:SetPoint("BOTTOMRIGHT", timer, "BOTTOMRIGHT")
+timerHit:EnableMouse(true)
+timerHit:SetScript("OnEnter", function(self)
+    local run = ns.DisplayRun()
+    if not run then return end
+    local muted = ns.TIP_MUTED
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    ns.TooltipTitle(L.TIME)
+    local best = ns.DataID(run) and ns.db.best[ns.DataID(run)]
+    GameTooltip:AddDoubleLine(L.BEST, best and ns.FormatDuration(best) or "–", muted[1], muted[2], muted[3], 1, 1, 1)
+    -- Only once it starts to matter: 3 of 5, two left.
+    local count, cap, nextFree = ns.InstancesThisHour()
+    if count >= cap - 2 then
+        GameTooltip:AddDoubleLine(L.THIS_HOUR, L.INSTANCES_OF:format(count, cap), muted[1], muted[2], muted[3], 1, 1, 1)
+    end
+    if nextFree then
+        GameTooltip:AddDoubleLine(L.NEXT_FREE, date("%H:%M", nextFree), muted[1], muted[2], muted[3], 1, 1, 1)
+    end
+    GameTooltip:Show()
+end)
+timerHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+timerHit:RegisterForDrag("LeftButton")
+timerHit:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
+timerHit:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+
 -- Hovering the gold total splits it into coin and items (the rest of the
 -- line, the timer included, isn't part of it).
 local footer = CreateFrame("Frame", nil, frame)

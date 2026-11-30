@@ -149,6 +149,32 @@ function ns.ResetRun()
     ns.Fire("RUN_UPDATED")
 end
 
+-- Instances entered: the game lets an account into 5 fresh instances an
+-- hour. Each fresh one is noted (re-entering the same one isn't), and only
+-- the last hour is kept.
+local HOUR, CAP = 60 * 60, 5
+
+local function RecentEntries()
+    local kept = {}
+    for _, at in ipairs(ns.db.entries or {}) do
+        if Now() - at < HOUR then table.insert(kept, at) end
+    end
+    ns.db.entries = kept
+    return kept
+end
+
+local function NoteEntry()
+    table.insert(RecentEntries(), Now())
+end
+
+-- How many fresh instances this hour, the cap, and when the next one is
+-- free (only once the cap is reached).
+function ns.InstancesThisHour()
+    local entries = RecentEntries()
+    local nextFree = #entries >= CAP and entries[#entries - CAP + 1] + HOUR or nil
+    return #entries, CAP, nextFree
+end
+
 -- Location -----------------------------------------------------------------
 
 local function UpdateLocation()
@@ -178,6 +204,7 @@ local function UpdateLocation()
     else
         local data = ns.INSTANCES[instanceID]
         ns.charDB.run = NewRun(instanceID, name or (data and data.name))
+        NoteEntry()
     end
 
     ns.inside = true
@@ -330,6 +357,12 @@ local function CheckComplete(run)
         if ns.IsNeeded(boss) and not run.kills[ns.KillKey(dataID, index)] then return end
     end
     run.completedAt = Now()
+    -- The fastest clear of this dungeon (or wing) so far.
+    local took = ns.RunElapsed(run)
+    if run.startedAt and took > 0 then
+        local best = ns.db.best[dataID]
+        if not best or took < best then ns.db.best[dataID] = took end
+    end
 end
 
 ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
@@ -358,6 +391,7 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     if again then
         ns.charDB.run = NewRun(run.instanceID, run.name)
         run = ns.charDB.run
+        NoteEntry() -- a reset copy: a fresh instance
     end
     -- A boss of another wing than the one this run's kills settled (Undead
     -- done, back in for Living): that wing is a run of its own.

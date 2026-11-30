@@ -1,3 +1,6 @@
+**Unreleased**
+- Hover the run time for your best time in that dungeon; near the 5 instances an hour, it also shows how many you've used and when the next is free.
+
 **0.4.1**
 - Sunken Temple: Morphaz & Hazzas and Dreamscythe & Weaver as pairs, ticked off once both are dead, in the order you meet them.
 - A boss with no loot listed shows a "?" in its loot strip, saying why (Onyxia).

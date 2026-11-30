@@ -437,6 +437,36 @@ for _, command in ipairs({ "help", "reset" }) do
     Check(okCmd, "/lewt " .. command .. ": " .. tostring(errCmd))
 end
 
+-- Instances this hour: a fresh instance counts, coming back or ↺ doesn't,
+-- and an hour later it's gone. A clear sets the dungeon's best time.
+instance.inside, instance.id, instance.name = false, 36, "Deadmines"
+Fire("PLAYER_ENTERING_WORLD")
+ns.db.entries, ns.charDB.run = {}, nil
+instance.inside = true
+Fire("PLAYER_ENTERING_WORLD")
+Check(ns.InstancesThisHour() == 1, "entering a fresh instance counts once")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+instance.inside = true
+Fire("PLAYER_ENTERING_WORLD")
+ns.ResetRun()
+Check(ns.InstancesThisHour() == 1, "coming back, or starting over with ↺, doesn't count")
+do
+    local fullRun = ns.CurrentRun()
+    fullRun.startedAt = now - 600
+    for _, id in ipairs({ 2741, 2742, 2743, 2745, 2744, 2747, 2746 }) do
+        Fire("ENCOUNTER_END", id, "Boss", 1, 5, 1)
+    end
+    Check(ns.db.best[36] == 600, "a cleared run sets the dungeon's best time")
+end
+ns.db.entries = { now - 3000, now - 2000, now - 1000, now - 500, now - 100 }
+local count, cap, nextFree = ns.InstancesThisHour()
+Check(count == 5 and cap == 5 and nextFree == now - 3000 + 3600, "at the cap, the next free time is the oldest entry plus an hour")
+now = now + 3601
+Check(ns.InstancesThisHour() == 0, "an hour later they no longer count")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+
 -- Preview: with the browser open outside an instance, the widget shows a
 -- sample run; closing the browser ends it.
 instance.inside = false

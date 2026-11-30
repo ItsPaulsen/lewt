@@ -6,6 +6,8 @@ local DEFAULTS = {
     point = { "TOP", "TOP", 0, -140 },
     compact = false, -- the browser's sidebar collapsed to short names
     portraits = {}, -- display IDs learned in game, see Core/Portraits.lua
+    entries = {}, -- when each fresh instance was entered, the last hour only (Core/Run.lua)
+    best = {}, -- [data ID] = fastest completed run, seconds
 }
 
 -- WoW Forever hands some values to addons as "secret": they exist but can't be
