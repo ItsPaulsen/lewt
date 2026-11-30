@@ -2,13 +2,13 @@
 
 A light dungeon and raid tracker for WoW Forever, and every dungeon's loot in one window. Bosses, run time and loot, nothing else.
 
-![The loot window](assets/curseforge/1-loot-window.png)
+<img src="assets/readme/loot-window.png" alt="The loot window" width="838">
 
 ## The widget
 
 Shows inside a dungeon or raid. Drag it anywhere.
 
-![The widget](assets/curseforge/3-widget.png) ![A boss's loot beside the widget](assets/curseforge/4-loot-strip.png)
+<img src="assets/readme/widget-and-loot.png" alt="The widget, with a boss's loot beside it" width="838">
 
 - **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
 - **Rares** sit in their own row: faded until seen alive, then lit.
