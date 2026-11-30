@@ -1,3 +1,12 @@
+**Unreleased**
+- New in the loot window: Gordok Tribute Chest (Dire Maul North), rares Sabella No-Eyes (Blackmaw Hold) and Sandarr Dunereaver (Zul'Farrak), and Arugal's Voidwalker (Shadowfang Keep).
+- Forever's own boss drops added: blueprints, formulas and quest items from about 20 bosses.
+- The Great Fras Siabi (Stratholme) with the summons, marked "Summoned for a quest".
+- The widget's rares fixed: Targorr, Hamhock, Bazil Thredd and Roogug are bosses; Moontouched Wanderer and Lordaeron Captain are rares.
+- Uldaman's Lost Dwarves are one boss, after Revelosh; Viktor the Vile and Deathless Guardians in the order you meet them.
+- Spawn of Hakkar and Burning Felguard stay in the loot window, off the widget.
+- The Drowned City: Primeval Elemental after Var'Taka, optional (it shows on the widget once killed).
+
 **0.5.0**
 - Wishlist: star an item (the star at the end of its row, or Alt-click in a boss's loot). Starred items gather under Wishlist at the top of the loot window, and the widget marks the bosses that drop one.
 - Gear you have shows a green tick instead of a star; in the wishlist it moves to the bottom, and the widget stops marking its boss.

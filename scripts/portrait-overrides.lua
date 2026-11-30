@@ -62,6 +62,7 @@ return {
         ["Blazeroar"] = { display = 149885, npc = 255702, source = "wowhead.com/forever/npc=255702" },
     },
     ["Blackmaw Hold"] = {
+        ["Sabella No-Eyes"] = { display = 6829, npc = 269151, source = "wowhead.com/forever/npc=269151" },
         ["Withermaw"] = { display = 140708, npc = 247195, source = "wowhead.com/forever/npc=247195" },
         ["Impaan the Imprisoner"] = { display = 130432, npc = 247206, source = "wowhead.com/forever/npc=247206" },
         ["Bonesnout the Unbroken"] = { display = 130427, npc = 247198, source = "wowhead.com/forever/npc=247198" },
@@ -113,6 +114,7 @@ return {
         ["Izha'Rel and Tor'Rel"] = { display = 143039, npc = 261811, source = "wowhead.com/forever/npc=261811" }, -- Tor'Rel
     },
     ["Stratholme"] = {
+        ["The Great Fras Siabi"] = { display = 10475, npc = 11058, source = "wowhead.com/forever/npc=11058" },
         ["Sothos and Jarien"] = { display = 16003, npc = 16102, source = "wowhead.com/forever/npc=16102" }, -- Sothos
         -- The demon he becomes, not Grand Crusader Dathrohan, the human he starts as.
         ["Balnazzar"] = { display = 10691, npc = 10813, force = true, source = "wowhead.com/forever/npc=10813" },
@@ -129,5 +131,17 @@ return {
         ["Lord Hel'nurath"] = { display = 14556, npc = 14506, source = "wowhead.com/forever/npc=14506" },
         -- His chest, shown by Knot himself (the gnome you free to open it).
         ["Knot Thimblejack's Cache"] = { display = 14381, npc = 14338, source = "wowhead.com/forever/npc=14338" },
+        -- The tribute chest, shown by King Gordok, whose tribute it is.
+        ["Gordok Tribute Chest"] = { display = 11583, npc = 11501, source = "King Gordok's display" },
+    },
+    ["Uldaman"] = {
+        -- The three as one: Baelog's portrait.
+        ["The Lost Dwarves"] = { display = 5710, npc = 6906, source = "Baelog's display" },
+    },
+    ["Zul'Farrak"] = {
+        ["Sandarr Dunereaver"] = { display = 9291, npc = 10080, source = "wowhead.com/forever/npc=10080" },
+    },
+    ["Shadowfang Keep"] = {
+        ["Arugal's Voidwalker"] = { display = 1131, npc = 4627, source = "wowhead.com/forever/npc=4627" },
     },
 }

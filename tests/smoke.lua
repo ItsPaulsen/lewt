@@ -338,12 +338,12 @@ end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"
 
--- Group kill events tick every boss in the group.
+-- The Lost Dwarves: one entry for the three, ticked by their one kill event.
 local uldaman
 for index, boss in ipairs(ns.INSTANCES[70].bosses) do
-    if boss.name == "Olaf" then uldaman = boss end
+    if boss.name == "The Lost Dwarves" then uldaman = boss end
 end
-Check(uldaman and #uldaman.encounters > 0, "Olaf shares The Lost Dwarves' kill event")
+Check(uldaman and #uldaman.encounters > 0, "The Lost Dwarves are one boss with their kill event")
 
 -- Loot and browser ---------------------------------------------------------------
 
@@ -419,7 +419,7 @@ do
         end
     end
     Check(not ns.IsNeeded(Boss(48, "Baron Aquanis")), "a summoned boss isn't needed to finish a run")
-    Check(not ns.IsNeeded(Boss(70, "Baelog")), "the Lost Dwarves aren't needed by the Alliance")
+    Check(not ns.IsNeeded(Boss(70, "The Lost Dwarves")), "the Lost Dwarves aren't needed by the Alliance")
     Check(ns.IsNeeded(Boss(70, "Archaedas")), "Uldaman's last boss is needed")
 end
 

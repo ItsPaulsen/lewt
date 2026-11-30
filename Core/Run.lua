@@ -261,6 +261,7 @@ end
 -- Entries that aren't one creature you kill: a chest, a group of minibosses.
 local NOT_A_FIGHT = {
     ["Knot Thimblejack's Cache"] = true,
+    ["Gordok Tribute Chest"] = true,
     ["Balcony Minibosses"] = true,
 }
 -- A boss the widget shows: one with a kill event, or one Lewt sees die by

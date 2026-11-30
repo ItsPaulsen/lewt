@@ -74,4 +74,5 @@ L.NO_RESULTS = "Nothing matches"
 L.SUMMON = "Tier 0.5 summon" -- under a summoned boss's name in the boss list
 L.SUMMON_PALADIN = "Paladin mount quest" -- Death Knight Darkreaver
 L.SUMMON_WARLOCK = "Warlock mount quest" -- Lord Hel'nurath
+L.SUMMON_QUEST = "Summoned for a quest" -- The Great Fras Siabi
 L.RARE = "Rare"

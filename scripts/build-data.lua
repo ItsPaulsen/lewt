@@ -262,6 +262,8 @@ end
 -- kill event).
 local NOT_RARE = {
     ["Pyromancer Loregrain"] = true, -- Blackrock Depths
+    ["Targorr the Dread"] = true, ["Hamhock"] = true, ["Bazil Thredd"] = true, -- Stormwind Stockade (Bruegal is the rare)
+    ["Roogug"] = true, -- Razorfen Kraul: its first boss
 }
 
 -- AtlasLoot entries folded into one boss, named as the game's kill event
@@ -277,6 +279,8 @@ local MERGE = {
     -- The Secret Safe (the game's event calls it "The Vault"): the Dark
     -- Coffer and Watchman Doomgrip, who guards it.
     ["Dark Coffer"] = "Secret Safe", ["Watchman Doomgrip"] = "Secret Safe",
+    -- Uldaman: Baelog, Eric and Olaf, one kill event for the three.
+    ["Baelog"] = "The Lost Dwarves", ['Eric "The Swift"'] = "The Lost Dwarves", ["Olaf"] = "The Lost Dwarves",
     -- Verek, Warder Stilgiss's dog, fought with him.
     ["Verek"] = "Warder Stilgiss",
     -- The Drowned City: Deathless Marrow is one of the Deathless Guardians.
@@ -495,14 +499,23 @@ end
 -- (by client instance ID) at the end of the list. Checked on the instance's
 -- Wowhead zone page; loot for them is in EXTRA_LOOT.
 local EXTRA_BOSSES = {
-    [429] = { -- Dire Maul: summoned in the pentagram near Immol'thar (warlock epic mount quest)
+    [209] = { { name = "Sandarr Dunereaver", npc = 10080, rare = true } }, -- Zul'Farrak: a rare on the dunes outside
+    [33] = { { name = "Arugal's Voidwalker", npc = 4627 } }, -- Shadowfang Keep: Arugal's elite voidwalkers
+    [329] = { { name = "The Great Fras Siabi", npc = 11058 } }, -- Stratholme: summoned for Smokey's Special Compound
+    [2999] = { { name = "Lordaeron Captain", rare = true } }, -- Ruins of Lordaeron: a rare
+    [429] = { -- Dire Maul
+        -- Summoned in the pentagram near Immol'thar (warlock epic mount quest).
         { name = "Lord Hel'nurath", npc = 14506, wing = "Dire Maul: West" },
+        -- The tribute run's chest, given once King Gordok is dead.
+        { name = "Gordok Tribute Chest", wing = "Dire Maul: North" },
     },
     [3039] = { -- Krol'dok Stronghold
         { name = "Kroog", npc = 262716, rare = true }, -- a rare elite there
     },
     [2974] = { -- Blackmaw Hold: a named NPC with drops of its own (Wowhead)
         { name = "Mopes", npc = 247412, rare = true },
+        { name = "Sabella No-Eyes", npc = 269151, rare = true }, -- a rare spawn
+        { name = "Moontouched Wanderer", rare = true }, -- a rare
     },
     [3001] = { -- The Shaper's Terrace: a rare elite with a kill event, not a boss
         { name = "King Op", rare = true },
@@ -523,6 +536,38 @@ local EXTRA_BOSSES = {
 local EXTRA_LOOT = {
     [429] = { -- Dire Maul
         ["Lord Hel'nurath"] = { 18755, 18756, 18754, 18757 },
+        ["Tendris Warpwood"] = { 273120 }, -- Blueprint: Seed Hybridizer
+        -- The tribute chest's gear and schematic (its potions and food left out).
+        ["Gordok Tribute Chest"] = { 18538, 18528, 18529, 18500, 18537, 18533, 18495, 18534, 18499, 18532,
+            18530, 18531, 18479, 18480, 18478, 18476, 18475, 18482, 18477, 18481, 18655 },
+    },
+    -- Forever's own boss drops (blueprints, formulas, quest items for its new
+    -- quests) and the rares added above. Checked 2026-11-30.
+    [3065] = { ["Durgen Dirgehammer"] = { 274286 } },  -- The Hall of Thanes: his head (quest)
+    [2999] = { ["Rath'mael"] = { 273085 } },           -- Ruins of Lordaeron: Blueprint: Fermenter
+    [43] = {                                           -- Wailing Caverns
+        ["Lady Anacondra"] = { 273098 },               -- Blueprint: Field Guide
+        ["Lord Serpentis"] = { 273087 },               -- Blueprint: Journeyman Campfire
+    },
+    [33] = {                                           -- Shadowfang Keep
+        ["Razorclaw the Butcher"] = { 273096 },        -- Blueprint: Tanning Rack
+        ["Arugal's Voidwalker"] = { 5943 },            -- Rift Bracers
+    },
+    [2998] = { ["Relic Guardian"] = { 270866 } },      -- Excavation Site: Wetlands: Titan Relic (quest)
+    [2959] = { ["Shade of the Archmage"] = { 273103 } }, -- City of Dalaran: Blueprint: Arcane Salvager
+    [47] = { ["Charlga Razorflank"] = { 274463 } },    -- Razorfen Kraul: Tattered Note (quest)
+    [189] = { ["Houndmaster Loksey"] = { 274292, 273109 } }, -- Scarlet Monastery: his boomerang, Blueprint: Trapper's Workbench
+    [109] = { ["Jammal'an the Prophet"] = { 273119 } }, -- Sunken Temple: Blueprint: Fishing Hut
+    [230] = { ["Magmus"] = { 277129 } },               -- Blackrock Depths: Fragment of the Firelands (quest)
+    [229] = {                                          -- Blackrock Spire
+        ["Pyroguard Emberseer"] = { 249520 },          -- Formula: Molten Heart of the Mountain
+        ["Mother Smolderweb"] = { 249521 },            -- Formula: Dormant Heart of the Mountain
+        ["The Beast"] = { 273109 },                    -- Blueprint: Trapper's Workbench
+        ["Quartermaster Zigris"] = { 273115 },         -- Blueprint: Iron Oven
+    },
+    [209] = {                                          -- Zul'Farrak
+        ["Chief Ukorz Sandscalp"] = { 9511 },          -- Bloodletter Scalpel (Ruuzlu's, fought with him)
+        ["Sandarr Dunereaver"] = { 274660, 274659 },
     },
     [3001] = { -- The Shaper's Terrace, wowhead.com/forever/zone=16667
         ["Titanosaur"] = { 280009, 280010, 280011 },
@@ -541,13 +586,17 @@ local EXTRA_LOOT = {
     [2974] = { -- Blackmaw Hold, wowhead.com/forever/zone=16554
         ["Elder Shaman Bloodmane"] = { 280069 }, -- Shamanic Wristguards
         ["Mopes"] = { 280081, 280082 },
+        ["Sabella No-Eyes"] = { 280083, 280084 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
+        ["Slavecrusher Grox"] = { 273101 }, -- Blueprint: Expert Campfire
         ["Kroog"] = { 279857, 279863 },
     },
     [2994] = { -- Alcaz Prison, wowhead.com/forever/zone=16620
         ["Blazeroar"] = { 276744, 276745, 276746 }, -- AtlasLoot lists the first two under Zarla Ober
+        ["The Questioner"] = { 274029 }, -- Ornate Shackle Key (quest)
+        ["Tidemistress Ca'zass"] = { 273883 }, -- her head (quest)
     },
     [2970] = { -- The Drowned City, wowhead.com/forever/zone=16550
         ["Zul'Alai"] = { 274598, 274599, 274600 },
@@ -566,7 +615,6 @@ local EXTRA_LOOT = {
 -- one kill event for a group of bosses, or the two sources naming a boss
 -- differently. Checked by hand; extend when the report lists a new mismatch.
 local ALIASES = {
-    ["The Lost Dwarves"] = { "Baelog", 'Eric "The Swift"', "Olaf" },
     ["Edge of Madness"] = { "Gri'lek", "Hazza'rah", "Renataki", "Wushoolay" },
     ["Silithid Royalty"] = { "Bug Trio" },
     ["Jammal'an and Ogom"] = { "Jammal'an the Prophet", "Ogom the Wretched" },
@@ -599,26 +647,32 @@ local OPTIONAL = {
     ["Lord Hel'nurath"] = true,          -- Dire Maul: a warlock summon
     ["Malor the Zealous"] = true, ["Postmaster Malown"] = true, ["Ezra Grimm"] = true, -- Stratholme
     ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme: summoned for plans
-    ["Lyn the Ignored"] = true,          -- City of Dalaran: summoned with the Tome of Dalaran
+    ["Lyn the Ignored"] = true,
+    ["Arugal's Voidwalker"] = true,      -- Shadowfang Keep: not a boss of its own
+    ["Primeval Elemental"] = true,       -- The Drowned City: hidden underwater off the main path, between Var'Taka and Captain Dreadrise
+    ["Gordok Tribute Chest"] = true,     -- Dire Maul: a chest          -- City of Dalaran: summoned with the Tome of Dalaran
 }
 -- Other summoned bosses, listed with the Tier 0.5 summons (last, apart, off
 -- the widget) under a line of their own: name -> its kind (the line's text
 -- is in Locales, SUMMON_<KIND>).
 local SUMMON_KIND = {
     ["Death Knight Darkreaver"] = "paladin", -- Scholomance: the paladin's epic mount quest
+    ["The Great Fras Siabi"] = "quest",       -- Stratholme: summoned for a quest
     ["Lord Hel'nurath"] = "warlock",         -- Dire Maul: the warlock's epic mount quest
 }
 
--- Side errands: bosses summoned for plans, never shown on the widget (the
--- Tier 0.5 summons are the same). In the loot window as usual.
+-- In the loot window as usual, never on the widget (the summons are the
+-- same): bosses summoned for plans, and what isn't one boss you'd count.
 local ERRAND = {
-    ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme
+    ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme: summoned for plans
+    ["Spawn of Hakkar"] = true, -- Sunken Temple: several of them, not one boss
+    ["Burning Felguard"] = true, -- Lower Blackrock Spire: summoned by Scarshield Warlocks, by chance
 }
 
 -- Bosses only one faction fights (the other finds them friendly): left off
 -- the widget for the other faction, and never needed by it.
 local FACTION_ONLY = {
-    ["Baelog"] = "Horde", ["Olaf"] = "Horde", ['Eric "The Swift"'] = "Horde", -- Uldaman's Lost Dwarves
+    ["The Lost Dwarves"] = "Horde", -- Uldaman
     ["Lordaeron Captain"] = "Horde", -- Ruins of Lordaeron
 }
 
@@ -931,7 +985,7 @@ local MANUAL_WINGS = {
         -- Cannon Master Willey.
         { name = "Stratholme: Living", bosses = { "Skul", "Stratholme Courier",
             "Hearthsinger Forresten", "The Unforgiven", "Timmy the Cruel", "Malor the Zealous",
-            "Postmaster Malown", "Ezra Grimm", "Crimson Hammersmith", "Cannon Master Willey",
+            "Postmaster Malown", "The Great Fras Siabi", "Ezra Grimm", "Crimson Hammersmith", "Cannon Master Willey",
             "Archivist Galford", "Balnazzar", "Sothos and Jarien" } },
         { name = "Stratholme: Undead", bosses = { "Stonespine", "Nerub'enkan",
             "Black Guard Swordsmith", "Baroness Anastari", "Maleki the Pallid",
@@ -1003,7 +1057,8 @@ local ROUTE = {
     ["Blackrock Depths"] = { "High Interrogator Gerstahn", "Lord Roccor", "Houndmaster Grebmar", "Pyromancer Loregrain", "Fineous Darkvire", "Warder Stilgiss", "Lord Incendius", "Bael'Gar", "General Angerforge", "Golem Lord Argelmach", "Hurley Blackbreath", "Phalanx", "Ribbly Screwspigot", "Plugger Spazzring", "Ambassador Flamelash", "Panzor the Invincible", "The Seven", "Magmus", "Princess Moira Bronzebeard", "Emperor Dagran Thaurissan" },
     ["City of Dalaran"] = { "Atrexis the Grave Knight", "Arcane Anomaly", "Fel Ancient", "Unstable Sentinel", "Mana Devourer", "Arcanic Enigma", "Lyn the Ignored", "Shade of the Archmage" },
     ["Deadmines"] = { "Rhahk'Zor", "Miner Johnson", "Sneed's Shredder", "Sneed", "Gilnid", "Mr. Smite", "Captain Greenskin", "Edwin VanCleef", "Cookie" },
-    ["Dire Maul: North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok", "Knot Thimblejack's Cache" },
+    ["Dire Maul: North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok", "Gordok Tribute Chest", "Knot Thimblejack's Cache" },
+    ["Shadowfang Keep"] = { "Rethilgore", "Fel Steed / Shadow Charger", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher", "Deathsworn Captain", "Arugal's Voidwalker", "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal" },
     ["Dire Maul: West"] = { "Tendris Warpwood", "Tsu'zee", "Magister Kalendris", "Illyanna Ravenoak", "Immol'thar", "Prince Tortheldrin", "Lord Hel'nurath" },
     ["Gnomeregan"] = { "Grubbis", "Viscous Fallout", "Electrocutioner 6000", "Crowd Pummeler 9-60", "Mekgineer Thermaplugg", "Dark Iron Ambassador" },
     ["Krol'dok Stronghold"] = { "Slavecrusher Grox", "Twilight Commander Zarmok", "War Handler Ashka", "Nar'gurk", "Bossman Toof", "Kroog", "Overlord Mugg" },
@@ -1014,7 +1069,9 @@ local ROUTE = {
     ["Scholomance"] = { "Kirtonos the Herald", "Jandice Barov", "Rattlegore", "Marduk Blackpool", "Vectus", "Ras Frostwhisper", "Instructor Malicia", "Doctor Theolen Krastinov", "Lorekeeper Polkelt", "The Ravenian", "Lord Alexei Barov", "Lady Illucia Barov", "Darkmaster Gandling", "Death Knight Darkreaver" },
     ["Stormwind Stockade"] = { "Targorr the Dread", "Kam Deepfury", "Hamhock", "Dextren Ward", "Bazil Thredd", "Bruegal Ironknuckle" },
     ["Sunken Temple"] = { "Balcony Minibosses", "Atal'alarion", "Morphaz & Hazzas", "Jammal'an the Prophet", "Ogom the Wretched", "Dreamscythe & Weaver", "Shade of Eranikus", "Avatar of Hakkar" },
-    ["The Drowned City"] = { "Zul'Alai", "Var'Taka", "Captain Dreadrise", "Gill", "Umbra", "\"Pyromancer\" Braxton", "Min'loth the Serpent" },
+    ["The Drowned City"] = { "Zul'Alai", "Var'Taka", "Primeval Elemental", "Captain Dreadrise", "Deathless Guardians", "Gill", "Umbra", "\"Pyromancer\" Braxton", "Min'loth the Serpent" },
+    ["Ruins of Lordaeron"] = { "The Baron", "Witherfang", "Viktor the Vile", "The Abandoned", "Bjork", "Rath'mael", "Lordaeron Captain" },
+    ["Uldaman"] = { "Revelosh", "The Lost Dwarves", "Ironaya", "Obsidian Sentinel", "Ancient Stone Keeper", "Galgann Firehammer", "Grimlok", "Archaedas" },
     ["Zul'Farrak"] = { "Theka the Martyr", "Antu'sul", "Witch Doctor Zum'rah", "Nekrum Gutchewer", "Shadowpriest Sezz'ziz", "Sergeant Bly", "Hydromancer Velratha", "Gahz'rilla", "Zerillis", "Dustwraith", "Chief Ukorz Sandscalp" },
 }
 for _, inst in ipairs(entries) do
