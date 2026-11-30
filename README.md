@@ -89,10 +89,10 @@ What the sources miss is kept by hand in `scripts/build-data.lua` (merges, pairs
 Rename **Unreleased** in `CHANGELOG.md` to the version, commit, then:
 
 ```bash
-git tag 0.4.2 && git push origin 0.4.2
+git tag 0.5.1 && git push origin 0.5.1
 ```
 
-GitHub and CurseForge get "Lewt-0.4.2". A `-beta1` tag goes out as a beta.
+GitHub and CurseForge get "Lewt-0.5.1". A `-beta1` tag goes out as a beta.
 
 ### Rules
 

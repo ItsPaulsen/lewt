@@ -1,4 +1,4 @@
-**Unreleased**
+**0.5.0**
 - Wishlist: star an item (the star at the end of its row, or Alt-click in a boss's loot). Starred items gather under Wishlist at the top of the loot window, and the widget marks the bosses that drop one.
 - Gear you have shows a green tick instead of a star; in the wishlist it moves to the bottom, and the widget stops marking its boss.
 - Hover the run time for your best time in that dungeon; near the 5 instances an hour, it also shows how many you've used and when the next is free.
