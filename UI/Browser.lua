@@ -642,7 +642,8 @@ local function Build()
             return ByLevel(a, b)
         end)
         table.sort(raids, ByLevel)
-        sections = { { L.DUNGEONS, dungeons }, { L.RAIDS, raids } }
+        -- No "Dungeons" header: the category box over the list says it.
+        sections = { { nil, dungeons }, { L.RAIDS, raids } }
         return sections
     end
     -- The list's sections in the chosen category; PvP: the classes, yours first.
@@ -988,7 +989,12 @@ local function Build()
         menu.divider:SetPoint("TOPRIGHT", -px, -CONTROL_H)
         menu.divider:SetHeight(px)
         menu.divider:SetColorTexture(unpack(BORDER_REST))
-        for i, category in ipairs(CATEGORIES) do
+        -- The other categories only: the title row already names this one.
+        local others = {}
+        for _, category in ipairs(CATEGORIES) do
+            if category.key ~= Category() then table.insert(others, category) end
+        end
+        for i, category in ipairs(others) do
             local row = menuRows[i]
             if not row then
                 row = CreateFrame("Button", nil, menu)
@@ -996,25 +1002,24 @@ local function Build()
                 row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                 row.text:SetPoint("LEFT", ROW_INSET, 0)
                 row:SetScript("OnEnter", function(self) self.text:SetTextColor(unpack(colors.value)) end)
-                row:SetScript("OnLeave", function(self)
-                    self.text:SetTextColor(unpack(self.current and colors.title or colors.label))
-                end)
+                row:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(colors.label)) end)
                 row:SetScript("OnClick", function(self)
                     menu:Hide()
                     SwitchCategory(self.key)
                 end)
                 menuRows[i] = row
             end
-            row.key, row.current = category.key, category.key == Category()
-            ns.StyleText(row.text, row.current and "title" or "label", style, colors)
+            row.key = category.key
+            ns.StyleText(row.text, "label", style, colors)
             row.text:SetText(ns.db.compact and category.short or category.name)
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -(CONTROL_H + GAP / 2 + (i - 1) * ROW_H))
             row:SetPoint("RIGHT")
             row:Show()
         end
+        for i = #others + 1, #menuRows do menuRows[i]:Hide() end
         -- Over the box, as wide, grown down.
-        menu:SetSize(switch:GetWidth(), CONTROL_H + GAP + #CATEGORIES * ROW_H)
+        menu:SetSize(switch:GetWidth(), CONTROL_H + GAP + #others * ROW_H)
         menu:ClearAllPoints()
         menu:SetPoint("TOPLEFT", switch, "TOPLEFT")
         menu:Show()
