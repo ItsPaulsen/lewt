@@ -26,6 +26,7 @@ local PER_ROW = 5      -- portraits per row before wrapping
 local CONTENT_W = PER_ROW * ICON + (PER_ROW - 1) * GAP -- one full row: 184
 local CHECK = 12       -- killed tick size
 local WISH_MARK = 10   -- wishlist star on a portrait, a little under the tick
+local WISH_EDGE = 4    -- its dark edge: a star this much larger behind it
 local GLOW = 2          -- a spotted rare's ring, outside the portrait
 local RESET_SIZE = 12  -- the ↺ button, the title row's height
 local TITLE_GAP = GAP + 2 -- under the title: a touch more than between rows
@@ -263,10 +264,17 @@ local function GetPortrait(index)
     p.check:SetTexture(CHECK_TEXTURE)
     -- A boss that can drop something on your wishlist: a small star in the
     -- accent, top right (the tick has the bottom right).
-    p.wish = p:CreateTexture(nil, "OVERLAY")
+    -- A dark star a little larger behind it keeps it clear on light
+    -- portraits.
+    p.wishBack = p:CreateTexture(nil, "OVERLAY", nil, 1)
+    p.wishBack:SetSize(WISH_MARK + WISH_EDGE, WISH_MARK + WISH_EDGE)
+    p.wishBack:SetTexture(ns.STAR_FILLED)
+    p.wishBack:SetVertexColor(0, 0, 0, 0.85)
+    p.wish = p:CreateTexture(nil, "OVERLAY", nil, 2)
     p.wish:SetSize(WISH_MARK, WISH_MARK)
     p.wish:SetPoint("TOPRIGHT")
     p.wish:SetTexture(ns.STAR_FILLED)
+    p.wishBack:SetPoint("CENTER", p.wish)
 
     portraits[index] = p
     return p
@@ -472,11 +480,17 @@ local function StripIcon(i)
     b.icon:AddMaskTexture(mask)
     -- Starred: a small star in the accent, in the top right corner (inside
     -- the icon, as the portraits' star).
+    b.wishBack = b:CreateTexture(nil, "OVERLAY", nil, 6)
+    b.wishBack:SetSize(WISH_MARK + WISH_EDGE, WISH_MARK + WISH_EDGE)
+    b.wishBack:SetTexture(ns.STAR_FILLED)
+    b.wishBack:SetVertexColor(0, 0, 0, 0.85)
     b.wish = b:CreateTexture(nil, "OVERLAY", nil, 7)
     b.wish:SetSize(WISH_MARK, WISH_MARK)
     b.wish:SetPoint("TOPRIGHT")
     b.wish:SetTexture(ns.STAR_FILLED)
+    b.wishBack:SetPoint("CENTER", b.wish)
     b.wish:Hide()
+    b.wishBack:Hide()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.itemID then
@@ -530,6 +544,7 @@ local function LayoutStrip()
                 local b = StripIcon(used)
                 b.itemID = itemID
                 b.wish:SetShown(ns.IsWished(itemID))
+                b.wishBack:SetShown(ns.IsWished(itemID))
                 b.wish:SetVertexColor(unpack(colors.title))
                 b.icon:SetTexture(GetItemIcon and GetItemIcon(itemID) or (C_Item and C_Item.GetItemIconByID(itemID)))
                 local px = ns.Pixel(b)
@@ -561,6 +576,7 @@ local function LayoutStrip()
         local pending = instance and (instance.lootPending or (instance.forever and not anyLoot))
         b.itemID = nil
         b.wish:Hide()
+        b.wishBack:Hide()
         b.noteTitle = pending and L.LOOT_PENDING or L.NO_LOOT
         b.noteWhy = pending and L.LOOT_PENDING_WHY or nil
         b.icon:SetTexture(ns.QUESTION_ICON)
@@ -686,9 +702,12 @@ local function Layout()
             SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
             local wished = entry.index and #ns.WishedLoot(ns.DataID(run), entry.index) > 0
             p.wish:SetShown(wished and true or false)
+            p.wishBack:SetShown(wished and true or false)
             if wished then
                 local r, g, b = unpack(colors.title)
-                p.wish:SetVertexColor(r, g, b, entry.kill and 0.45 or 1) -- dead: faded with the portrait
+                local a = entry.kill and 0.45 or 1 -- dead: faded with the portrait
+                p.wish:SetVertexColor(r, g, b, a)
+                p.wishBack:SetAlpha(a)
             end
             p:Show()
         end
