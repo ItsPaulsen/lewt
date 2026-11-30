@@ -84,6 +84,23 @@ local function IsMount(itemID)
     return pvpMounts[itemID] == true
 end
 
+-- Consumables the game files loosely ("Other", "Consumable"), named by what
+-- they are: food and drink, bandages (First Aid), potions. By the game's
+-- own kind where it has one, else by what using it does, else by its name.
+local CONSUMABLE_KIND = { [1] = "POTION", [5] = "FOOD_DRINK", [7] = "FIRST_AID" }
+local USE_KIND = { Drink = "FOOD_DRINK", Food = "FOOD_DRINK", Refreshment = "FOOD_DRINK", ["First Aid"] = "FIRST_AID" }
+local function ConsumableKind(itemID, subclassID)
+    if CONSUMABLE_KIND[subclassID] then return L[CONSUMABLE_KIND[subclassID]] end
+    local Spell = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    local use = Spell and ns.Plain((Spell(itemID)))
+    if use and USE_KIND[use] then return L[USE_KIND[use]] end
+    local name = GetItemInfo(itemID)
+    if name then
+        if name:find("Potion", 1, true) then return L.POTION end
+        if name:find("Bandage", 1, true) then return L.FIRST_AID end
+    end
+end
+
 -- The sub-line without the set prefix.
 local function Line(itemID)
     if LABEL[itemID] then return LABEL[itemID] end
@@ -96,6 +113,10 @@ local function Line(itemID)
     if classID == KEY then return itemType or subType or "" end
     if IsToy(itemID) then return L.TOY end -- Piccolo of the Flaming Fire
     if IsMount(itemID) then return L.MOUNT end -- Reins of the Black War Tiger (the game files it as junk)
+    if classID == CONSUMABLE then
+        local kind = ConsumableKind(itemID, subclassID) -- Bottle of Alterac Spring Water: Food & Drink
+        if kind then return kind end
+    end
     if classID == QUEST then return L.QUEST end
     -- Anything used in crafting that isn't gear is a reagent, whatever the
     -- game files it under (Undeath Engine is "Miscellaneous"); so are Trade Goods, the old Reagent class and

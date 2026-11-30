@@ -88,6 +88,8 @@ L.QUEST = "Quest" -- an item's sub-line for quest items
 L.MISC = "Miscellaneous"
 L.TOY = "Toy"
 L.FOOD_DRINK = "Food & Drink" -- as the game names it
+L.POTION = "Potion"
+L.FIRST_AID = "First Aid"
 L.SET_ITEM = "Set item:" -- before a set piece's slot line, in green
 L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a book half, a quest item)
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).
