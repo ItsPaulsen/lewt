@@ -110,7 +110,9 @@ function ns.CreateAvatar(host)
         -- A kind of PvP gear: an icon (a texture, or an item's), round like a portrait.
         if boss.texture or boss.icon then
             self.art:SetVertexColor(1, 1, 1, 1)
-            self.art:SetTexture(boss.texture or (GetItemIcon and GetItemIcon(boss.icon)) or ns.QUESTION_ICON)
+            -- (This client has the icon lookup under C_Item only.)
+            local Icon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
+            self.art:SetTexture(boss.texture or (Icon and boss.icon and Icon(boss.icon)) or ns.QUESTION_ICON)
             self.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             self.initial:Hide()
             return

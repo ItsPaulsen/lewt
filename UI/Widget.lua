@@ -539,7 +539,7 @@ local function LayoutStrip()
                 b.wishBack:SetShown(wished and not had)
                 b.wish:SetTexture(had and ns.CHECK or ns.STAR_FILLED)
                 if had then b.wish:SetVertexColor(1, 1, 1, 1) else b.wish:SetVertexColor(unpack(colors.title)) end
-                b.icon:SetTexture(GetItemIcon and GetItemIcon(itemID) or (C_Item and C_Item.GetItemIconByID(itemID)))
+                b.icon:SetTexture((C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(itemID)) or (GetItemIcon and GetItemIcon(itemID)))
                 local px = ns.Pixel(b)
                 b.icon:ClearAllPoints()
                 b.icon:SetPoint("TOPLEFT", px, -px)
