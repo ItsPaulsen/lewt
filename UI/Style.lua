@@ -327,6 +327,14 @@ ns.CHEVRON = CORNERS .. "chevron" -- ›, for the breadcrumb
 ns.CHEVRON_DOWN = CORNERS .. "chevron-down" -- ▾, for the category switcher
 ns.CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready" -- done: a killed boss, gear you have
 ns.STAR, ns.STAR_FILLED = CORNERS .. "star", CORNERS .. "star-fill" -- the wishlist: to star, starred
+-- The armour skills' own icons (the spellbook's Cloth, Leather, Mail, Plate
+-- Mail), by armour subclass: what each armour type looks like in the game.
+ns.ARMOR_ICON = {
+    [1] = "Interface\\Icons\\INV_Chest_Cloth_21",
+    [2] = "Interface\\Icons\\INV_Chest_Leather_09",
+    [3] = "Interface\\Icons\\INV_Chest_Chain_05",
+    [4] = "Interface\\Icons\\INV_Chest_Plate01",
+}
 ns.QUESTION_ICON = "Interface\\Icons\\INV_Misc_QuestionMark" -- loot not known, or not sent yet
 ns.RESET = CORNERS .. "reset" -- ↺, the widget's reset button
 ns.ARROW = CORNERS .. "arrow" -- ↙, flipped both ways with SetTexCoord for ↗

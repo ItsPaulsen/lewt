@@ -13,6 +13,17 @@ local KIND_ORDER = {
     "REAL_IDOLS", "REAL_LIBRAMS", "REAL_TOTEMS", "REAL_OTHER",
 }
 
+-- A kind's icon: a plain one of that kind from the game's icons (as the
+-- armour skills' for belts), so each reads as its kind, not one item.
+local KIND_ICON = {
+    REAL_TRINKETS = "INV_Jewelry_Talisman_01",
+    REAL_CLOAKS = "INV_Misc_Cape_02",
+    REAL_RINGS = "INV_Jewelry_Ring_02",
+    REAL_IDOLS = "INV_Relics_IdolofHealth",
+    REAL_LIBRAMS = "INV_Relics_LibramofHope",
+    REAL_TOTEMS = "INV_Relics_TotemofRebirth",
+}
+
 local function KindOf(itemID)
     local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     local _, _, _, equipLoc, _, classID, subclassID = (Instant or function() end)(itemID)
@@ -44,7 +55,14 @@ local function Build()
         local kinds = {}
         for _, kind in ipairs(KIND_ORDER) do
             local items = byKind[kind]
-            if items then table.insert(kinds, { name = L[kind], loot = items, icon = items[1] }) end
+            if items then
+                -- Belts by armour type: that armour skill's icon.
+                local armor
+                for subclass, k in pairs(ARMOR) do if k == kind then armor = subclass end end
+                local texture = (armor and ns.ARMOR_ICON and ns.ARMOR_ICON[armor])
+                    or (KIND_ICON[kind] and "Interface\\Icons\\" .. KIND_ICON[kind])
+                table.insert(kinds, { name = L[kind], loot = items, texture = texture, icon = items[1] })
+            end
         end
         local id = "real:" .. price
         entries[id] = { name = L.REAL_PRICE:format(price), pvp = true, bosses = kinds }
