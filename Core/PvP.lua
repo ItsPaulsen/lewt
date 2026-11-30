@@ -84,10 +84,9 @@ local function Build()
                     texture = art and art.texture, classIcon = art and art.class })
             end
         end
-        -- One row per set (its two tiers together, under the set's own word:
-        -- Sanctuary, Regalia); its loot falls into the usual groups, so the
-        -- epic pieces sit over the rare ones. For a class with several sets a
-        -- tier, a second line names the spec, and the spec's icon shows.
+        -- One row per set (its two tiers together); its loot falls into the
+        -- usual groups, so the epic pieces sit over the rare ones. A class
+        -- with several sets a tier gets one per spec, with the spec's icon.
         local ids = pvp.sets[class] and pvp.sets[class][side] or {}
         local words, items = {}, {}
         for _, setID in ipairs(ids) do
@@ -98,12 +97,14 @@ local function Build()
                 for _, id in ipairs(set.items) do table.insert(items[word], id) end
             end
         end
+        -- Named for who it's for: "Class Set", or with several, by spec
+        -- ("Feral Set"); the set's own word (Sanctuary) said little.
         local several = #words > 1
         for _, word in ipairs(words) do
             local spec = several and SPEC[word]
             local art = several and SPEC_ICON[word] and { texture = "Interface\\Icons\\" .. SPEC_ICON[word] }
                 or { class = class }
-            Add(word, items[word], nil, spec and L[spec] or nil, nil, art)
+            Add(spec and L.PVP_SPEC_SET:format(L[spec]) or L.PVP_CLASS_SET, items[word], nil, nil, nil, art)
         end
         local armor = {}
         for _, kind in ipairs({ ARMOR_OF[class], "Misc" }) do

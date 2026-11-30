@@ -56,6 +56,11 @@ end
 local LABEL = {
     [18269] = L.FOOD_DRINK, -- Gordok Green Grog
     [18284] = L.FOOD_DRINK, -- Kreeg's Stout Beatdown
+    [19318] = L.FOOD_DRINK, -- Bottled Alterac Spring Water (Alterac Valley)
+    [19301] = L.FOOD_DRINK, -- Alterac Manna Biscuit
+    [19307] = L.FIRST_AID, -- Alterac Heavy Runecloth Bandage
+    [19045] = L.OTHER, -- Stormpike Battle Standard (Alterac Valley)
+    [19046] = L.OTHER, -- Frostwolf Battle Standard
     -- Use items the game flags as crafting reagents: shown as what they are.
     [13508] = L.MISC, -- Eye of Arachnida
     [13509] = L.MISC, -- Clutch of Foresight
@@ -98,6 +103,7 @@ local function ConsumableKind(itemID, subclassID)
     if name then
         if name:find("Potion", 1, true) then return L.POTION end
         if name:find("Bandage", 1, true) then return L.FIRST_AID end
+        if name:find("Water", 1, true) or name:find("Biscuit", 1, true) then return L.FOOD_DRINK end
     end
 end
 

@@ -27,6 +27,8 @@ L.CAT_PVE_SHORT = "PvE"
 L.PVP_ARMOR = "Armor"
 L.PVP_WEAPONS = "Weapons"
 L.PVP_MOUNTS = "Mounts"
+L.PVP_CLASS_SET = "Class Set"
+L.PVP_SPEC_SET = "%s Set"
 L.MOUNT = "Mount"
 L.SPEC_FERAL = "Feral"
 L.SPEC_BALANCE = "Balance"
@@ -90,6 +92,7 @@ L.TOY = "Toy"
 L.FOOD_DRINK = "Food & Drink" -- as the game names it
 L.POTION = "Potion"
 L.FIRST_AID = "First Aid"
+L.OTHER = "Other"
 L.SET_ITEM = "Set item:" -- before a set piece's slot line, in green
 L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a book half, a quest item)
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).
