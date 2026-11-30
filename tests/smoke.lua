@@ -90,8 +90,8 @@ C_Item = {
 }
 INVTYPE_SHIELD, INVTYPE_2HWEAPON = "Off Hand", "Two-Hand"
 local owned = {} -- item ID -> how many you have
-GetItemCount = function(id) return owned[id] or 0 end
-IsEquippedItem = function() return false end
+C_Item.GetItemCount = function(id) return owned[id] or 0 end -- as this client has them
+C_Item.IsEquippedItem = function() return false end
 C_Map = { GetAreaInfo = function(id) return "Area " .. id end }
 C_Timer = {
     After = function(_, fn) fn() end,

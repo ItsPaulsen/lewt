@@ -24,8 +24,11 @@ end
 -- gear: owning a key or a reagent doesn't mean you're done with it.
 function ns.HasItem(itemID)
     if not itemID or not ns.IsGear(itemID) then return false end
-    if IsEquippedItem and IsEquippedItem(itemID) then return true end
-    return (GetItemCount and GetItemCount(itemID, true) or 0) > 0
+    -- This client has them under C_Item; older ones as globals.
+    local Equipped = (C_Item and C_Item.IsEquippedItem) or IsEquippedItem
+    local Count = (C_Item and C_Item.GetItemCount) or GetItemCount
+    if Equipped and Equipped(itemID) then return true end
+    return (Count and Count(itemID, true) or 0) > 0
 end
 
 -- Starred and not had yet: what still counts (the widget's markers).
