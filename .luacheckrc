@@ -20,5 +20,5 @@ read_globals = {
     "GetServerTime", "GetTime", "GetLocale", "GetPhysicalScreenSize", "IsInInstance", "Item", "issecretvalue",
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",
     "GameFontNormalSmall", "GameFontHighlightSmall", "GameFontDisableSmall", "HIGHLIGHT_FONT_COLOR", "NORMAL_FONT_COLOR", "ITEM_QUALITY_COLORS", "C_Map", "GetSubZoneText", "CreateColor", "GetItemInfoInstant", "UnitExists", "UnitIsPlayer", "UnitName", "wipe", "UnitLevel", "GetItemIcon", "HandleModifiedItemClick", "UISpecialFrames",
-    "INSTANCE_RESET_SUCCESS", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "date", "IsAltKeyDown", "UnitClass", "C_DateAndTime", "GameFontHighlightLarge", "UIFrameFadeOut", "LOCALIZED_CLASS_NAMES_MALE", "IsEquippedItem", "GetItemCount",
+    "INSTANCE_RESET_SUCCESS", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "date", "IsAltKeyDown", "UnitClass", "C_MountJournal", "UnitPosition", "CreateVector2D", "C_DateAndTime", "GameFontHighlightLarge", "UIFrameFadeOut", "LOCALIZED_CLASS_NAMES_MALE", "IsEquippedItem", "GetItemCount",
 }

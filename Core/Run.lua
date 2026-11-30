@@ -208,6 +208,9 @@ local function UpdateLocation()
         local data = ns.INSTANCES[instanceID]
         ns.charDB.run = NewRun(instanceID, name or (data and data.name))
         NoteEntry()
+        -- Came in by a wing's own door: that wing, until a kill says otherwise.
+        local door = ns.DoorWing and ns.DoorWing(instanceID)
+        if door then ns.charDB.run.wing, ns.charDB.run.wingBy = door, "door" end
     end
 
     ns.inside = true
@@ -219,24 +222,104 @@ ns.On("ZONE_CHANGED_NEW_AREA", UpdateLocation)
 
 -- Wings: the subzone you're in names your wing. The game gives subzone names
 -- in your language, and each wing lists its subzones' area IDs, whose names
--- the game also gives; matching the two works in every language.
+-- the game also gives; matching the two works in every language. A subzone
+-- two wings share (Blackrock Spire's first hall) names neither. Rooms are
+-- also known by their English names, where an area's name and the subzone
+-- text don't agree.
+local WING_ROOMS = {
+    ["hordemar city"] = "Lower Blackrock Spire", ["mok'doom"] = "Lower Blackrock Spire",
+    ["tazz'alaor"] = "Lower Blackrock Spire", ["skitterweb tunnels"] = "Lower Blackrock Spire",
+    ["the storehouse"] = "Lower Blackrock Spire", ["halycon's lair"] = "Lower Blackrock Spire",
+    ["chamber of battle"] = "Lower Blackrock Spire",
+    ["dragonspire hall"] = "Upper Blackrock Spire", ["hall of binding"] = "Upper Blackrock Spire",
+    ["the rookery"] = "Upper Blackrock Spire", ["blackrock stadium"] = "Upper Blackrock Spire",
+    ["the furnace"] = "Upper Blackrock Spire", ["spire throne"] = "Upper Blackrock Spire",
+    ["the beast's lair"] = "Upper Blackrock Spire",
+    ["warpwood quarter"] = "Dire Maul: East", ["the hidden reach"] = "Dire Maul: East",
+    ["the conservatory"] = "Dire Maul: East", ["the shrine of eldretharr"] = "Dire Maul: East",
+    ["capital gardens"] = "Dire Maul: West", ["court of the highborne"] = "Dire Maul: West",
+    ["prison of immol'thar"] = "Dire Maul: West", ["the athenaeum"] = "Dire Maul: West",
+    ["gordok commons"] = "Dire Maul: North", ["the gordok commons"] = "Dire Maul: North",
+    ["halls of destruction"] = "Dire Maul: North",
+    ["king's square"] = "Stratholme: Living", ["market row"] = "Stratholme: Living",
+    ["crusaders' square"] = "Stratholme: Living", ["festival lane"] = "Stratholme: Living",
+    ["the scarlet bastion"] = "Stratholme: Living", ["the hall of lights"] = "Stratholme: Living",
+    ["the hoard"] = "Stratholme: Living", ["the crimson throne"] = "Stratholme: Living",
+    ["elders' square"] = "Stratholme: Undead", ["the gauntlet"] = "Stratholme: Undead",
+    ["slaughter square"] = "Stratholme: Undead", ["the slaughter house"] = "Stratholme: Undead",
+}
+
+-- The door: where you were just before entering. Stratholme's two wings have
+-- doors of their own (Dire Maul's and Blackrock Spire's share one), so the
+-- one you came through names your wing from the start. [map ID, x, y] of
+-- each door on its zone's map; near one (and clearly nearer than the other).
+local DOORS = {
+    [329] = {
+        ["Stratholme: Living"] = { 1423, 0.277, 0.104 }, -- the main gate
+        ["Stratholme: Undead"] = { 1423, 0.416, 0.171 }, -- the service entrance
+    },
+}
+local DOOR_NEAR, DOOR_APART = 250, 100 -- yards
+local outside -- { x, y, continent }: where you were last, outside an instance
+local function Position()
+    if not UnitPosition then return nil end
+    local ok, x, y, _, continent = pcall(UnitPosition, "player")
+    x, y, continent = ok and Plain(x), ok and Plain(y), ok and Plain(continent)
+    if type(x) == "number" and type(y) == "number" and continent then return { x, y, continent } end
+end
+ns.On("PLAYER_LEAVING_WORLD", function()
+    if not IsInInstance() then outside = Position() end
+end)
+local function DoorWing(instanceID)
+    local doors = DOORS[instanceID]
+    if not (doors and outside and C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+    local list = {}
+    for wing, door in pairs(doors) do
+        local ok, continent, pos = pcall(C_Map.GetWorldPosFromMapPos, door[1], CreateVector2D(door[2], door[3]))
+        if ok and pos and continent == outside[3] then
+            local wx, wy = pos.x, pos.y
+            if wx and wy then
+                table.insert(list, { wing = wing, d = math.sqrt((wx - outside[1]) ^ 2 + (wy - outside[2]) ^ 2) })
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.d < b.d end)
+    local best, other = list[1], list[2]
+    if not best or best.d > DOOR_NEAR or (other and other.d < best.d + DOOR_APART) then return nil end
+    for _, dataID in ipairs(ns.WINGS[instanceID] or {}) do
+        if ns.INSTANCES[dataID].name == best.wing then return dataID end
+    end
+end
+ns.DoorWing = DoorWing -- (for the tests)
+ns.SetOutside = function(pos) outside = pos end -- (for the tests)
+local function WingOfSubzone(wings, subzone)
+    local found
+    for _, dataID in ipairs(wings) do
+        if WING_ROOMS[subzone:lower()] == ns.INSTANCES[dataID].name then return dataID end
+        for _, areaID in ipairs(ns.INSTANCES[dataID].areas or {}) do
+            local ok, areaName = pcall(C_Map.GetAreaInfo, areaID)
+            if ok and areaName == subzone then
+                if found and found ~= dataID then return nil end -- shared: neither
+                found = dataID
+            end
+        end
+    end
+    return found
+end
+function ns.WingOfSubzone(instanceID, subzone) -- (for the tests)
+    return ns.WINGS[instanceID] and WingOfSubzone(ns.WINGS[instanceID], subzone)
+end
+
 local function UpdateWing()
     local run = ns.CurrentRun()
     local wings = run and ns.WINGS[run.instanceID]
     if not wings then return end
     local subzone = Plain(GetSubZoneText())
     if not subzone or subzone == "" then return end
-    for _, dataID in ipairs(wings) do
-        for _, areaID in ipairs(ns.INSTANCES[dataID].areas or {}) do
-            local ok, areaName = pcall(C_Map.GetAreaInfo, areaID)
-            if ok and areaName == subzone then
-                if run.wing ~= dataID and run.wingBy ~= "kill" then
-                    run.wing = dataID
-                    ns.Fire("RUN_UPDATED")
-                end
-                return
-            end
-        end
+    local dataID = WingOfSubzone(wings, subzone)
+    if dataID and run.wing ~= dataID and run.wingBy ~= "kill" then
+        run.wing = dataID
+        ns.Fire("RUN_UPDATED")
     end
 end
 ns.On("PLAYER_ENTERING_WORLD", UpdateWing)
@@ -445,7 +528,8 @@ end)
 local WING_SIGNS = {
     ["Stratholme: Living"] = { "Crimson " },
     ["Stratholme: Undead"] = { "Thuzadin ", "Bile Spewer", "Venom Belcher", "Black Guard " },
-    ["Lower Blackrock Spire"] = { "Spirestone ", "Smolderthorn ", "Scarshield " },
+    -- (Scarshield mobs guard both wings' way in: not a sign.)
+    ["Lower Blackrock Spire"] = { "Spirestone ", "Smolderthorn ", "Firebrand ", "Bloodaxe ", "Spire Spider" },
     ["Upper Blackrock Spire"] = { "Blackhand ", "Rage Talon ", "Chromatic ", "Rookery " },
     ["Dire Maul: East"] = { "Whip Lasher", "Wildspawn ", "Warpwood ", "Phase Lasher", "Fel Lash" },
     ["Dire Maul: West"] = { "Petrified Treant", "Ironbark Protector", "Eldreth ", "Arcane Aberration",

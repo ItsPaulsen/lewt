@@ -108,7 +108,7 @@ function ns.CreateAvatar(host)
         self.art:SetPoint("TOPLEFT", px, -px)
         self.art:SetPoint("BOTTOMRIGHT", -px, px)
         -- A kind of PvP gear: its class's icon, cropped a touch inside the
-        -- icon's own ring, round like a portrait.
+        -- icon's own ring...
         local tc = boss.classIcon and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[boss.classIcon]
         if tc then
             local inset = 0.015
@@ -118,7 +118,7 @@ function ns.CreateAvatar(host)
             self.initial:Hide()
             return
         end
-        -- Or an icon (a texture, or an item's).
+        -- ...or an icon (a texture, or an item's), round like a portrait.
         if boss.texture or boss.icon then
             self.art:SetVertexColor(1, 1, 1, 1)
             -- (This client has the icon lookup under C_Item only.)

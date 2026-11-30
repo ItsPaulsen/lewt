@@ -68,6 +68,22 @@ function ns.IsGear(itemID)
     return classID == WEAPON or classID == ARMOR
 end
 
+-- A mount: what the game's mount list says, or one of the PvP mounts.
+local pvpMounts
+local function IsMount(itemID)
+    if C_MountJournal and C_MountJournal.GetMountFromItem then
+        local ok, mountID = pcall(C_MountJournal.GetMountFromItem, itemID)
+        if ok and ns.Plain(mountID) then return true end
+    end
+    if not pvpMounts then
+        pvpMounts = {}
+        for _, side in pairs(ns.PVP and ns.PVP.mounts or {}) do
+            for _, id in ipairs(side) do pvpMounts[id] = true end
+        end
+    end
+    return pvpMounts[itemID] == true
+end
+
 -- The sub-line without the set prefix.
 local function Line(itemID)
     if LABEL[itemID] then return LABEL[itemID] end
@@ -79,6 +95,7 @@ local function Line(itemID)
     if classID == RECIPE and subType then return subType end
     if classID == KEY then return itemType or subType or "" end
     if IsToy(itemID) then return L.TOY end -- Piccolo of the Flaming Fire
+    if IsMount(itemID) then return L.MOUNT end -- Reins of the Black War Tiger (the game files it as junk)
     if classID == QUEST then return L.QUEST end
     -- Anything used in crafting that isn't gear is a reagent, whatever the
     -- game files it under (Undeath Engine is "Miscellaneous"); so are Trade Goods, the old Reagent class and

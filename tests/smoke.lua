@@ -92,7 +92,12 @@ INVTYPE_SHIELD, INVTYPE_2HWEAPON = "Off Hand", "Two-Hand"
 local owned = {} -- item ID -> how many you have
 C_Item.GetItemCount = function(id) return owned[id] or 0 end -- as this client has them
 C_Item.IsEquippedItem = function() return false end
-C_Map = { GetAreaInfo = function(id) return "Area " .. id end }
+C_Map = {
+    GetAreaInfo = function(id) return "Area " .. id end,
+    -- A map position as world yards: 1000 yards across the map, continent 0.
+    GetWorldPosFromMapPos = function(_, v) return 0, { x = v.x * 1000, y = v.y * 1000 } end,
+}
+CreateVector2D = function(x, y) return { x = x, y = y } end
 C_Timer = {
     After = function(_, fn) fn() end,
     NewTicker = function() return { Cancel = function() end } end,
@@ -529,6 +534,23 @@ now = now + 3601
 Check(ns.InstancesThisHour() == 0, "an hour later they no longer count")
 instance.inside = false
 Fire("PLAYER_ENTERING_WORLD")
+
+-- Blackrock Spire's wings: a room shared by both names neither; a room
+-- known by its name names its wing; Scarshield mobs (at both wings' way in)
+-- aren't a sign.
+Check(ns.WingOfSubzone(229, "Area 26683") == nil, "a subzone both Spire wings share names neither")
+Check(ns.WingOfSubzone(229, "Area 26718") == 229001, "a subzone only Lower Blackrock Spire has names it")
+Check(ns.WingOfSubzone(229, "The Rookery") == 229002, "The Rookery, by name, is Upper Blackrock Spire")
+
+-- Stratholme's doors: coming in by the main gate is Living, by the service
+-- entrance Undead; from far off, neither.
+ns.SetOutside({ 280, 100, 0 })
+Check(ns.DoorWing(329) == 329001, "by Stratholme's main gate: Living")
+ns.SetOutside({ 410, 170, 0 })
+Check(ns.DoorWing(329) == 329002, "by the service entrance: Undead")
+ns.SetOutside({ 900, 900, 0 })
+Check(ns.DoorWing(329) == nil, "far from both doors: neither")
+ns.SetOutside(nil)
 
 -- Tarnished Undermine Real: a kill in a level 60 dungeon says to loot it;
 -- looting it (the currency line) clears it, for that boss, for the day.

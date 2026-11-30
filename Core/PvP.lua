@@ -13,9 +13,15 @@ local ARMOR_OF = {
 }
 local ARMOR_SUBCLASS = { Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
 
--- Each kind's round avatar: the class's icon; a battleground, its Mark of
--- Honor; mounts, your faction's war mount (items, so the game gives their
--- icons).
+-- Each kind's round avatar: a set, its spec's icon (a class with one set a
+-- tier: the class's icon); armour, a chest piece; weapons, an axe or sword;
+-- a battleground, its Mark of Honor; mounts, your faction's war mount.
+local SPEC_ICON = {
+    Sanctuary = "Ability_Racial_BearForm", Wildhide = "Spell_Nature_StarFall", Refuge = "Spell_Nature_HealingTouch",
+    Earthshaker = "Spell_Nature_Lightning", Thunderfist = "Spell_Nature_LightningShield", Wartide = "Spell_Nature_MagicImmunity",
+    Aegis = "Spell_Holy_HolyBolt", Vindication = "Spell_Holy_AuraOfLight",
+    Raiment = "Spell_Holy_Renew", Investiture = "Spell_Shadow_ShadowWordPain",
+}
 local MARK = { ["Warsong Gulch"] = 20558, ["Arathi Basin"] = 20559, ["Alterac Valley"] = 20560 }
 local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tiger, Whistle of the Black War Raptor
 
@@ -38,34 +44,86 @@ local function Wearable(class, itemID)
     return true
 end
 
+-- The first item that passes test (by its slot, class and subclass), or
+-- the first item.
+local function Pick(items, test)
+    local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    for _, id in ipairs(items) do
+        if Instant then
+            local _, _, _, equipLoc, _, classID, subclassID = Instant(id)
+            if test(equipLoc, classID, subclassID) then return id end
+        end
+    end
+    return items[1]
+end
+local function Chest(loc) return loc == "INVTYPE_CHEST" or loc == "INVTYPE_ROBE" end
+local BLADES = { [0] = true, [1] = true, [7] = true, [8] = true } -- axes and swords, one- and two-handed
+local function Blade(_, classID, subclassID) return classID == 2 and BLADES[subclassID] == true end
+
+-- Which spec a class's set is for, where it has several (druid, shaman,
+-- paladin, priest): by the set's last word, as the later arena sets use them.
+local SPEC = {
+    Sanctuary = "SPEC_FERAL", Wildhide = "SPEC_BALANCE", Refuge = "SPEC_RESTORATION",
+    Earthshaker = "SPEC_ELEMENTAL", Thunderfist = "SPEC_ENHANCEMENT", Wartide = "SPEC_RESTORATION",
+    Aegis = "SPEC_HOLY", Vindication = "SPEC_RETRIBUTION",
+    Raiment = "SPEC_HEALING", Investiture = "SPEC_SHADOW",
+}
+
+-- Reputation standings by number, where the game's own names are missing.
+local STANDING = { [5] = "Friendly", [6] = "Honored", [7] = "Revered", [8] = "Exalted" }
+
 local function Build()
     local pvp, side = ns.PVP, Faction()
     if not pvp then entries, order = {}, {} return end
     entries, order = {}, {}
     for _, class in ipairs(pvp.classes) do
         local kinds = {}
-        local function Add(name, items, icon, sub)
+        local function Add(name, items, icon, sub, from, art)
             if items and #items > 0 then
-                table.insert(kinds, { name = name, loot = items, icon = icon, classIcon = not icon and class or nil, sub = sub })
+                table.insert(kinds, { name = name, loot = items, icon = icon, sub = sub, from = from,
+                    texture = art and art.texture, classIcon = art and art.class })
             end
         end
-        -- Sets under a second line saying which: rare (the lower ranks) or epic.
-        for _, setID in ipairs(pvp.sets[class] and pvp.sets[class][side] or {}) do
+        -- One row per set (its two tiers together, under the set's own word:
+        -- Sanctuary, Regalia); its loot falls into the usual groups, so the
+        -- epic pieces sit over the rare ones. For a class with several sets a
+        -- tier, a second line names the spec, and the spec's icon shows.
+        local ids = pvp.sets[class] and pvp.sets[class][side] or {}
+        local words, items = {}, {}
+        for _, setID in ipairs(ids) do
             local set = pvp.setPieces[setID]
-            if set then Add(set.name, set.items, nil, set.epic and L.PVP_EPIC_SET or L.PVP_RARE_SET) end
+            local word = set and set.name:match("(%S+)$")
+            if word then
+                if not items[word] then items[word] = {}; table.insert(words, word) end
+                for _, id in ipairs(set.items) do table.insert(items[word], id) end
+            end
+        end
+        local several = #words > 1
+        for _, word in ipairs(words) do
+            local spec = several and SPEC[word]
+            local art = several and SPEC_ICON[word] and { texture = "Interface\\Icons\\" .. SPEC_ICON[word] }
+                or { class = class }
+            Add(word, items[word], nil, spec and L[spec] or nil, nil, art)
         end
         local armor = {}
         for _, kind in ipairs({ ARMOR_OF[class], "Misc" }) do
             for _, id in ipairs(pvp.armor[kind] and pvp.armor[kind][side] or {}) do table.insert(armor, id) end
         end
-        Add(L.PVP_ARMOR, armor)
-        Add(L.PVP_WEAPONS, pvp.weapons[side])
+        Add(L.PVP_ARMOR, armor, Pick(armor, Chest))
+        Add(L.PVP_WEAPONS, pvp.weapons[side], Pick(pvp.weapons[side], Blade))
         for _, bg in ipairs(pvp.battlegrounds) do
             local wearable = {}
             for _, id in ipairs(bg[side]) do
                 if Wearable(class, id) then table.insert(wearable, id) end
             end
-            Add(bg.name, wearable, MARK[bg.name])
+            -- Grouped by the standing each needs, a label over each group
+            -- (as a boss folded from several shows who drops what), Exalted first.
+            local from = {}
+            for _, id in ipairs(wearable) do
+                local standing = bg.standing and bg.standing[id]
+                from[id] = standing and (_G["FACTION_STANDING_LABEL" .. standing] or STANDING[standing]) or nil
+            end
+            Add(bg.name, wearable, MARK[bg.name], nil, from)
         end
         Add(L.PVP_MOUNTS, pvp.mounts[side], MOUNT[side])
         local id = "pvp:" .. class

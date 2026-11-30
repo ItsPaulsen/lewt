@@ -1376,13 +1376,24 @@ do
     local mounts = Table("ForeverMounts")
     pvp.mounts = mounts and mounts.items[1] and Sides(mounts.items[1]) or { Alliance = {}, Horde = {} }
     for _, bg in ipairs({ { "WarsongGulch", "Warsong Gulch" }, { "ArathiBasin", "Arathi Basin" }, { "AlteracValley", "Alterac Valley" } }) do
-        local all = { name = bg[2], Alliance = {}, Horde = {} }
+        -- By reputation, Exalted (8) down to Friendly (5): the best first,
+        -- as the loot puts epics over blues. Each item keeps the standing it needs.
+        local all = { name = bg[2], Alliance = {}, Horde = {}, standing = {} }
         local seen = { Alliance = {}, Horde = {} }
+        local levels = {}
         for _, level in ipairs((Table(bg[1]) or {}).items or {}) do
-            local sides = Sides(level, true)
-            for side, ids in pairs(sides) do
-                for _, id in ipairs(ids) do
-                    if not seen[side][id] then seen[side][id] = true; table.insert(all[side], id) end
+            local standing = tonumber(tostring(level.name):match("(%d+)$"))
+            if standing then table.insert(levels, { standing = standing, sides = Sides(level, true) }) end
+        end
+        table.sort(levels, function(a, b) return a.standing > b.standing end)
+        for _, level in ipairs(levels) do
+            for _, side in ipairs({ "Alliance", "Horde" }) do
+                for _, id in ipairs(level.sides[side]) do
+                    if not seen[side][id] then
+                        seen[side][id] = true
+                        table.insert(all[side], id)
+                        all.standing[id] = all.standing[id] or level.standing
+                    end
                 end
             end
         end
@@ -1441,7 +1452,12 @@ do
     table.insert(lines, "    mounts = " .. Side(pvp.mounts) .. ",")
     table.insert(lines, "    battlegrounds = {")
     for _, bg in ipairs(pvp.battlegrounds) do
-        table.insert(lines, ("        { name = %s, Alliance = %s, Horde = %s },"):format(Quote(bg.name), List(bg.Alliance), List(bg.Horde)))
+        local standing, ids = {}, {}
+        for id in pairs(bg.standing) do table.insert(ids, id) end
+        table.sort(ids)
+        for _, id in ipairs(ids) do table.insert(standing, ("[%d] = %d"):format(id, bg.standing[id])) end
+        table.insert(lines, ("        { name = %s, Alliance = %s, Horde = %s,"):format(Quote(bg.name), List(bg.Alliance), List(bg.Horde)))
+        table.insert(lines, ("          standing = { %s } },"):format(table.concat(standing, ", ")))
     end
     table.insert(lines, "    },")
     table.insert(lines, "}")
