@@ -67,29 +67,32 @@ lua tests/smoke.lua && luacheck .
 | `UI/Widget.lua` | The widget |
 | `UI/Browser.lua` | The loot window, built on first open |
 | `Data/` | Instances, loot and item links. Generated |
-| `Media/` | Corner and icon images (`scripts/make-corners.py`), Expressway font |
-| `scripts/` | The data job, and the logo |
+| `Media/` | Images and the Expressway font |
+| `scripts/` | The data job, and the image makers |
+| `assets/` | Logo, screenshots, CurseForge text |
 
 ### Data
 
-`scripts/build-data.sh` builds `Data/` from the Forever client's tables ([wago.tools](https://wago.tools)) and AtlasLoot Forever's loot (GPL). Only IDs are stored; the game supplies names, icons and prices.
+`scripts/build-data.sh` builds `Data/` from the Forever client's tables ([wago.tools](https://wago.tools)) and AtlasLoot Forever's loot. Only IDs are stored; the game supplies names, icons and prices.
 
 ```bash
 scripts/build-data.sh "/Applications/World of Warcraft/_forever_/Interface/AddOns"
 ```
 
-Hand-kept lists in `scripts/build-data.lua` cover what the sources miss: merged events (Ring of Law), skipped non-bosses, optional and faction-only bosses, extra drops AtlasLoot lacks, and hidden items (weekly quest items). Portraits for Forever's bosses are in `scripts/portrait-overrides.lua`. A weekly GitHub check opens an issue when Forever's client changes.
+What the sources miss is kept by hand in `scripts/build-data.lua` (merges, pairs, route order, wings, summons, extra drops, hidden items) and `scripts/portrait-overrides.lua`. A weekly check opens an issue when Forever's client changes.
 
 ### Release
 
+Rename **Unreleased** in `CHANGELOG.md` to the version, commit, then:
+
 ```bash
-git tag 0.4.1 && git push --tags
+git tag 0.4.2 && git push origin 0.4.2
 ```
 
-The packager builds "Lewt-0.4.1" and publishes it to GitHub and CurseForge (project 1833099). Tag `0.5.0-beta1` for a beta.
+GitHub and CurseForge get "Lewt-0.4.2". A `-beta1` tag goes out as a beta.
 
 ### Rules
 
-Free and open source, no ads or payments. Uses only what the game gives addons (kill events, money, loot lines), never the combat log or secret values. Automates nothing, sends nothing.
+Free, no ads. Uses only what the game gives addons, never the combat log. Automates nothing, sends nothing.
 
-GPL-2.0-or-later (the loot data comes from AtlasLoot). Expressway is under the SIL Open Font License.
+GPL-2.0-or-later (the loot data comes from AtlasLoot). Expressway: SIL Open Font License.
