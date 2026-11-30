@@ -954,7 +954,7 @@ local function Build()
     local bossRows = {}
     local RenderItems -- defined below
 
-    local WISH_MARK, WISH_EDGE = 8, 3 -- the widget's star (10 on 32) scaled to these 26 portraits
+    local WISH_MARK, WISH_EDGE = 10, 4 -- the widget's star, the same size: smaller didn't read
     local function BossRow(i)
         local row = bossRows[i]
         if row then return row end
@@ -1286,6 +1286,18 @@ local function Build()
         end
     end
 
+    local LABEL_GAP = 3 -- under a group's label, before its first item
+    local groupLabels = {}
+    local function GroupLabel(i)
+        if not groupLabels[i] then
+            local label = itemList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            label:SetJustifyH("LEFT")
+            label:SetWordWrap(false)
+            groupLabels[i] = label
+        end
+        return groupLabels[i]
+    end
+
     local function ItemRow(i)
         local row = itemRows[i]
         if row then return row end
@@ -1475,6 +1487,7 @@ local function Build()
         -- A boss folded from several (Ring of Law, the Lost Dwarves): a group
         -- per one who drops it, in the loot's order, then what they share.
         local from = boss and boss.from
+        local groupNames = {} -- group index -> who drops it, a label over it
         if from then
             local byName, names, shared = {}, {}, {}
             for _, itemID in ipairs(Loot(selected, selectedBoss)) do
@@ -1488,8 +1501,11 @@ local function Build()
                     end
                 end
             end
-            groups = {}
-            for _, name in ipairs(names) do table.insert(groups, byName[name]) end
+            groups, groupNames = {}, {}
+            for i, name in ipairs(names) do
+                table.insert(groups, byName[name])
+                groupNames[i] = name
+            end
             table.insert(groups, shared)
         end
         -- A lone recipe isn't a group of its own: it joins the other extras,
@@ -1513,9 +1529,24 @@ local function Build()
             table.insert(groups, had)
         end
         local loot, itemY, y = {}, {}, 0
-        for _, group in ipairs(groups) do
+        local labelIndex = 0
+        for g, group in ipairs(groups) do
             if #group > 0 then
                 if #loot > 0 then y = y + GROUP_GAP end -- the space before a group
+                -- Who drops this group: their name over it, white as boss names
+                -- are, in line with the icons, a little space under it.
+                if groupNames[g] then
+                    labelIndex = labelIndex + 1
+                    local label = GroupLabel(labelIndex)
+                    ns.StyleText(label, "value", style, colors)
+                    label:SetHeight(style.line)
+                    label:SetText(groupNames[g])
+                    label:ClearAllPoints()
+                    label:SetPoint("TOPLEFT", (ITEM_ROW_H - ITEM_ICON) / 2, -y)
+                    label:SetPoint("RIGHT", -ROW_INSET, 0)
+                    label:Show()
+                    y = y + style.line + LABEL_GAP
+                end
                 for _, itemID in ipairs(group) do
                     table.insert(loot, itemID)
                     itemY[#loot] = y
@@ -1523,6 +1554,7 @@ local function Build()
                 end
             end
         end
+        for i = labelIndex + 1, #groupLabels do groupLabels[i]:Hide() end
         local function RowY(i) return itemY[i] end
         -- While searching, items that don't match dim, unless the instance or
         -- boss itself is what matched.
@@ -1559,9 +1591,7 @@ local function Build()
                 row.name:SetText("")
             end
             row:EnableMouse(name ~= nil)
-            -- In a boss folded from several, who drops it after the slot.
-            local dropper = from and from[itemID]
-            row.slot:SetText(dropper and (SlotText(itemID) .. "  ·  " .. dropper) or SlotText(itemID))
+            row.slot:SetText(SlotText(itemID))
 
             -- The border shows the item's quality, grey and white included. White
             -- (common) is at 60%, so the plainest items don't outshine the rest.
