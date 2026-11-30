@@ -4,6 +4,8 @@
 
 A light dungeon and raid tracker for WoW Forever. One window holds every dungeon's loot, and a small widget follows your run.
 
+[Get Lewt on CurseForge](https://www.curseforge.com/wow/addons/lewt-forever)
+
 <img src="assets/readme/loot-window.png" alt="The loot window" width="838">
 
 ## The loot window
