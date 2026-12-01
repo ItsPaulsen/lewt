@@ -18,7 +18,7 @@ A light dungeon and raid tracker for WoW Forever. One window holds every dungeon
 - **Set pieces, book halves and Darkmoon aces:** click to show the rest.
 - **Shift-click** links an item, **Ctrl-click** tries it on, hold **Shift** to compare.
 - **Categories:** the box at the top of the list switches between **Dungeons & Raids**, **PvP** (per class, your faction's honor sets, armour, weapons, battleground rewards and mounts) and **Undermine Reals** (what the Real vendor sells, by price, then by kind). The search covers the category you're in.
-- **Wishlist:** hover an item and click its star (or Alt-click it in a boss's loot). The **★** by the window's controls gathers them from every category, and the widget marks bosses that drop one.
+- **Wishlist:** hover an item and click its star (or Alt-click it in a boss's loot). The **★** by the window's controls gathers them from every category, and the widget marks bosses that drop one. When one drops, Lewt's notice names it.
 - **↙** makes the window compact.
 
 ## The widget
@@ -29,7 +29,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 
 - **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
 - **Rares** sit in their own row: faded until seen alive, then lit.
-- **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used.
+- **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used. Beat your best and Lewt says so.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.
 - **Tarnished Undermine Real:** when a boss that drops one dies, the middle of the screen says **Lewt** over the Real's name, until you loot it. Not for a boss you've looted today, or at the cap. Turn it off with **Undermine Real reminder** at the bottom of the loot window.
 - **↺** starts the run over. Lewt also does this itself when a boss you've killed dies again (the dungeon was reset).

@@ -2,6 +2,7 @@
 -- other gear). Star them in the loot window, or Alt-click in the loot strip;
 -- the widget marks the bosses that can drop one.
 local _, ns = ...
+local L = ns.L
 
 local function Items()
     ns.charDB.wish = ns.charDB.wish or {}
@@ -40,6 +41,22 @@ end
 local function GearChanged() ns.Fire("WISHLIST_CHANGED") ns.Fire("RUN_UPDATED") end
 ns.On("BAG_UPDATE_DELAYED", GearChanged)
 ns.On("PLAYER_EQUIPMENT_CHANGED", GearChanged)
+
+-- A starred item you don't have yet just dropped (on a corpse or in a
+-- roll): Lewt's notice names it, once per run.
+local alerted, alertedRun = {}, nil
+function ns.WishDropped(itemID)
+    if not itemID or not ns.IsNeededWish(itemID) or not ns.ShowNotice then return end
+    local run = ns.CurrentRun()
+    if run ~= alertedRun then alerted, alertedRun = {}, run end
+    if alerted[itemID] then return end
+    alerted[itemID] = true
+    local Info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local name, _, quality = Info(itemID)
+    local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
+    name = name or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)) or L.WISHLIST
+    ns.ShowNotice(color and color.hex and (color.hex .. name .. "|r") or name)
+end
 
 function ns.HasWishes()
     return next(Items()) ~= nil

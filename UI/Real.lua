@@ -68,8 +68,8 @@ message:SetSize(600, 50)
 message:SetPoint("CENTER", 0, 180)
 message:SetFrameStrata("HIGH")
 message:Hide()
--- Two lines, centred: "Lewt" (the verb, and the name) in the accent over the
--- Real, in its quality colour.
+-- Two lines, centred: "Lewt" (the verb, and the name) in white over the line
+-- that matters, in its colour (an item's quality, the accent for a best).
 message.title = message:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 message.title:SetPoint("BOTTOM", message, "CENTER", 0, 2)
 message.text = message:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
@@ -91,26 +91,33 @@ local function Hide()
     end
 end
 
+-- Lewt's notice: a heading ("Lewt": loot it, or what happened: "New best")
+-- over one line (an item, a time), in the middle of the screen, silent, gone
+-- after a while. The Real reminder, a starred drop and a new best use it.
+function ns.ShowNotice(text, heading)
+    -- Lewt's font, with a thin outline so it reads over any scenery; the
+    -- heading a size under the line.
+    local font, size = message.text:GetFont()
+    if font then
+        message.title:SetFont(ns.STYLE_FONT or font, ns.STYLE_FONT and 15 or size - 2, "OUTLINE")
+        message.text:SetFont(ns.STYLE_FONT or font, ns.STYLE_FONT and 18 or size, "OUTLINE")
+    end
+    message.title:SetTextColor(1, 1, 1) -- white: the line under it has the colour
+    message.title:SetText(heading or L.REAL_LEWT)
+    message.text:SetText(text)
+    message:SetAlpha(1)
+    message:Show()
+    if hideTimer then hideTimer:Cancel() end
+    hideTimer = C_Timer.NewTimer and C_Timer.NewTimer(SHOWN_FOR, Hide)
+end
+
 local function Show()
     local info = Info()
     local quality = info and ns.Plain(info.quality)
     local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     local name = RealName()
     if color then name = color.hex and (color.hex .. name .. "|r") or name end
-    -- Lewt's font, with a thin outline so it reads over any scenery; the
-    -- heading a size under the Real.
-    local font, size = message.text:GetFont()
-    if font then
-        message.title:SetFont(ns.STYLE_FONT or font, ns.STYLE_FONT and 15 or size - 2, "OUTLINE")
-        message.text:SetFont(ns.STYLE_FONT or font, ns.STYLE_FONT and 18 or size, "OUTLINE")
-    end
-    message.title:SetTextColor(unpack(ns.ACCENT))
-    message.title:SetText(L.REAL_LEWT)
-    message.text:SetText(name)
-    message:SetAlpha(1)
-    message:Show()
-    if hideTimer then hideTimer:Cancel() end
-    hideTimer = C_Timer.NewTimer and C_Timer.NewTimer(SHOWN_FOR, Hide)
+    ns.ShowNotice(name)
 end
 
 -- The oldest kill still waiting for its Real, for the tests.

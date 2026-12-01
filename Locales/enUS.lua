@@ -17,6 +17,7 @@ L.GOLD_SUMMARY = "Gold"
 L.REAL = "Undermine Real" -- as Lewt says it, without "Tarnished"
 L.REAL_REMINDER = "Undermine Real reminder"
 L.MINIMAP_BUTTON = "Minimap button"
+L.NEW_BEST = "New best"
 L.REAL_LEWT = "Lewt" -- over the Real: the verb (slang for loot), and our name
 L.WISHLIST = "Wishlist"
 L.WISH_EMPTY = "Star an item to collect it here."

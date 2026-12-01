@@ -7,6 +7,7 @@
 -- loot. WoW Forever closes the combat log to addons, so Lewt never reads it.
 local _, ns = ...
 
+local L = ns.L
 local Plain, Now = ns.Plain, ns.Now
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
@@ -461,6 +462,13 @@ local function CheckComplete(run)
     if run.startedAt and took > 0 then
         local best = ns.db.best[dataID]
         if not best or took < best then ns.db.best[dataID] = took end
+        -- Faster than the best so far (not a first clear): Lewt's notice.
+        if best and took < best and ns.ShowNotice then
+            local c = ns.ACCENT -- Lewt's bronze
+            local text = ns.FormatDuration(took) -- under "New best"
+            local function Byte(v) return math.floor(v * 255 + 0.5) end
+            ns.ShowNotice(c and ("|cff%02x%02x%02x%s|r"):format(Byte(c[1]), Byte(c[2]), Byte(c[3]), text) or text, L.NEW_BEST)
+        end
     end
 end
 
@@ -652,6 +660,7 @@ ns.On("LOOT_OPENED", function() lootOpen = true end)
 -- loot table, so trash loot and other bosses' items don't mix in.
 -- run.drops[kill key] = { item IDs }.
 local function NoteDrop(itemID)
+    if ns.WishDropped then ns.WishDropped(itemID) end -- starred: say so
     local run = ns.CurrentRun()
     local data, dataID = ns.InstanceData(run), ns.DataID(run)
     if not data or not itemID then return end

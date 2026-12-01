@@ -547,12 +547,28 @@ Fire("PLAYER_ENTERING_WORLD")
 ns.ResetRun()
 Check(ns.InstancesThisHour() == 1, "coming back, or starting over with ↺, doesn't count")
 do
+    local notices = {}
+    local show = ns.ShowNotice
+    ns.ShowNotice = function(text, heading) table.insert(notices, (heading or "") .. " " .. text) end
+    ns.db.best[36] = 900 -- an earlier, slower clear
     local fullRun = ns.CurrentRun()
     fullRun.startedAt = now - 600
     for _, id in ipairs({ 2741, 2742, 2743, 2745, 2744, 2747, 2746 }) do
         Fire("ENCOUNTER_END", id, "Boss", 1, 5, 1)
     end
     Check(ns.db.best[36] == 600, "a cleared run sets the dungeon's best time")
+    Check(#notices == 1 and notices[1]:find("New best", 1, true), "beating the best says so")
+    -- A starred item dropping (on a corpse or in a roll) says so, once.
+    notices = {}
+    ns.ToggleWish(273289)
+    GetNumLootItems = function() return 1 end
+    GetLootSlotLink = function() return "|Hitem:273289::|h[Ogre Loincloth]|h" end
+    Fire("LOOT_READY")
+    Fire("LOOT_READY")
+    Check(#notices == 1, "a starred drop says so, once a run")
+    ns.ToggleWish(273289)
+    GetNumLootItems, GetLootSlotLink = nil, nil
+    ns.ShowNotice = show
 end
 ns.db.entries = { now - 3000, now - 2000, now - 1000, now - 500, now - 100 }
 local count, cap, nextFree = ns.InstancesThisHour()

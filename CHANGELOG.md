@@ -1,9 +1,11 @@
 **Unreleased**
+- When an item on your wishlist drops (on a corpse or in a roll), Lewt's notice names it.
+- Finishing a run faster than your best: "New best" in Lewt's notice.
 - Boss tooltips: "Killed +7:30" (time into the run) instead of "Killed at 7:30".
 - Scarlet Monastery finds your wing from its mobs and rooms too.
 - Dire Maul knows your wing from the door you came in by, as Stratholme does.
 - A Real looted after the reminder faded, or after two kills in a row, still counts for the right boss.
-- The Real reminder reads "Lewt" over "Undermine Real", with a thin outline.
+- The Real reminder reads "Lewt" (white) over "Undermine Real", with a thin outline.
 - Boss tooltips no longer say whether you've looted the Real; the reminder covers it.
 
 **0.6.1**
