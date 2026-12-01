@@ -1,3 +1,6 @@
+**Unreleased**
+- The search covers every category at once: dungeons, raids, PvP and Undermine Reals, each under its own header. Clicking a result opens its category.
+
 **0.7.0**
 - When an item on your wishlist drops (on a corpse or in a roll), Lewt's notice names it.
 - Finishing a run faster than your best: "New best" over the time.

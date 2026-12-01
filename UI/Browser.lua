@@ -617,19 +617,23 @@ local function Build()
         "Scholomance", "Stratholme: Living", "Stratholme: Undead", "The Shaper's Terrace",
     }
     -- The categories the list switches between (its top header): Dungeons
-    -- (and raids), PvP. More can join (professions, collections).
+    -- (and raids), PvP, Undermine Reals. Each: its names, where its last pick
+    -- is kept, and (PvP, Reals) its list.
     local CATEGORIES = {
-        { key = "dungeons", name = L.CAT_PVE, short = L.CAT_PVE_SHORT },
-        { key = "pvp", name = L.PVP, short = L.PVP },
-        { key = "reals", name = L.CAT_REALS, short = L.CAT_REALS_SHORT },
+        dungeons = { key = "dungeons", name = L.CAT_PVE, short = L.CAT_PVE_SHORT, last = "browserInstance" },
+        pvp = { key = "pvp", name = L.PVP, short = L.PVP, last = "browserPvP", list = function() return ns.PvPOrder() end },
+        reals = { key = "reals", name = L.CAT_REALS, short = L.CAT_REALS_SHORT, last = "browserReals",
+            list = function() return ns.RealsOrder() end },
     }
+    CATEGORIES[1], CATEGORIES[2], CATEGORIES[3] = CATEGORIES.dungeons, CATEGORIES.pvp, CATEGORIES.reals -- menu order
     local function Category()
-        return (ns.db.category == "pvp" or ns.db.category == "reals") and ns.db.category or "dungeons"
+        return CATEGORIES[ns.db.category or ""] and ns.db.category or "dungeons"
     end
-    -- Per category: its class list (PvP, Reals), its last pick, its search hint.
-    local CLASS_ORDER = { pvp = function() return ns.PvPOrder() end, reals = function() return ns.RealsOrder() end }
-    local LAST_KEY = { dungeons = "browserInstance", pvp = "browserPvP", reals = "browserReals" }
-    local SEARCH_HINT = { dungeons = "SEARCH", pvp = "SEARCH_PVP", reals = "SEARCH_REALS" }
+    -- An entry's category, by its ID.
+    local function CategoryOfID(id)
+        local prefix = type(id) == "string" and id:match("^(%a+):")
+        return prefix == "pvp" and "pvp" or prefix == "real" and "reals" or "dungeons"
+    end
 
     local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level
     local function DungeonSections()
@@ -660,10 +664,23 @@ local function Build()
     end
     -- The list's sections in the chosen category; PvP: the classes, yours first.
     local classSections = {}
+    local searchSections
+    local query = "" -- the search, lower case (filled in below)
     local function Sections()
+        -- Searching: every category's matches, each under its header.
+        if query ~= "" then
+            if not searchSections then
+                local dungeons = DungeonSections()
+                searchSections = {
+                    { L.DUNGEONS, dungeons[1][2] }, { L.RAIDS, dungeons[2][2] },
+                    { L.PVP, ns.PvPOrder() }, { L.CAT_REALS, ns.RealsOrder() },
+                }
+            end
+            return searchSections
+        end
         local key = Category()
-        if CLASS_ORDER[key] then
-            classSections[key] = classSections[key] or { { nil, CLASS_ORDER[key]() } } -- the classes, no header
+        if CATEGORIES[key].list then
+            classSections[key] = classSections[key] or { { nil, CATEGORIES[key].list() } } -- no header
             return classSections[key]
         end
         return DungeonSections()
@@ -720,7 +737,6 @@ local function Build()
     -- the item's data; the first search asks for all of it, a batch per frame, and
     -- the results fill in as it arrives.
 
-    local query = ""
     local warmed = false
 
     local function Matches(text)
@@ -731,7 +747,14 @@ local function Build()
         return Matches(GetItemName and GetItemName(itemID))
     end
 
+    -- In search results, gear every class lists (PvP weapons, battleground
+    -- rewards, mounts) only under your own class, not nine times over.
+    local myClass = UnitClass and select(2, UnitClass("player"))
     local function BossMatches(instanceID, index, boss)
+        if boss.shared then
+            local entry = ns.Entry(instanceID)
+            if entry and entry.class and entry.class ~= myClass then return false end
+        end
         if Matches(boss.name) then return true end
         for _, itemID in ipairs(Loot(instanceID, index)) do
             if ItemMatches(itemID) then return true end
@@ -920,7 +943,12 @@ local function Build()
         end)
         row:SetScript("OnClick", function(self)
             chosen = self.instanceID
-            ns.db[LAST_KEY[Category()]] = chosen
+            -- A search result from another category: that category, from now on.
+            if CategoryOfID(chosen) ~= Category() then
+                ns.db.category = CategoryOfID(chosen)
+                Layout()
+            end
+            ns.db[CATEGORIES[Category()].last] = chosen
             chosenBoss = nil
             bossScroll:SetVerticalScroll(0)
             itemScroll:SetVerticalScroll(0)
@@ -1847,7 +1875,7 @@ local function Build()
     end
 
     local function UpdatePlaceholder()
-        search.placeholder:SetText(L[SEARCH_HINT[Category()]])
+        search.placeholder:SetText(L.SEARCH) -- the search covers every category
     end
 
     -- To another category: its last pick (or its first entry; in PvP your
@@ -1855,7 +1883,7 @@ local function Build()
     SwitchCategory = function(key)
         ns.db.category = key
         if search:GetText() ~= "" then search:SetText("") end
-        chosen = ns.db[LAST_KEY[Category()]]
+        chosen = ns.db[CATEGORIES[Category()].last]
         if not Inst(chosen) then chosen = Sections()[1][2][1] end
         chosenBoss = nil
         listScroll:SetVerticalScroll(0)
@@ -2141,7 +2169,7 @@ local function Build()
                 Layout()
             end
             chosen = instanceID or chosen
-                or ns.db[LAST_KEY[Category()]]
+                or ns.db[CATEGORIES[Category()].last]
             if chosen ~= WISH and not Inst(chosen) then
                 chosen = Sections()[1][2][1]
             end

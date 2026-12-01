@@ -520,6 +520,12 @@ do -- the PvP category lists the classes, then back to the dungeons
     Check(okSwitch, "switching to PvP draws the window: " .. tostring(errSwitch))
     local listed = ns.Browser.Listed()
     Check(#listed == 9 and tostring(listed[1]):sub(1, 4) == "pvp:", "the PvP category lists the classes")
+    -- The search covers every category: from PvP, a dungeon boss is found.
+    ns.Browser.Search("rhahk")
+    local found = false
+    for _, id in ipairs(ns.Browser.Listed()) do found = found or id == 36 end
+    Check(found, "searching from PvP finds Deadmines' Rhahk'Zor")
+    ns.Browser.Search("")
     local okReals, errReals = pcall(ns.Browser.SwitchCategory, "reals")
     Check(okReals and #ns.Browser.Listed() >= 4, "the Reals category lists the prices: " .. tostring(errReals))
     local dearest = ns.Entry(ns.RealsOrder()[1])

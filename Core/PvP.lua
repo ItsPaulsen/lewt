@@ -78,10 +78,11 @@ local function Build()
     entries, order = {}, {}
     for _, class in ipairs(pvp.classes) do
         local kinds = {}
-        local function Add(name, items, icon, sub, from, art)
+        -- shared: the same for every class (weapons, battlegrounds, mounts).
+        local function Add(name, items, icon, sub, from, art, shared)
             if items and #items > 0 then
                 table.insert(kinds, { name = name, loot = items, icon = icon, sub = sub, from = from,
-                    texture = art and art.texture, classIcon = art and art.class })
+                    texture = art and art.texture, classIcon = art and art.class, shared = shared })
             end
         end
         -- One row per set (its two tiers together); its loot falls into the
@@ -115,7 +116,7 @@ local function Build()
         Add(L.PVP_ARMOR, armor, Pick(armor, Chest), nil, nil, ns.ARMOR_ICON and { texture = ns.ARMOR_ICON[skill] })
         -- Weapons: the Swords skill's icon, as Armor has its armour skill's.
         Add(L.PVP_WEAPONS, pvp.weapons[side], Pick(pvp.weapons[side], Blade), nil, nil,
-            { texture = "Interface\\Icons\\INV_Sword_04" })
+            { texture = "Interface\\Icons\\INV_Sword_04" }, true)
         for _, bg in ipairs(pvp.battlegrounds) do
             local wearable = {}
             for _, id in ipairs(bg[side]) do
@@ -128,9 +129,9 @@ local function Build()
                 local standing = bg.standing and bg.standing[id]
                 from[id] = standing and (_G["FACTION_STANDING_LABEL" .. standing] or STANDING[standing]) or nil
             end
-            Add(bg.name, wearable, MARK[bg.name], nil, from)
+            Add(bg.name, wearable, MARK[bg.name], nil, from, nil, true)
         end
-        Add(L.PVP_MOUNTS, pvp.mounts[side], MOUNT[side])
+        Add(L.PVP_MOUNTS, pvp.mounts[side], MOUNT[side], nil, nil, nil, true)
         local id = "pvp:" .. class
         local names = LOCALIZED_CLASS_NAMES_MALE
         entries[id] = { name = names and names[class] or (class:sub(1, 1) .. class:sub(2):lower()), class = class, pvp = true, bosses = kinds }
