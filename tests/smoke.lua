@@ -592,6 +592,15 @@ ns.charDB.run = nil
 Fire("PLAYER_ENTERING_WORLD")
 Fire("ENCOUNTER_END", 2811, "Rattlegore", 1, 5, 1)
 Check(ns.RealPending() == nil, "a boss already looted today doesn't ask again")
+-- Two kills before looting: each Real goes to the oldest, whenever looted.
+Fire("ENCOUNTER_END", 2804, "Jandice Barov", 1, 5, 1)
+local first = ns.RealPending()
+ns.charDB.reals[realKey] = nil
+Fire("ENCOUNTER_END", 2811, "Rattlegore", 1, 5, 1)
+Fire("CHAT_MSG_CURRENCY", "You receive currency: |Hcurrency:3469:1|h[Tarnished Undermine Real]|h")
+Check(first and ns.RealLootedToday(first) and ns.RealPending() == realKey, "the first Real looted goes to the first kill")
+Fire("CHAT_MSG_CURRENCY", "You receive currency: |Hcurrency:3469:1|h[Tarnished Undermine Real]|h")
+Check(ns.RealPending() == nil and ns.RealLootedToday(realKey), "the second to the second")
 instance.inside = false
 Fire("PLAYER_ENTERING_WORLD")
 

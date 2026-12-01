@@ -75,22 +75,23 @@ message.title:SetPoint("BOTTOM", message, "CENTER", 0, 2)
 message.text = message:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 message.text:SetPoint("TOP", message, "CENTER", 0, -2)
 local hideTimer
-local pending -- the kill key the shown message is about
+-- Kills whose Real is still on the corpse, oldest first. A Real looted goes
+-- to the oldest, however long after the kill (the message fades after a
+-- while; the kill still waits). Cleared on leaving the instance.
+local waiting = {}
 
 local function Hide()
     if hideTimer then hideTimer:Cancel() end
     hideTimer = nil
-    pending = nil
     if message:IsShown() and UIFrameFadeOut then
         UIFrameFadeOut(message, 0.4, message:GetAlpha(), 0)
-        C_Timer.After(0.4, function() if not pending then message:Hide() end end)
+        C_Timer.After(0.4, function() message:Hide() end)
     else
         message:Hide()
     end
 end
 
-local function Show(key)
-    pending = key
+local function Show()
     local info = Info()
     local quality = info and ns.Plain(info.quality)
     local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
@@ -112,8 +113,8 @@ local function Show(key)
     hideTimer = C_Timer.NewTimer and C_Timer.NewTimer(SHOWN_FOR, Hide)
 end
 
--- What's pending, for the tests.
-function ns.RealPending() return pending end
+-- The oldest kill still waiting for its Real, for the tests.
+function ns.RealPending() return waiting[1] end
 
 ns.On("ENCOUNTER_END", function(encounterID, _, _, _, success)
     encounterID, success = ns.Plain(encounterID), ns.Plain(success)
@@ -127,15 +128,24 @@ ns.On("ENCOUNTER_END", function(encounterID, _, _, _, success)
     if not boss or not ns.HasReal(run.instanceID, boss) then return end
     local key = ns.KillKey(hit[1], index)
     if ns.RealLootedToday(key) or Capped() then return end
-    Show(key)
+    for _, k in ipairs(waiting) do if k == key then return end end
+    table.insert(waiting, key)
+    Show()
 end)
 
 -- "You receive currency: [Tarnished Undermine Real]": looted.
 ns.On("CHAT_MSG_CURRENCY", function(text)
     text = ns.Plain(text)
     if type(text) ~= "string" or not text:find("currency:" .. CURRENCY .. ":", 1, true) then return end
-    if pending then
-        Looted()[pending] = DayEnds()
+    local key = table.remove(waiting, 1)
+    if key then Looted()[key] = DayEnds() end
+    if #waiting == 0 then Hide() end -- the message goes once nothing waits
+end)
+
+-- Out of the instance: whatever wasn't looted stays on its corpse.
+ns.On("PLAYER_ENTERING_WORLD", function()
+    if not IsInInstance() then
+        wipe(waiting)
         Hide()
     end
 end)
