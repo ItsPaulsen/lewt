@@ -1,4 +1,5 @@
 **Unreleased**
+- Boss tooltips: "Killed +7:30" (time into the run) instead of "Killed at 7:30".
 - Scarlet Monastery finds your wing from its mobs and rooms too.
 - Dire Maul knows your wing from the door you came in by, as Stratholme does.
 - A Real looted after the reminder faded, or after two kills in a row, still counts for the right boss.
