@@ -31,7 +31,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 - **Rares** sit in their own row: faded until seen alive, then lit.
 - **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.
-- **Tarnished Undermine Real:** when a boss that drops one dies, a line in the middle of the screen says to loot it, until you do. Not for a boss you've looted today, or at the cap. Turn it off with **Undermine Real reminder** at the bottom of the loot window.
+- **Tarnished Undermine Real:** when a boss that drops one dies, the middle of the screen says **Lewt** over the Real's name, until you loot it. Not for a boss you've looted today, or at the cap. Turn it off with **Undermine Real reminder** at the bottom of the loot window.
 - **↺** starts the run over. Lewt also does this itself when a boss you've killed dies again (the dungeon was reset).
 - **Wings** (Dire Maul, Scarlet Monastery, Blackrock Spire, Stratholme) count as dungeons of their own.
 

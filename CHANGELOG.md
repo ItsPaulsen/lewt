@@ -1,3 +1,7 @@
+**Unreleased**
+- The Real reminder reads "Lewt" over the Real's name, with a thin outline.
+- Boss tooltips no longer say whether you've looted the Real; the reminder covers it.
+
 **0.6.1**
 - A minimap button, for setups that hide the AddOns button (some minimap addons do); turn it off with "Minimap button" in the loot window.
 

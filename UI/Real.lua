@@ -61,12 +61,16 @@ end
 -- The message -----------------------------------------------------------------------
 
 local message = CreateFrame("Frame", nil, UIParent)
-message:SetSize(600, 30)
+message:SetSize(600, 50)
 message:SetPoint("CENTER", 0, 180)
 message:SetFrameStrata("HIGH")
 message:Hide()
+-- Two lines, centred: "Lewt" (the verb, and the name) in the accent over the
+-- Real, in its quality colour.
+message.title = message:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+message.title:SetPoint("BOTTOM", message, "CENTER", 0, 2)
 message.text = message:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-message.text:SetPoint("CENTER")
+message.text:SetPoint("TOP", message, "CENTER", 0, -2)
 local hideTimer
 local pending -- the kill key the shown message is about
 
@@ -89,9 +93,16 @@ local function Show(key)
     local color = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
     local name = RealName()
     if color then name = color.hex and (color.hex .. name .. "|r") or name end
-    local font, _, flags = message.text:GetFont()
-    if ns.STYLE_FONT and font then message.text:SetFont(ns.STYLE_FONT, 18, flags) end
-    message.text:SetText(L.REAL_LOOT:format(name))
+    -- Lewt's font, with a thin outline so it reads over any scenery; the
+    -- heading a size under the Real.
+    local font, size = message.text:GetFont()
+    if font then
+        message.title:SetFont(ns.STYLE_FONT or font, ns.STYLE_FONT and 15 or size - 2, "OUTLINE")
+        message.text:SetFont(ns.STYLE_FONT or font, ns.STYLE_FONT and 18 or size, "OUTLINE")
+    end
+    message.title:SetTextColor(unpack(ns.ACCENT))
+    message.title:SetText(L.REAL_LEWT)
+    message.text:SetText(name)
     message:SetAlpha(1)
     message:Show()
     if hideTimer then hideTimer:Cancel() end
