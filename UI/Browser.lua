@@ -604,7 +604,7 @@ local function Build()
         settings:Hide()
         local applySettings = ns.CreateChrome(settings, nil, 3)
         settings.title = settings:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        settings.title:SetPoint("TOPLEFT", ROW_INSET, 0)
+        settings.title:SetPoint("TOPLEFT", ROW_INSET, -PAD / 2) -- a little in from the top, as from the side
         settings.title:SetHeight(CONTROL_H)
         function gear.Tint()
             local open, hover = settings:IsShown(), gear:IsMouseOver()
@@ -620,7 +620,7 @@ local function Build()
             settings.title:SetText(L.SETTINGS)
             -- No divider: the heading is a row like the others, one row's
             -- step over the first setting.
-            local y, widest = CONTROL_H, settings.title:GetStringWidth() or 0
+            local y, widest = PAD / 2 + CONTROL_H, settings.title:GetStringWidth() or 0
             for _, row in ipairs(checkboxes) do
                 if row ~= levelToggle and (row ~= minimapToggle or ns.MinimapAvailable()) then
                     row:SetParent(settings)
@@ -634,7 +634,7 @@ local function Build()
                     if row ~= levelToggle then row:Hide() end
                 end
             end
-            settings:SetSize(math.ceil(widest) + 2 * ROW_INSET, y)
+            settings:SetSize(math.ceil(widest) + 2 * ROW_INSET, y + PAD / 2)
             settings:ClearAllPoints()
             settings:SetPoint("BOTTOMRIGHT", gear, "TOPRIGHT", 0, GAP / 2)
             settings:Show()
