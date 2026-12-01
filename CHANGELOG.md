@@ -1,6 +1,6 @@
-**Unreleased**
-- The loot window's bottom bar: the search on the left, a ⚙ on the right that opens the settings.
+**0.7.1**
 - The search covers every category at once: dungeons, raids, PvP and Undermine Reals, each under its own header. Clicking a result opens its category.
+- The loot window's bottom bar: the search on the left, a ⚙ on the right that opens the settings.
 
 **0.7.0**
 - When an item on your wishlist drops (on a corpse or in a roll), Lewt's notice names it.
