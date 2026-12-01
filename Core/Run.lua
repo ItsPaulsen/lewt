@@ -247,6 +247,13 @@ local WING_ROOMS = {
     ["the hoard"] = "Stratholme: Living", ["the crimson throne"] = "Stratholme: Living",
     ["elders' square"] = "Stratholme: Undead", ["the gauntlet"] = "Stratholme: Undead",
     ["slaughter square"] = "Stratholme: Undead", ["the slaughter house"] = "Stratholme: Undead",
+    ["chamber of atonement"] = "Scarlet Monastery: Graveyard", ["forlorn cloister"] = "Scarlet Monastery: Graveyard",
+    ["honor's tomb"] = "Scarlet Monastery: Graveyard",
+    ["huntsman's cloister"] = "Scarlet Monastery: Library", ["gallery of treasures"] = "Scarlet Monastery: Library",
+    ["athenaeum"] = "Scarlet Monastery: Library",
+    ["training grounds"] = "Scarlet Monastery: Armory", ["footman's armory"] = "Scarlet Monastery: Armory",
+    ["crusader's armory"] = "Scarlet Monastery: Armory", ["hall of champions"] = "Scarlet Monastery: Armory",
+    ["chapel gardens"] = "Scarlet Monastery: Cathedral", ["crusader's chapel"] = "Scarlet Monastery: Cathedral",
 }
 
 -- The door: where you were just before entering. Stratholme's and Dire
@@ -540,6 +547,17 @@ local WING_SIGNS = {
     ["Dire Maul: West"] = { "Petrified Treant", "Ironbark Protector", "Eldreth ", "Arcane Aberration",
         "Mana Remnant", "Residual Monstrosity" },
     ["Dire Maul: North"] = { "Gordok " },
+    -- Scarlet Monastery: each wing's own Scarlets (Myrmidons, Defenders,
+    -- Chaplains and Monks guard more than one: not signs). Its four doors sit
+    -- in one hall, a few yards apart, so the door can't tell them.
+    ["Scarlet Monastery: Graveyard"] = { "Scarlet Sentry", "Scarlet Scryer", "Scarlet Torturer",
+        "Unfettered Spirit", "Anguished Dead", "Haunting Phantasm" },
+    ["Scarlet Monastery: Library"] = { "Scarlet Gallant", "Scarlet Beastmaster", "Scarlet Diviner",
+        "Scarlet Adept", "Scarlet Tracking Hound" },
+    ["Scarlet Monastery: Armory"] = { "Scarlet Soldier", "Scarlet Evoker", "Scarlet Guardsman",
+        "Scarlet Protector", "Scarlet Conjuror" },
+    ["Scarlet Monastery: Cathedral"] = { "Scarlet Sorcerer", "Scarlet Wizard", "Scarlet Centurion",
+        "Scarlet Champion", "Scarlet Abbot" },
 }
 -- A new run for another wing of the same dungeon, started now: its first
 -- kill (a boss, or a mob found only there) has just happened.

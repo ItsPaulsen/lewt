@@ -569,6 +569,11 @@ Check(ns.WingOfSubzone(229, "Area 26683") == nil, "a subzone both Spire wings sh
 Check(ns.WingOfSubzone(229, "Area 26718") == 229001, "a subzone only Lower Blackrock Spire has names it")
 Check(ns.WingOfSubzone(229, "The Rookery") == 229002, "The Rookery, by name, is Upper Blackrock Spire")
 
+-- Scarlet Monastery: a wing's own mobs and rooms name it; shared Scarlets don't.
+Check(ns.WingSignOf({ instanceID = 189 }, "Scarlet Torturer") == 189003, "a Scarlet Torturer means the Graveyard")
+Check(ns.WingSignOf({ instanceID = 189 }, "Scarlet Myrmidon") == nil, "a Scarlet Myrmidon (more than one wing) means nothing")
+Check(ns.WingOfSubzone(189, "Athenaeum") == 189004, "the Athenaeum is the Library")
+
 -- Stratholme's doors: coming in by the main gate is Living, by the service
 -- entrance Undead; from far off, neither.
 ns.SetOutside({ 1960, 700, 0 })
