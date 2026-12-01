@@ -66,7 +66,8 @@ local function Build()
     -- for names and from the right for level ranges.
     local SIDE_INNER_W = SIDEBAR_W - 2 * PAD
     local SIDE_TEXT_X = PAD + ROW_INSET
-    local SIDE_TEXT_RIGHT = PAD + ROW_INSET
+    -- (Row text ends SIDE_TEXT_X in from the right too.)
+    local wideBy = 0 -- extra loot width while the wishlist hides the sidebar (Layout)
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
     local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
@@ -83,7 +84,6 @@ local function Build()
     local FALLBACK_ICON = ns.QUESTION_ICON -- an item icon the game hasn't sent yet
     local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local GetItemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
-    local GetItemName = C_Item and C_Item.GetItemNameByID
 
     local style, colors -- the active Lewt style, refreshed on show
 
@@ -96,7 +96,7 @@ local function Build()
     local function SideWidth() return ns.db.compact and compactW or SIDEBAR_W end
     local function BossWidth() return ns.db.compact and COMPACT_BOSS_W or BOSS_W end
     local function BossRowHeight() return ns.db.compact and ROW_H or BOSS_ROW_H end
-    local function ItemWidth() return ns.db.compact and COMPACT_ITEM_W or ITEM_W end
+    local function ItemWidth() return (ns.db.compact and COMPACT_ITEM_W or ITEM_W) + wideBy end
     local function Height() return ns.db.compact and COMPACT_H or H end
 
     -- Frame ----------------------------------------------------------------------
@@ -173,18 +173,38 @@ local function Build()
 
     -- The wishlist: a ★ beside the compact button, boxed the same. An outline
     -- normally; filled in the accent, its border too, while the wishlist is
-    -- open. Its click is set up with the list.
+    -- open. Its click is set up with the list. With starred items you don't
+    -- have yet, their count follows the star, a size down, in the star's
+    -- colour, and the box widens to hold it (the same inset both ends).
     local wishButton = CreateFrame("Button", nil, frame)
+    wishButton.iconSize, wishButton.countGap = 12, 3 -- (fields: Build is at Lua's 200-locals limit)
     wishButton:SetSize(CONTROL_H, CONTROL_H)
     wishButton:SetPoint("RIGHT", collapse, "LEFT", -GAP, 0)
     wishButton.icon = wishButton:CreateTexture(nil, "ARTWORK")
-    wishButton.icon:SetSize(12, 12)
+    wishButton.icon:SetSize(wishButton.iconSize, wishButton.iconSize)
     wishButton.icon:SetPoint("CENTER")
+    wishButton.count = wishButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    wishButton.count:SetPoint("LEFT", wishButton.icon, "RIGHT", wishButton.countGap, 0)
     local ApplyWishBox = ns.CreateChrome(wishButton, nil, 3)
     local wishOpen = false
     local function TintWish(hover)
+        local tint = (wishOpen and colors.title) or (hover and colors.value) or colors.label
         wishButton.icon:SetTexture(wishOpen and ns.STAR_FILLED or ns.STAR)
-        wishButton.icon:SetVertexColor(unpack((wishOpen and colors.title) or (hover and colors.value) or colors.label))
+        wishButton.icon:SetVertexColor(unpack(tint))
+        local count = ns.NeededWishCount()
+        local inset = (CONTROL_H - wishButton.iconSize) / 2
+        wishButton.icon:ClearAllPoints()
+        wishButton.count:SetShown(count > 0)
+        if count > 0 then
+            ns.StyleText(wishButton.count, "label", style, colors, style.fontSize - 1)
+            wishButton.count:SetTextColor(unpack(tint))
+            wishButton.count:SetText(count)
+            wishButton.icon:SetPoint("LEFT", inset, 0)
+            wishButton:SetWidth(inset + wishButton.iconSize + wishButton.countGap + (wishButton.count:GetStringWidth() or 0) + inset)
+        else
+            wishButton.icon:SetPoint("CENTER")
+            wishButton:SetWidth(CONTROL_H)
+        end
         ApplyWishBox(style, (wishOpen and colors.title) or (hover and BORDER_HOVER) or BORDER_REST, SEARCH_BG)
     end
     wishButton:SetScript("OnEnter", function(self)
@@ -586,6 +606,10 @@ local function Build()
     Checkbox("REAL_REMINDER",
         function() return ns.db.realReminder ~= false end,
         function(on) ns.db.realReminder = on end)
+    -- "Drops from" on item tooltips (on by default; Core/Sources.lua).
+    Checkbox("ITEM_SOURCES",
+        function() return ns.db.itemSources ~= false end,
+        function(on) ns.db.itemSources = on end)
     -- "Minimap button": only where a minimap button can be made (Core/Slash.lua).
     local minimapToggle = Checkbox("MINIMAP_BUTTON",
         function() return ns.db.minimapButton ~= false end,
@@ -837,8 +861,10 @@ local function Build()
         return text and text:lower():find(query, 1, true) ~= nil
     end
 
+    -- An item matches by its name, slot or kind ("gloves", "cloth",
+    -- "trinket", "boe"); see ns.ItemSearchText.
     local function ItemMatches(itemID)
-        return Matches(GetItemName and GetItemName(itemID))
+        return Matches(ns.ItemSearchText(itemID))
     end
 
     -- In search results, gear every class lists (PvP weapons, battleground
@@ -893,7 +919,7 @@ local function Build()
         for _, bosses in pairs(ns.LOOT) do
             for _, loot in ipairs(bosses) do
                 for _, itemID in ipairs(loot) do
-                    if not GetItemName(itemID) then table.insert(ids, itemID) end
+                    if not GetItemInfo(itemID) then table.insert(ids, itemID) end
                 end
             end
         end
@@ -901,7 +927,7 @@ local function Build()
             for _, id in ipairs(ids2) do
                 for _, kind in ipairs(ns.Entry(id).bosses) do
                     for _, itemID in ipairs(kind.loot) do
-                        if not GetItemName(itemID) then table.insert(ids, itemID) end
+                        if not GetItemInfo(itemID) then table.insert(ids, itemID) end
                     end
                 end
             end
@@ -1009,7 +1035,7 @@ local function Build()
             row.name:SetJustifyH("CENTER")
         else
             row.name:SetPoint("LEFT", SIDE_TEXT_X, 0)
-            row.name:SetPoint("RIGHT", -SIDE_TEXT_RIGHT, 0)
+            row.name:SetPoint("RIGHT", -SIDE_TEXT_X, 0)
             row.name:SetJustifyH("LEFT")
         end
     end
@@ -1080,6 +1106,7 @@ local function Build()
     switch.chevron:SetTexture(ns.CHEVRON_DOWN)
     local applySwitch = ns.CreateChrome(switch, nil, 3)
     local menu = CreateFrame("Frame", nil, frame)
+    switch.menu = menu -- (Layout closes it)
     menu:SetFrameLevel(frame:GetFrameLevel() + 40)
     menu:EnableMouse(true)
     menu:Hide()
@@ -1397,7 +1424,14 @@ local function Build()
                 row.name:SetPoint("LEFT", nameX, 0)
             end
             row.tag:SetShown(boss.rare == true)
-            local wished = #ns.WishedLoot(boss.dataID or selected, boss.index or index, true) > 0
+            -- Starred loot of its own (a shared drop stars no boss); in the
+            -- wishlist, every boss there is for what you starred.
+            local wished
+            if selected == WISH then
+                wished = #ns.WishedLoot(boss.dataID, boss.index, true) > 0
+            else
+                wished = ns.BossMarked(selected, index)
+            end
             row.wish:SetShown(wished and not compact)
             row.wishBack:SetShown(wished and not compact)
             row.wishEnd:SetShown(wished and compact)
@@ -1550,6 +1584,7 @@ local function Build()
     end
 
     local TIP_INDENT = 48 -- an item tooltip above its row starts this far in from the name
+    local UNUSABLE_A = 0.4 -- gear your class can't use, as a killed boss fades on the widget
     -- The game decides on a comparison ("Equipped") when an item's tooltip
     -- is filled in: with auto-compare off, only if Shift is down right then.
     -- Bags and AtlasLoot fill it again when a modifier changes, so pressing
@@ -1780,11 +1815,17 @@ local function Build()
         -- several, then the other extras above, books among them (Knot
         -- Thimblejack's Cache: the patterns, then Gordok Ogre Suit and Ogre
         -- Tannin; The Beast: its book with the quest items).
+        -- While searching, only the items that match show, unless the
+        -- instance or boss itself is what matched (then all its loot).
+        local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
+        local function Listed(itemID)
+            return not absent[itemID] and (allLit or ItemMatches(itemID))
+        end
         local groups = { {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
         for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             order[itemID] = position
-            if not absent[itemID] then
+            if Listed(itemID) then
                 local group = ns.ItemGroup(itemID)
                 table.insert(groups[group], itemID)
             end
@@ -1796,7 +1837,7 @@ local function Build()
         if from then
             local byName, names, shared = {}, {}, {}
             for _, itemID in ipairs(Loot(selected, selectedBoss)) do
-                if not absent[itemID] then
+                if Listed(itemID) then
                     local name = from[itemID]
                     if name then
                         if not byName[name] then byName[name] = {}; table.insert(names, name) end
@@ -1861,15 +1902,17 @@ local function Build()
         end
         for i = labelIndex + 1, #groupLabels do groupLabels[i]:Hide() end
         local function RowY(i) return itemY[i] end
-        -- While searching, items that don't match dim, unless the instance or
-        -- boss itself is what matched.
-        local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
         local line = style.line
+        local pvpEntry = CategoryOfID(selected) == "pvp"
+        -- The boss these items are from: their tooltips name only the others
+        -- that drop them (Core/Sources.lua).
+        local here = boss and { boss.dataID or selected, boss.index or selectedBoss }
 
         for i, itemID in ipairs(loot) do
             local row = ItemRow(i)
             row:SetWidth(ItemWidth())
             row.itemID = itemID
+            row.lewtSource = here
             UpdateStar(row)
             -- Item names a step larger than the slot line under them, as in AtlasLoot.
             ns.StyleText(row.name, "value", style, colors, style.fontSize + 1)
@@ -1886,7 +1929,9 @@ local function Build()
             -- An item the game hasn't sent yet keeps its place but stays
             -- invisible, then fades in once it's here: no placeholder text.
             local name, _, quality = GetItemInfo(itemID)
-            local alpha = (allLit or ItemMatches(itemID)) and 1 or 0.3
+            -- Gear your class can't use, faded (not in PvP, where you may
+            -- be looking at another class's on purpose).
+            local alpha = (pvpEntry or ns.CanUse(itemID)) and 1 or UNUSABLE_A
             if name then
                 local qc = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
                 row.name:SetText(name)
@@ -1956,7 +2001,11 @@ local function Build()
     end
 
     Render = function()
-        wishOpen = chosen == WISH
+        -- Into or out of the wishlist: the sidebar goes or comes back first.
+        if wishOpen ~= (chosen == WISH) then
+            wishOpen = chosen == WISH
+            Layout()
+        end
         TintWish(wishButton:IsMouseOver())
         RenderList()
         RenderBosses()
@@ -2023,6 +2072,10 @@ local function Build()
     search:SetScript("OnTextChanged", function(self)
         local was = query
         query = strtrim(self:GetText() or ""):lower()
+        -- Searching shows its results in the sidebar: out of the wishlist.
+        if query ~= "" and chosen == WISH then
+            chosen, chosenBoss = beforeWish or ns.db[CATEGORIES[Category()].last], nil
+        end
         -- Starting or clearing a search shows or hides "All levels".
         if (was == "") ~= (query == "") then Layout() end
         search.placeholder:SetShown(self:GetText() == "")
@@ -2053,13 +2106,25 @@ local function Build()
     Layout = function()
         local compact = ns.db.compact
         local sideW = SideWidth()
-        local bossX = sideW + PAD / 2 -- the sidebar ends halfway across the gap
+        -- The wishlist gathers every category, so no list of one category
+        -- fits beside it: the sidebar goes (its category box, list and "All
+        -- levels"), the bosses move to the window's left inset and the loot
+        -- takes the room. The window keeps its size; the ★ (or a search)
+        -- brings the sidebar back.
+        local wish = chosen == WISH
+        wideBy = wish and (sideW + PAD / 2 - PAD) or 0
+        local bossX = wish and PAD or sideW + PAD / 2 -- the sidebar ends halfway across the gap
         local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
         frame:SetSize(itemX + ItemWidth() + PAD, Height())
         -- Compact has no settings row: the sidebar and columns go to the bottom.
         local bottom = compact and PAD or ns.Snap(LINE_Y + GAP, px)
-        ApplySidebar(style.sidebarBg, sideW, not compact and LINE_Y or nil)
+        ApplySidebar(wish and { 0, 0, 0, 0 } or style.sidebarBg, sideW, not compact and LINE_Y or nil)
+        switch:SetShown(not wish)
+        if wish then switch.menu:Hide() end
+        listScroll:SetShown(not wish)
+        listHead:SetShown(not wish)
+        listFoot:SetShown(not wish)
 
         -- The bottom bar: the search at its left end (under the list it
         -- filters), the ⚙ at its right (on the loot's right edge).
@@ -2075,7 +2140,7 @@ local function Build()
         -- "All levels" filters the dungeon list only: it sits at the foot of
         -- the sidebar, over the settings line, while the list shows dungeons.
         -- A search covers every level, so it hides while you search.
-        local levels = not compact and Category() == "dungeons" and query == ""
+        local levels = not compact and not wish and Category() == "dungeons" and query == ""
         levelToggle:SetShown(levels)
         levelToggle:SetWidth(SIDE_INNER_W)
         levelToggle:ClearAllPoints()
@@ -2277,6 +2342,11 @@ local function Build()
             else
                 frame:Show()
             end
+        end,
+        -- The wishlist, as its ★ opens it (the ★ again goes back).
+        OpenWishlist = function()
+            if chosen ~= WISH then beforeWish = chosen end
+            ns.Browser.Toggle(WISH)
         end,
     }
 end

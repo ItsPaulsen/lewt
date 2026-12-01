@@ -58,6 +58,15 @@ function ns.WishDropped(itemID)
     ns.ShowNotice(color and color.hex and (color.hex .. name .. "|r") or name)
 end
 
+-- How many starred items you don't have yet (the loot window's ★).
+function ns.NeededWishCount()
+    local count = 0
+    for itemID in pairs(Items()) do
+        if not ns.HasItem(itemID) then count = count + 1 end
+    end
+    return count
+end
+
 function ns.HasWishes()
     return next(Items()) ~= nil
 end
@@ -71,6 +80,37 @@ function ns.WishedLoot(dataID, bossIndex, neededOnly)
         if test(itemID) then table.insert(wished, itemID) end
     end
     return wished
+end
+
+-- Shared drops: an item more than SHARED bosses of one dungeon can drop
+-- (Scholomance's set pieces drop from ten). It belongs to the dungeon, not
+-- a boss: the widget's "★ N" counts it, but no boss gets a star for it.
+local SHARED = 3
+local dropCounts = {} -- [dataID] = { [itemID] = bosses that drop it }
+function ns.DropCount(dataID, itemID)
+    local counts = dropCounts[dataID]
+    if not counts then
+        counts = {}
+        local entry = ns.Entry(dataID)
+        for index in ipairs(entry and entry.bosses or {}) do
+            for _, id in ipairs(ns.GetLoot(dataID, index) or {}) do counts[id] = (counts[id] or 0) + 1 end
+        end
+        dropCounts[dataID] = counts
+    end
+    return counts[itemID] or 0
+end
+function ns.IsSharedDrop(dataID, itemID)
+    return ns.DropCount(dataID, itemID) > SHARED
+end
+ns.SHARED_DROP = SHARED
+
+-- Whether a boss gets a star: a starred item you don't have yet that's its
+-- own (not a shared drop).
+function ns.BossMarked(dataID, bossIndex)
+    for _, itemID in ipairs(ns.WishedLoot(dataID, bossIndex, true)) do
+        if not ns.IsSharedDrop(dataID, itemID) then return true end
+    end
+    return false
 end
 
 -- Every boss (or kind of PvP gear) with a starred item: { dataID, index,

@@ -63,6 +63,20 @@ title:SetPoint("TOPLEFT", PAD, -PAD)
 title:SetPoint("RIGHT", reset, "LEFT", -GAP, 0)
 title:SetJustifyH("LEFT")
 title:SetWordWrap(false)
+-- Starred items still to drop here (from bosses not yet killed): a grey
+-- "·", then a small star and their count, a size down, after the name.
+-- Hidden at none. The star and count open the wishlist.
+local DOT_GAP = 4 -- either side of the ·
+local wishDot = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+wishDot:SetText("·")
+local wishCount = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+wishCount:SetJustifyH("LEFT")
+wishCount:SetWordWrap(false)
+local wishLink = CreateFrame("Button", nil, frame)
+wishLink:SetAllPoints(wishCount)
+wishLink:RegisterForDrag("LeftButton")
+wishLink:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
+wishLink:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
 -- The dungeon's name opens Lewt on it (at the next boss), as /lewt does:
 -- it brightens on hover. Only the name itself, not the space after it
 -- (sized to the text in Layout). Drags still move the widget.
@@ -107,7 +121,11 @@ timerHit:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     ns.TooltipTitle(L.TIME)
     local best = ns.DataID(run) and ns.db.best[ns.DataID(run)]
-    GameTooltip:AddDoubleLine(L.BEST, best and ns.FormatDuration(best) or "–", muted[1], muted[2], muted[3], 1, 1, 1)
+    if best then
+        GameTooltip:AddDoubleLine(L.BEST, ns.FormatDuration(best), muted[1], muted[2], muted[3], 1, 1, 1)
+    else
+        GameTooltip:AddLine(L.NO_BEST, muted[1], muted[2], muted[3]) -- no finished run here yet
+    end
     -- Only once it starts to matter: 3 of 5, two left.
     local count, cap, nextFree = ns.InstancesThisHour()
     if count >= cap - 2 then
@@ -386,6 +404,15 @@ end
 
 local colors -- the active style's colours, set in ApplyStyle()
 
+-- Star and number in one colour: the accent, white while hovered.
+local function SetWishCount(hover)
+    local color = hover and colors.value or colors.title
+    local r, g, b = unpack(color)
+    wishCount:SetText(("|T%s:0:0:0:0:32:32:0:32:0:32:%d:%d:%d|t %d"):format(
+        ns.STAR_FILLED, r * 255, g * 255, b * 255, wishCount.n or 0))
+    wishCount:SetTextColor(r, g, b)
+end
+
 local function TintReset(hover)
     if colors then reset.icon:SetVertexColor(unpack(hover and colors.value or colors.label)) end
 end
@@ -422,6 +449,10 @@ local function ApplyStyle()
     ApplyChrome(style)
 
     ns.StyleText(title, "title", style, colors)
+    ns.StyleText(wishCount, "title", style, colors, style.fontSize - 1)
+    ns.StyleText(wishDot, "label", style, colors, style.fontSize - 1)
+    wishCount:SetHeight(LINE)
+    wishDot:SetHeight(LINE)
     ns.StyleText(timer, "value", style, colors)
     ns.StyleText(lootTotal, "value", style, colors)
     ns.StyleText(empty, "label", style, colors)
@@ -528,6 +559,7 @@ local function LayoutStrip()
                 used = used + 1
                 local b = StripIcon(used)
                 b.itemID = itemID
+                b.lewtSource = { ns.DataID(p.run), p.index } -- its tooltip names only the other bosses
                 -- Gear you have: the tick; starred: the star.
                 local had, wished = ns.HasItem(itemID), ns.IsWished(itemID)
                 b.wish:SetShown(had or wished)
@@ -642,6 +674,41 @@ end)
 titleLink:SetScript("OnLeave", function()
     if colors then title:SetTextColor(unpack(colors.title)) end
 end)
+-- The ★ count: brightens on hover, says what it counts, opens the wishlist.
+-- While hovered, every boss that can drop one of them shows its star, the
+-- bosses a shared drop (Scholomance's set pieces) stars none of otherwise;
+-- the tooltip names the items, as a killed boss's names what it dropped.
+wishLink:SetScript("OnEnter", function(self)
+    self.hovered = true
+    if frame.Layout then frame.Layout() end -- the stars
+    if colors then SetWishCount(true) end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    TooltipTitle(L.WISHLIST)
+    GameTooltip:AddLine(L.WISH_HERE, unpack(ns.TIP_MUTED))
+    TooltipGap(6) -- as before a boss's "Dropped" list
+    for _, itemID in ipairs(wishCount.items or {}) do
+        local name, _, quality, _, _, _, _, _, _, icon = GetItemInfo(itemID)
+        if name then
+            local color = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
+            GameTooltip:AddLine(("|T%s:0|t %s"):format(icon, name), color.r, color.g, color.b)
+        else
+            C_Item.RequestLoadItemDataByID(itemID)
+        end
+    end
+    TooltipGap(2) -- as the boss tooltips: the hint belongs to the tooltip
+    TooltipHint(L.CLICK_OPEN_WISHLIST)
+    GameTooltip:Show()
+end)
+wishLink:SetScript("OnLeave", function(self)
+    self.hovered = false
+    if frame.Layout then frame.Layout() end
+    if colors then SetWishCount(false) end
+    GameTooltip:Hide()
+end)
+wishLink:SetScript("OnClick", function()
+    if frame.dragging then return end
+    ns.OpenWishlist()
+end)
 titleLink:SetScript("OnClick", function()
     if frame.dragging then return end
     local run = ns.DisplayRun()
@@ -662,15 +729,66 @@ local function Layout()
     -- In a wing, the wing's name ("Dire Maul: East"); otherwise the game's.
     local data = ns.InstanceData(run)
     title:SetText(data and data.parent and data.name or run.name or "")
-    local nameWidth, room = title:GetStringWidth() or 0, title:GetWidth() or 0
-    if room > 0 then nameWidth = math.min(nameWidth, room) end -- a cut-off name: up to the ↺
+    local entries, rares = Entries(run)
+    -- Starred items still to drop: from bosses (and rares) not killed yet,
+    -- each item once.
+    local wished, seen, items = 0, {}, {}
+    for _, list in ipairs({ entries, rares }) do
+        for _, entry in ipairs(list) do
+            if entry.index and not entry.kill then
+                for _, itemID in ipairs(ns.WishedLoot(ns.DataID(run), entry.index, true)) do
+                    if not seen[itemID] then
+                        seen[itemID], wished = true, wished + 1
+                        table.insert(items, itemID)
+                    end
+                end
+            end
+        end
+    end
+    wishCount.items = items
+    -- A shared drop (Scholomance's set pieces) stars one boss: the next
+    -- living one, in kill order, that can drop it, your next chance.
+    local nextChance = {} -- [boss index] = true
+    local dataID = ns.DataID(run)
+    for _, itemID in ipairs(items) do
+        if ns.IsSharedDrop(dataID, itemID) then
+            local found = false
+            for _, list in ipairs({ entries, rares }) do
+                for _, entry in ipairs(list) do
+                    if not found and entry.index and not entry.kill then
+                        for _, id in ipairs(ns.GetLoot(dataID, entry.index) or {}) do
+                            if id == itemID then found = true break end
+                        end
+                        if found then nextChance[entry.index] = true end
+                    end
+                end
+            end
+        end
+    end
+    local countWidth = 0
+    wishCount:SetShown(wished > 0)
+    wishDot:SetShown(wished > 0)
+    wishLink:SetShown(wished > 0)
+    if wished > 0 then
+        wishCount.n = wished
+        SetWishCount(wishLink:IsMouseOver())
+        wishCount:SetWidth(wishCount:GetStringWidth() or 0)
+        countWidth = DOT_GAP + (wishDot:GetStringWidth() or 0) + DOT_GAP + (wishCount:GetStringWidth() or 0) + GAP
+    end
+    -- The name gives way to the count, then the ↺.
+    local room = CONTENT_W - RESET_SIZE - GAP - countWidth
+    title:SetPoint("RIGHT", reset, "LEFT", -GAP - countWidth, 0)
+    local nameWidth = math.min(title:GetStringWidth() or 0, room) -- a cut-off name: up to the count or ↺
     titleLink:SetWidth(math.max(1, nameWidth))
+    wishDot:ClearAllPoints()
+    wishDot:SetPoint("LEFT", title, "LEFT", nameWidth + DOT_GAP, 0)
+    wishCount:ClearAllPoints()
+    wishCount:SetPoint("LEFT", wishDot, "RIGHT", DOT_GAP, 0)
     reset.live = run == ns.CurrentRun() -- the sample run shows it, but it does nothing there
     TintReset(reset:IsMouseOver())
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))
 
-    local entries, rares = Entries(run)
     local used = 0
     -- Lay out a grid of portraits from top (distance down from the frame's
     -- top); returns its height.
@@ -688,7 +806,11 @@ local function Layout()
             local isRare = entry.boss.rare == true
             SetKilled(p, entry.kill ~= nil, isRare and not entry.spotted)
             SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
-            local wished = entry.index and #ns.WishedLoot(ns.DataID(run), entry.index, true) > 0 -- not had yet
+            -- Its own starred loot not had yet, or the next chance at a
+            -- shared drop; while the ★ count is hovered, every boss with one.
+            local wished = entry.index and (ns.BossMarked(ns.DataID(run), entry.index)
+                or nextChance[entry.index]
+                or (wishLink.hovered and #ns.WishedLoot(ns.DataID(run), entry.index, true) > 0))
             p.wish:SetShown(wished and true or false)
             p.wishBack:SetShown(wished and true or false)
             if wished then
@@ -788,6 +910,7 @@ ns.Listen("RARE_SPOTTED", function(key)
         Layout()
     end)
 end)
+frame.Layout = Layout -- for the ★ count's hover, above it
 ns.Listen("RUN_UPDATED", Layout)
 ns.Listen("SETTINGS_CHANGED", function()
     RestorePosition()

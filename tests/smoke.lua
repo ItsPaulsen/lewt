@@ -33,6 +33,7 @@ local subzone = ""
 GetSubZoneText = function() return subzone end
 issecretvalue = function() return false end
 local playerLevel = 60
+UnitClass = function() return "Mage", "MAGE", 8 end
 UnitLevel = function() return playerLevel end
 local units = {} -- unit token -> NPC name
 UnitExists = function(unit) return units[unit] ~= nil end
@@ -383,6 +384,45 @@ for _, text in ipairs({ "vancleef", "item 273289", "zzz-nothing", "" }) do
     local okSearch, errSearch = pcall(ns.Browser.Search, text)
     Check(okSearch, "searching for '" .. text .. "': " .. tostring(errSearch))
 end
+-- Search by slot and kind, and gear your class can't use (a mage here).
+C_Item.RequestLoadItemDataByID(13502)
+C_Item.RequestLoadItemDataByID(7724)
+Check((ns.ItemSearchText(13502) or ""):find("staff", 1, true) ~= nil, "a staff is found by 'staff'")
+Check((ns.ItemSearchText(7724) or ""):find("shield", 1, true) ~= nil, "a shield is found by 'shield'")
+Check(ns.CanUse(13502) == true, "a mage can use a staff")
+Check(ns.CanUse(7724) == false, "a mage can't use a shield")
+Check(ns.CanUse(999999) == true, "an item not sent yet counts as usable")
+-- "Drops from" on item tooltips; beside its own boss, only the others.
+local vanCleefItem = ns.GetLoot(36, 8)[1]
+local sourceLines = ns.SourceLines(vanCleefItem) or {}
+Check((sourceLines[1] or ""):find("^Edwin VanCleef|c%x+ · Deadmines|r$") ~= nil,
+    "an item's tooltip names its boss: " .. tostring(sourceLines[1]))
+local also = ns.SourceLines(vanCleefItem, { 36, 8 })
+Check(also == nil or not table.concat(also, " "):find("VanCleef", 1, true), "beside VanCleef, his own item doesn't name him")
+-- A drop many bosses share (Scholomance's set pieces): no boss's star,
+-- and the tooltip counts the bosses instead of naming them.
+local scholo
+for id, instance in pairs(ns.INSTANCES) do if instance.name == "Scholomance" then scholo = id end end
+Check(ns.IsSharedDrop(scholo, 14636), "Cadaverous Gloves are a shared drop in Scholomance")
+local sharedLine = (ns.SourceLines(14636) or {})[1] or ""
+Check(sharedLine:find("^%d+ bosses|c%x+ · Scholomance|r$") ~= nil, "a shared drop's tooltip counts the bosses: " .. sharedLine)
+ns.ToggleWish(14636)
+local starred = 0
+for index in ipairs(ns.INSTANCES[scholo].bosses) do
+    if ns.BossMarked(scholo, index) then starred = starred + 1 end
+end
+Check(starred == 0, "a shared drop stars no boss (" .. starred .. " did)")
+ns.ToggleWish(14636)
+-- The sample widget with a starred item still to drop, and opening the
+-- wishlist from it keeps the sample on its dungeon.
+ns.SetPreview(true, 36)
+local okWish, errWish = pcall(ns.ToggleWish, vanCleefItem)
+Check(okWish, "starring an item redraws the widget's count: " .. tostring(errWish))
+local sample = ns.previewRun
+local okOpen, errOpen = pcall(ns.OpenWishlist)
+Check(okOpen, "the widget's count opens the wishlist: " .. tostring(errOpen))
+Check(ns.previewRun == sample, "opening the wishlist keeps the sample widget's dungeon")
+ns.ToggleWish(vanCleefItem)
 -- Only raids that are out on Forever; the list keeps to your level.
 Check(ns.INSTANCES[409] == nil, "Molten Core isn't listed until it's out on Forever")
 Check(ns.INSTANCES[249] ~= nil, "Onyxia's Lair is listed")

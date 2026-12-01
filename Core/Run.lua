@@ -42,11 +42,16 @@ end
 -- Preview mode, on while the browser is open: the widget shows (a sample run
 -- of the browser's instance when not in one) and can be dragged.
 function ns.SetPreview(on, instanceID)
+    -- Picking something that isn't a dungeon (the wishlist, PvP, Reals)
+    -- keeps the sample widget on the dungeon it showed.
+    local keep = on and ns.preview and ns.previewRun and not (instanceID and ns.INSTANCES[instanceID])
     ns.preview = on
-    ns.previewRun = nil
-    if on and not (ns.inside and ns.charDB.run) then
-        local id = instanceID and ns.INSTANCES[instanceID] and instanceID or 36
-        ns.previewRun = ns.FakeRun(id)
+    if not keep then
+        ns.previewRun = nil
+        if on and not (ns.inside and ns.charDB.run) then
+            local id = instanceID and ns.INSTANCES[instanceID] and instanceID or 36
+            ns.previewRun = ns.FakeRun(id)
+        end
     end
     ns.Fire("RUN_UPDATED")
 end
@@ -124,6 +129,11 @@ end
 function ns.OpenBrowser(instanceID, bossIndex)
     ns.BuildBrowser()
     ns.Browser.Toggle(instanceID, bossIndex)
+end
+
+function ns.OpenWishlist()
+    ns.BuildBrowser()
+    ns.Browser.OpenWishlist()
 end
 
 -- The run's time: from its first fight, so waiting at the entrance, buffing

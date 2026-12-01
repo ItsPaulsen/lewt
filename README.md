@@ -13,13 +13,15 @@ A light dungeon and raid tracker for WoW Forever. One window holds every dungeon
 `/lewt`, or click Lewt in the AddOns button by the minimap. Inside a dungeon it opens at the next boss.
 
 - **Dungeons** near your level ("All levels" for the rest), their bosses, and each boss's loot.
-- **One search** for dungeons, bosses and items.
+- **One search** for dungeons, bosses and items, by name, slot or kind ("gloves", "cloth", "trinket", "boe").
+- Gear your class can't use is faded; bind-on-equip items say **BoE**.
 - **Loot in groups:** epic, rare, green, recipes, then extras (quest items, keys, reagents).
 - **Set pieces, book halves and Darkmoon aces:** click to show the rest.
 - **Shift-click** links an item, **Ctrl-click** tries it on, hold **Shift** to compare.
 - **Categories:** the box at the top of the list switches between **Dungeons & Raids**, **PvP** (per class, your faction's honor sets, armour, weapons, battleground rewards and mounts) and **Undermine Reals** (what the Real vendor sells, by price, then by kind). The search covers every category at once.
-- **Wishlist:** hover an item and click its star (or Alt-click it in a boss's loot). The **★** by the window's controls gathers them from every category, and the widget marks bosses that drop one. When one drops, Lewt's notice names it.
+- **Wishlist:** hover an item and click its star (or Alt-click it in a boss's loot). The **★** by the window's controls (with how many you don't have yet) gathers them from every category, and the widget marks bosses that drop one. When one drops, Lewt's notice names it.
 - **↙** makes the window compact.
+- **Item tooltips** anywhere in the game say which bosses drop the item, unless another addon already does (**Drop sources on tooltips** in the settings).
 
 ## The widget
 
@@ -28,6 +30,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 <img src="assets/readme/widget-and-loot.png" alt="The widget, with a boss's loot beside it" width="838">
 
 - **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
+- **★ and a number** after the dungeon's name: starred items still to drop here. Click it for the wishlist.
 - **Rares** sit in their own row: faded until seen alive, then lit.
 - **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used. Beat your best and Lewt says so.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.

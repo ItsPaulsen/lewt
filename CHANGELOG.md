@@ -1,5 +1,14 @@
 **Unreleased**
 - The settings (⚙) show which version of Lewt you have.
+- Item tooltips say which bosses drop it: "Edwin VanCleef · Deadmines". In the loot window, only the other bosses, after "Also". Left out while another addon already shows where an item drops; turn it off with "Drop sources on tooltips" in the settings (⚙).
+- Search finds items by slot and kind too: "gloves", "cloth", "trinket", "staff", "boe". Items that don't match are hidden instead of faded.
+- Gear your class can't use is faded in the loot window.
+- Bind-on-equip items say "BoE" after their slot.
+- The widget shows how many starred items are still to drop, after the dungeon's name ("Deadmines · ★ 2"). Click it to open the wishlist.
+- The loot window's ★ shows how many starred items you don't have yet.
+- Loot that many of a dungeon's bosses share (Scholomance's set pieces) no longer stars every boss: only the next living boss that can drop it, and the dungeon's ★ count has it. Hover the count to see which items and to star every boss that can drop them. The item's tooltip says "10 bosses · Scholomance".
+- The wishlist hides the dungeon list and gives the loot the room; the ★ or a search brings it back.
+- The run time's tooltip says "No best time yet" until you've finished the dungeon once.
 
 **0.7.1**
 - The search covers every category at once: dungeons, raids, PvP and Undermine Reals, each under its own header. Clicking a result opens its category.

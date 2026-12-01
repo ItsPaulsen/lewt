@@ -17,6 +17,7 @@ L.GOLD_SUMMARY = "Gold"
 L.REAL = "Undermine Real" -- as Lewt says it, without "Tarnished"
 L.REAL_REMINDER = "Undermine Real reminder"
 L.MINIMAP_BUTTON = "Minimap button"
+L.ITEM_SOURCES = "Drop sources on tooltips" -- the "Drops from" line on item tooltips
 L.SETTINGS = "Settings"
 L.COMPACT = "Compact"
 L.EXPAND = "Expand"
@@ -61,8 +62,11 @@ L.WISH_REMOVE = "Remove from wishlist"
 L.HAVE_IT = "You have this"
 L.WISH_ALT_CLICK = "Alt-click: Add to wishlist"
 L.WISH_ALT_CLICK_REMOVE = "Alt-click: Remove from wishlist"
+L.WISH_HERE = "Starred items still to drop here" -- the widget's ★ count
+L.CLICK_OPEN_WISHLIST = "Left-click: Open the wishlist"
 L.TIME = "Time"
 L.BEST = "Best"
+L.NO_BEST = "No best time yet" -- the run time's tooltip, before a finished run here
 L.THIS_HOUR = "This hour"
 L.INSTANCES_OF = "%d of %d instances"
 L.NEXT_FREE = "Next free"
@@ -110,6 +114,20 @@ L.POTION = "Potion"
 L.FIRST_AID = "First Aid"
 L.OTHER = "Other"
 L.SET_ITEM = "Set item:" -- before a set piece's slot line, in green
+L.BOE = "BoE" -- at the end of a bind-on-equip item's slot line
+-- Item tooltips: who drops it ("Edwin VanCleef · Deadmines").
+L.SOURCE_ALSO = "Also" -- in Lewt's own loot, before the other bosses that drop it
+L.SOURCE_MORE = "and %d more"
+L.SOURCE_BOSSES = "%d bosses" -- a drop shared by many bosses of a dungeon
+-- Words people search by that the slot line doesn't say ("gloves" for
+-- Hands), per slot; lower case.
+L.SLOT_WORDS = {
+    INVTYPE_HEAD = "helm helmet hat hood", INVTYPE_NECK = "necklace amulet",
+    INVTYPE_SHOULDER = "shoulders", INVTYPE_CLOAK = "cloak cape",
+    INVTYPE_CHEST = "chest", INVTYPE_ROBE = "chest robe", INVTYPE_WRIST = "bracers bracer",
+    INVTYPE_HAND = "gloves gauntlets", INVTYPE_WAIST = "belt girdle", INVTYPE_LEGS = "pants leggings",
+    INVTYPE_FEET = "boots", INVTYPE_FINGER = "ring", INVTYPE_HOLDABLE = "off-hand offhand",
+}
 L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a book half, a quest item)
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).
 L.LOOT_PENDING = "Loot unknown"

@@ -157,10 +157,92 @@ local function Line(itemID)
     return slot or subType or itemType or ""
 end
 
--- An item's sub-line; a set piece's starts "Set item:" in green.
+-- Bind on equip (GetItemInfo's 14th value is 2): can be bought or traded,
+-- not only farmed. Known once the game has sent the item.
+function ns.IsBoE(itemID)
+    return select(14, GetItemInfo(itemID)) == 2
+end
+
+-- An item's sub-line; a set piece's starts "Set item:" in green, a BoE's
+-- ends "· BoE".
 function ns.ItemLine(itemID)
     local text = Line(itemID)
+    if ns.IsBoE(itemID) then text = text ~= "" and (text .. " · " .. L.BOE) or L.BOE end
     if ns.ItemSet(itemID) then return "|cff00ff00" .. L.SET_ITEM .. "|r " .. text end
+    return text
+end
+
+-- What each class can ever wear and wield (Classic's rules: what it can
+-- train, so a hunter "uses" mail before 40). Armour and weapon subclasses;
+-- a kind not listed here (rings, cloaks, off-hands, fishing poles) anyone can.
+local ARMOR_KINDS = { [1] = true, [2] = true, [3] = true, [4] = true, [6] = true, [7] = true, [8] = true, [9] = true }
+local WEAPON_KINDS = {}
+for _, k in ipairs({ 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18, 19 }) do WEAPON_KINDS[k] = true end
+local function Set(list) local s = {} for _, k in ipairs(list) do s[k] = true end return s end
+local PROFICIENT = { -- class -> { armour kinds, weapon kinds }
+    WARRIOR = { Set({ 1, 2, 3, 4, 6 }), Set({ 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18 }) },
+    PALADIN = { Set({ 1, 2, 3, 4, 6, 7 }), Set({ 0, 1, 4, 5, 6, 7, 8 }) },
+    HUNTER = { Set({ 1, 2, 3 }), Set({ 0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18 }) },
+    ROGUE = { Set({ 1, 2 }), Set({ 2, 3, 4, 7, 13, 15, 16, 18 }) },
+    PRIEST = { Set({ 1 }), Set({ 4, 10, 15, 19 }) },
+    SHAMAN = { Set({ 1, 2, 3, 6, 9 }), Set({ 0, 1, 4, 5, 10, 13, 15 }) },
+    MAGE = { Set({ 1 }), Set({ 7, 10, 15, 19 }) },
+    WARLOCK = { Set({ 1 }), Set({ 7, 10, 15, 19 }) },
+    DRUID = { Set({ 1, 2, 8 }), Set({ 4, 5, 10, 13, 15 }) },
+}
+
+-- The item's "Classes: ..." line, if it has one, leaves your class out
+-- (Beaststalker for a shaman). Read from the game's tooltip data.
+local classesPrefix = ITEM_CLASSES_ALLOWED and ITEM_CLASSES_ALLOWED:match("^(.-)%%s")
+local function OtherClassesOnly(itemID)
+    local GetTip = C_TooltipInfo and C_TooltipInfo.GetItemByID
+    if not (GetTip and classesPrefix and classesPrefix ~= "") then return false end
+    local ok, data = pcall(GetTip, itemID)
+    if not ok or type(data) ~= "table" then return false end
+    local myName = ns.Plain((UnitClass("player")))
+    for _, line in ipairs(data.lines or {}) do
+        local text = ns.Plain(line.leftText)
+        if type(text) == "string" and text:sub(1, #classesPrefix) == classesPrefix then
+            return myName ~= nil and not text:find(myName, #classesPrefix + 1, true)
+        end
+    end
+    return false
+end
+
+-- Whether your class can use an item: its armour or weapon kind, and any
+-- class restriction. Unknown classes and items not sent yet count as usable;
+-- the answer is kept once the item is known.
+local usable = {}
+function ns.CanUse(itemID)
+    if usable[itemID] ~= nil then return usable[itemID] end
+    if not GetItemInfo(itemID) then return true end
+    local _, _, _, classID, subclassID = Instant(itemID)
+    local class = select(2, UnitClass("player"))
+    local rules = PROFICIENT[ns.Plain(class) or ""]
+    local ok = true
+    if rules and classID == ARMOR and ARMOR_KINDS[subclassID] then ok = rules[1][subclassID] == true end
+    if rules and classID == WEAPON and WEAPON_KINDS[subclassID] then ok = rules[2][subclassID] == true end
+    if ok and OtherClassesOnly(itemID) then ok = false end
+    usable[itemID] = ok
+    return ok
+end
+
+-- What search matches an item by, lower case: its name, its sub-line
+-- ("Hands, Leather"), the words people use for its slot ("gloves"), "set
+-- item" and "boe". Built once the game has sent the item (until then, nil),
+-- then kept: typing searches a few thousand items per key.
+local searchText = {}
+function ns.ItemSearchText(itemID)
+    local text = searchText[itemID]
+    if text then return text end
+    local name = GetItemInfo(itemID)
+    if not name then return nil end
+    local equipLoc = select(3, Instant(itemID))
+    text = table.concat({
+        name, Line(itemID), L.SLOT_WORDS[equipLoc or ""] or "",
+        ns.ItemSet(itemID) and L.SET_ITEM or "", ns.IsBoE(itemID) and L.BOE or "",
+    }, "\n"):lower()
+    searchText[itemID] = text
     return text
 end
 
