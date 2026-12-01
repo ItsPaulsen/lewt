@@ -1,4 +1,4 @@
-**Unreleased**
+**0.8.0**
 - The settings (⚙) show which version of Lewt you have.
 - Item tooltips say which bosses drop it: "Edwin VanCleef · Deadmines". In the loot window, only the other bosses, after "Also". Left out while another addon already shows where an item drops; turn it off with "Drop sources on tooltips" in the settings (⚙).
 - Search finds items by slot and kind too ("gloves", "cloth", "trinket", "2h", "boe"), each word on its own ("two-handed sword"). Items that don't match are hidden.
