@@ -28,6 +28,7 @@ L.WISH_EMPTY = "Star an item to collect it here."
 L.PVP = "PvP"
 L.CAT_PVE = "Dungeons & Raids"
 L.CAT_PVE_SHORT = "PvE"
+L.CAT_ALL = "All" -- the category box while searching (the search covers every category)
 L.CAT_REALS = "Undermine Reals"
 L.CAT_REALS_SHORT = "Reals"
 L.REAL_PRICE = "%d Reals"

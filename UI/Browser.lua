@@ -67,7 +67,7 @@ local function Build()
     local SIDE_INNER_W = SIDEBAR_W - 2 * PAD
     local SIDE_TEXT_X = PAD + ROW_INSET
     -- (Row text ends SIDE_TEXT_X in from the right too.)
-    local wideBy = 0 -- extra loot width while the wishlist hides the sidebar (Layout)
+    local wideBy = 0 -- the sidebar's room, shared by bosses and loot while the wishlist hides it (Layout)
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
     local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
@@ -94,9 +94,9 @@ local function Build()
     local COMPACT_TEXT_X = ROW_INSET
     local compactW = SIDEBAR_W
     local function SideWidth() return ns.db.compact and compactW or SIDEBAR_W end
-    local function BossWidth() return ns.db.compact and COMPACT_BOSS_W or BOSS_W end
+    local function BossWidth() return (ns.db.compact and COMPACT_BOSS_W or BOSS_W) + math.floor(wideBy / 2) end
     local function BossRowHeight() return ns.db.compact and ROW_H or BOSS_ROW_H end
-    local function ItemWidth() return (ns.db.compact and COMPACT_ITEM_W or ITEM_W) + wideBy end
+    local function ItemWidth() return (ns.db.compact and COMPACT_ITEM_W or ITEM_W) + wideBy - math.floor(wideBy / 2) end
     local function Height() return ns.db.compact and COMPACT_H or H end
 
     -- Frame ----------------------------------------------------------------------
@@ -789,9 +789,13 @@ local function Build()
         if query ~= "" then
             if not searchSections then
                 local dungeons = DungeonSections()
+                -- The short sections first, so they show without scrolling;
+                -- the dungeons last, highest level first.
+                local highFirst = {}
+                for i = #dungeons[1][2], 1, -1 do table.insert(highFirst, dungeons[1][2][i]) end
                 searchSections = {
-                    { L.DUNGEONS, dungeons[1][2] }, { L.RAIDS, dungeons[2][2] },
-                    { L.PVP, ns.PvPOrder() }, { L.CAT_REALS, ns.RealsOrder() },
+                    { L.RAIDS, dungeons[2][2] }, { L.CAT_REALS, ns.RealsOrder() },
+                    { L.PVP, ns.PvPOrder() }, { L.DUNGEONS, highFirst },
                 }
             end
             return searchSections
@@ -818,10 +822,17 @@ local function Build()
         for _, id in ipairs(ns.PvPOrder()) do table.insert(order, id) end
         for _, id in ipairs(ns.RealsOrder()) do table.insert(order, id) end
         local bosses = {}
+        local mine = select(2, UnitClass("player"))
+        -- Under each boss, where it's from: the dungeon, the Reals' price, or
+        -- "PvP" ("PvP · Mage" for another class's).
+        local function From(entry)
+            if not entry.class then return entry.name end
+            return entry.class == mine and L.PVP or (L.PVP .. " · " .. entry.name)
+        end
         for _, found in ipairs(ns.WishedBosses(order)) do
             table.insert(bosses, setmetatable({
                 dataID = found.dataID, index = found.index, items = found.items,
-                dungeon = ns.Entry(found.dataID).name,
+                dungeon = From(ns.Entry(found.dataID)),
                 summon = false, rare = false, -- one plain list here
             }, { __index = found.boss }))
         end
@@ -861,15 +872,31 @@ local function Build()
         return text and text:lower():find(query, 1, true) ~= nil
     end
 
-    -- An item matches by its name, slot or kind ("gloves", "cloth",
-    -- "trinket", "boe"); see ns.ItemSearchText.
-    local function ItemMatches(itemID)
-        return Matches(ns.ItemSearchText(itemID))
-    end
-
     -- In search results, gear every class lists (PvP weapons, battleground
-    -- rewards, mounts) only under your own class, not nine times over.
+    -- rewards, mounts, and the trinkets, rings and cloaks in each class's
+    -- Armor) only under your own class, not nine times over.
     local myClass = UnitClass and select(2, UnitClass("player"))
+
+    -- An item matches by its name, slot or kind ("gloves", "cloth",
+    -- "trinket", "boe"); see ns.ItemSearchText. Under another class's PvP,
+    -- not what your own class's PvP gear has too.
+    local ItemMatches
+    do
+        local mine -- item IDs in your class's PvP gear, gathered once
+        ItemMatches = function(itemID, instanceID)
+            if not Matches(ns.ItemSearchText(itemID)) then return false end
+            local entry = type(instanceID) == "string" and ns.Entry(instanceID)
+            if not (entry and entry.class and entry.class ~= myClass) then return true end
+            if not mine then
+                mine = {}
+                local own = ns.Entry("pvp:" .. tostring(myClass))
+                for _, kind in ipairs(own and own.bosses or {}) do
+                    for _, id in ipairs(kind.loot or {}) do mine[id] = true end
+                end
+            end
+            return not mine[itemID]
+        end
+    end
     local function BossMatches(instanceID, index, boss)
         if boss.shared then
             local entry = ns.Entry(instanceID)
@@ -877,20 +904,22 @@ local function Build()
         end
         if Matches(boss.name) then return true end
         for _, itemID in ipairs(Loot(instanceID, index)) do
-            if ItemMatches(itemID) then return true end
+            if ItemMatches(itemID, instanceID) then return true end
         end
         return false
     end
 
-    -- Near your level: the instance's recommended range comes within
-    -- LEVEL_RANGE of your level. At 60 that starts at Maraudon (55).
-    local LEVEL_RANGE = 5
+    -- Near your level: the instance's recommended range comes within 5 of
+    -- your level, and it's recommended from no more than 8 under it (one
+    -- you've outgrown drops off, though its range reaches yours). At 60 the
+    -- list starts at Blackrock Depths (52); Maraudon (46) and Sunken Temple
+    -- (50) are for levelling.
     local function NearLevel(instance)
         local level = UnitLevel("player")
         local range = instance.level
         if not range or type(level) ~= "number" or level <= 0 then return true end
         local low, high = range[2] or range[1], range[3] or range[2] or range[1]
-        return high >= level - LEVEL_RANGE and low <= level + LEVEL_RANGE
+        return high >= level - 5 and low <= level + 5 and low >= level - 8
     end
 
     local function InstanceMatches(id)
@@ -1138,21 +1167,27 @@ local function Build()
         applySwitch(style, border, SEARCH_BG)
         switch.chevron:SetVertexColor(unpack((hover or menu:IsShown()) and colors.value or colors.label))
         ns.StyleText(switch.text, "value", style, colors)
+        -- Searching covers every category: "All" (picking one ends the search).
         local category = CategoryOf(Category())
-        switch.text:SetText(ns.db.compact and category.short or category.name)
+        if query ~= "" then
+            switch.text:SetText(L.CAT_ALL)
+        else
+            switch.text:SetText(ns.db.compact and category.short or category.name)
+        end
     end
     local function ShowMenu()
         applyMenu(style, colors.title, MENU_BG) -- the open box's accent border
         ns.StyleText(menu.title.text, "value", style, colors)
         local current = CategoryOf(Category())
-        menu.title.text:SetText(ns.db.compact and current.short or current.name)
+        local all = query ~= "" -- searching: "All" over every category
+        menu.title.text:SetText(all and L.CAT_ALL or (ns.db.compact and current.short or current.name))
         menu.title.chevron:SetVertexColor(unpack(colors.value))
         -- No divider: the choices follow the title row one row's step apart,
         -- as they follow each other (centre to centre: ROW_H).
         -- The other categories only: the title row already names this one.
         local others = {}
         for _, category in ipairs(CATEGORIES) do
-            if category.key ~= Category() then table.insert(others, category) end
+            if all or category.key ~= Category() then table.insert(others, category) end
         end
         for i, category in ipairs(others) do
             local row = menuRows[i]
@@ -1424,14 +1459,9 @@ local function Build()
                 row.name:SetPoint("LEFT", nameX, 0)
             end
             row.tag:SetShown(boss.rare == true)
-            -- Starred loot of its own (a shared drop stars no boss); in the
-            -- wishlist, every boss there is for what you starred.
-            local wished
-            if selected == WISH then
-                wished = #ns.WishedLoot(boss.dataID, boss.index, true) > 0
-            else
-                wished = ns.BossMarked(selected, index)
-            end
+            -- Starred loot of its own (a shared drop stars no boss). Not in
+            -- the wishlist: every boss there is for what you starred.
+            local wished = selected ~= WISH and ns.BossMarked(selected, index)
             row.wish:SetShown(wished and not compact)
             row.wishBack:SetShown(wished and not compact)
             row.wishEnd:SetShown(wished and compact)
@@ -1819,7 +1849,7 @@ local function Build()
         -- instance or boss itself is what matched (then all its loot).
         local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
         local function Listed(itemID)
-            return not absent[itemID] and (allLit or ItemMatches(itemID))
+            return not absent[itemID] and (allLit or ItemMatches(itemID, selected))
         end
         local groups = { {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
@@ -2076,8 +2106,9 @@ local function Build()
         if query ~= "" and chosen == WISH then
             chosen, chosenBoss = beforeWish or ns.db[CATEGORIES[Category()].last], nil
         end
-        -- Starting or clearing a search shows or hides "All levels".
-        if (was == "") ~= (query == "") then Layout() end
+        -- Starting or clearing a search shows or hides "All levels", and
+        -- the category box says "All" or its category.
+        if (was == "") ~= (query == "") then Layout(); TintSwitch() end
         search.placeholder:SetShown(self:GetText() == "")
         clear:SetShown(self:GetText() ~= "")
         UpdateSearchBorder()
@@ -2108,9 +2139,9 @@ local function Build()
         local sideW = SideWidth()
         -- The wishlist gathers every category, so no list of one category
         -- fits beside it: the sidebar goes (its category box, list and "All
-        -- levels"), the bosses move to the window's left inset and the loot
-        -- takes the room. The window keeps its size; the ★ (or a search)
-        -- brings the sidebar back.
+        -- levels"), the bosses move to the window's left inset, and the
+        -- room is shared half and half by the bosses and the loot. The window
+        -- keeps its size; the ★ (or a search) brings the sidebar back.
         local wish = chosen == WISH
         wideBy = wish and (sideW + PAD / 2 - PAD) or 0
         local bossX = wish and PAD or sideW + PAD / 2 -- the sidebar ends halfway across the gap

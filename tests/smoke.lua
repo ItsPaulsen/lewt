@@ -437,7 +437,13 @@ local function Listed(id)
     end
     return false
 end
-Check(Listed(349) and not Listed(209), "at 60 the list starts at Maraudon, not Zul'Farrak")
+local maraudon, sunken, brd
+for id, instance in pairs(ns.INSTANCES) do
+    if instance.name == "Maraudon" then maraudon = id end
+    if instance.name == "Sunken Temple" then sunken = id end
+    if instance.name == "Blackrock Depths" then brd = id end
+end
+Check(Listed(brd) and not Listed(maraudon) and not Listed(sunken), "at 60 the list starts at Blackrock Depths")
 playerLevel = 15
 Check(Listed(36) and not Listed(329001), "at 15 Deadmines shows, Stratholme: Living doesn't")
 Check(Listed(230), "the selected instance (Blackrock Depths) stays listed outside your level")
