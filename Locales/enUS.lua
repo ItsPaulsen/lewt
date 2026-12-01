@@ -17,6 +17,7 @@ L.GOLD_SUMMARY = "Gold"
 L.REAL = "Undermine Real" -- as Lewt says it, without "Tarnished"
 L.REAL_REMINDER = "Undermine Real reminder"
 L.MINIMAP_BUTTON = "Minimap button"
+L.SETTINGS = "Settings"
 L.NEW_BEST = "New best"
 L.REAL_LEWT = "Lewt" -- over the Real: the verb (slang for loot), and our name
 L.WISHLIST = "Wishlist"
@@ -81,7 +82,7 @@ L.COMPARTMENT_HINT = "Left-click: Open Lewt"
 L.COMPARTMENT_HINT_RIGHT = "Right-click: Show or hide the widget"
 
 -- Loot browser
-L.SEARCH = "Find an item or boss"
+L.SEARCH = "Search"
 L.SHOW_WIDGET = "Show widget"
 L.ALL_LEVELS = "All levels"
 L.DUNGEONS = "Dungeons"

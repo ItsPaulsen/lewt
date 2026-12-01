@@ -1,4 +1,5 @@
 **Unreleased**
+- The loot window's bottom bar: the search on the left, a ⚙ on the right that opens the settings.
 - The search covers every category at once: dungeons, raids, PvP and Undermine Reals, each under its own header. Clicking a result opens its category.
 
 **0.7.0**

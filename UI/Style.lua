@@ -324,6 +324,7 @@ ns.ICON_MASK = CORNERS .. "rounded-mask"
 -- A × (close, clear search) as one white image, tinted where it's used.
 ns.CROSS = CORNERS .. "cross"
 ns.CHEVRON = CORNERS .. "chevron" -- ›, for the breadcrumb
+ns.GEAR = CORNERS .. "gear" -- ⚙, the loot window's settings
 ns.CHEVRON_DOWN = CORNERS .. "chevron-down" -- ▾, for the category switcher
 ns.CHECK = "Interface\\RaidFrame\\ReadyCheck-Ready" -- done: a killed boss, gear you have
 ns.STAR, ns.STAR_FILLED = CORNERS .. "star", CORNERS .. "star-fill" -- the wishlist: to star, starred

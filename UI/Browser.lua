@@ -70,7 +70,7 @@ local function Build()
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
     local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
-    local SEARCH_W = 180 -- the search field, at the settings row's right end
+    local SEARCH_W = SIDE_INNER_W -- the search field: the sidebar's width (set in Layout)
     -- Every bordered control (search field, close box, checkboxes) shares
     -- one border: white at 10% at rest, lifting to 20% on hover or focus.
     local BORDER_REST, BORDER_HOVER = ns.BORDER_REST, ns.BORDER_HOVER
@@ -281,7 +281,7 @@ local function Build()
     -- the 1px window border instead of sitting beside it. The list runs down
     -- to the line, under an 8px fade, so scrolling text melts away before it
     -- reaches it.
-    local LINE_Y = PAD + CONTROL_H + GAP
+    local LINE_Y = PAD + CONTROL_H + PAD -- the bar's controls: as much space over them as under
     local FADE_H = 8
     local listScroll, list = CreateScrollArea(0, SIDEBAR_W, LINE_Y + 1)
     local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
@@ -585,6 +585,81 @@ local function Build()
         function() return ns.db.minimapButton ~= false end,
         function(on) ns.db.minimapButton = on end)
     minimapToggle.onChange = function() ns.UpdateMinimapButton() end
+
+    -- Settings: a ⚙ at the bottom bar's right end, boxed as the window's
+    -- controls; it opens a panel upward, in the category menu's style: a
+    -- "Settings" heading over a divider, then the checkboxes. A click
+    -- anywhere else closes it.
+    frame.gear, frame.settings = CreateFrame("Button", nil, frame), CreateFrame("Frame", nil, frame)
+    do
+        local gear, settings = frame.gear, frame.settings
+        gear:SetSize(CONTROL_H, CONTROL_H)
+        gear.icon = gear:CreateTexture(nil, "ARTWORK")
+        gear.icon:SetSize(13, 13)
+        gear.icon:SetPoint("CENTER")
+        gear.icon:SetTexture(ns.GEAR)
+        local applyGear = ns.CreateChrome(gear, nil, 3)
+        settings:SetFrameLevel(frame:GetFrameLevel() + 40)
+        settings:EnableMouse(true)
+        settings:Hide()
+        local applySettings = ns.CreateChrome(settings, nil, 3)
+        settings.title = settings:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        settings.title:SetPoint("TOPLEFT", ROW_INSET, 0)
+        settings.title:SetHeight(CONTROL_H)
+        function gear.Tint()
+            local open, hover = settings:IsShown(), gear:IsMouseOver()
+            -- Open: the border in the accent, the icon white (as the category
+            -- box: its border, not its ▾, shows it's open).
+            gear.icon:SetVertexColor(unpack((open or hover) and colors.value or colors.label))
+            applyGear(style, (open and colors.title) or (hover and BORDER_HOVER) or BORDER_REST, SEARCH_BG)
+        end
+        -- The panel, laid out and shown: its rows the settings that apply.
+        function settings.Open()
+            applySettings(style, colors.title, { 0.035, 0.035, 0.035, 1 })
+            ns.StyleText(settings.title, "value", style, colors)
+            settings.title:SetText(L.SETTINGS)
+            -- No divider: the heading is a row like the others, one row's
+            -- step over the first setting.
+            local y, widest = CONTROL_H, settings.title:GetStringWidth() or 0
+            for _, row in ipairs(checkboxes) do
+                if row ~= levelToggle and (row ~= minimapToggle or ns.MinimapAvailable()) then
+                    row:SetParent(settings)
+                    row:ClearAllPoints()
+                    row:SetPoint("TOPLEFT", 0, -y)
+                    row:SetPoint("RIGHT")
+                    row:Show()
+                    widest = math.max(widest, BOX + GAP + (row.label:GetStringWidth() or 0))
+                    y = y + CONTROL_H
+                else
+                    if row ~= levelToggle then row:Hide() end
+                end
+            end
+            settings:SetSize(math.ceil(widest) + 2 * ROW_INSET, y)
+            settings:ClearAllPoints()
+            settings:SetPoint("BOTTOMRIGHT", gear, "TOPRIGHT", 0, GAP / 2)
+            settings:Show()
+            gear.Tint()
+        end
+        gear:SetScript("OnClick", function()
+            if settings:IsShown() then settings:Hide() else settings.Open() end
+        end)
+        gear:SetScript("OnEnter", function(self)
+            gear.Tint()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            ns.TooltipTitle(L.SETTINGS)
+            GameTooltip:Show()
+        end)
+        gear:SetScript("OnLeave", function() gear.Tint() GameTooltip:Hide() end)
+        settings:SetScript("OnShow", function(self) pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN") end)
+        settings:SetScript("OnHide", function(self) self:UnregisterAllEvents() gear.Tint() end)
+        settings:SetScript("OnEvent", function(self)
+            if not self:IsMouseOver() and not gear:IsMouseOver() then self:Hide() end
+        end)
+        -- The settings live in the panel from the start (hidden with it).
+        for _, row in ipairs(checkboxes) do
+            if row ~= levelToggle then row:SetParent(settings) end
+        end
+    end
     -- The line over the settings row: a plain 1px light line, edge to edge
     -- inside the window's border (as a status bar's).
     local settingsLine = frame:CreateTexture(nil, "ARTWORK")
@@ -1004,7 +1079,6 @@ local function Build()
     menu.title.chevron:SetTexture(ns.CHEVRON_DOWN)
     menu.title.chevron:SetTexCoord(0, 1, 1, 0) -- ▴: it closes
     menu.title:SetScript("OnClick", function() menu:Hide() end)
-    menu.divider = menu:CreateTexture(nil, "ARTWORK")
     local MENU_BG = { 0.035, 0.035, 0.035, 1 } -- the box's surface over the sidebar, opaque
     local menuRows = {}
     local function CategoryOf(key)
@@ -1022,17 +1096,13 @@ local function Build()
         switch.text:SetText(ns.db.compact and category.short or category.name)
     end
     local function ShowMenu()
-        local px = ns.Pixel(menu)
         applyMenu(style, colors.title, MENU_BG) -- the open box's accent border
         ns.StyleText(menu.title.text, "value", style, colors)
         local current = CategoryOf(Category())
         menu.title.text:SetText(ns.db.compact and current.short or current.name)
         menu.title.chevron:SetVertexColor(unpack(colors.value))
-        menu.divider:ClearAllPoints()
-        menu.divider:SetPoint("TOPLEFT", px, -CONTROL_H)
-        menu.divider:SetPoint("TOPRIGHT", -px, -CONTROL_H)
-        menu.divider:SetHeight(px)
-        menu.divider:SetColorTexture(unpack(BORDER_REST))
+        -- No divider: the choices follow the title row one row's step apart,
+        -- as they follow each other (centre to centre: ROW_H).
         -- The other categories only: the title row already names this one.
         local others = {}
         for _, category in ipairs(CATEGORIES) do
@@ -1057,13 +1127,13 @@ local function Build()
             ns.StyleText(row.text, "label", style, colors)
             row.text:SetText(ns.db.compact and category.short or category.name)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -(CONTROL_H + GAP / 2 + (i - 1) * ROW_H))
+            row:SetPoint("TOPLEFT", 0, -(CONTROL_H / 2 + ROW_H / 2 + (i - 1) * ROW_H))
             row:SetPoint("RIGHT")
             row:Show()
         end
         for i = #others + 1, #menuRows do menuRows[i]:Hide() end
         -- Over the box, as wide, grown down.
-        menu:SetSize(switch:GetWidth(), CONTROL_H + GAP + #others * ROW_H)
+        menu:SetSize(switch:GetWidth(), CONTROL_H / 2 + ROW_H / 2 + #others * ROW_H + (CONTROL_H - ROW_H) / 2)
         menu:ClearAllPoints()
         menu:SetPoint("TOPLEFT", switch, "TOPLEFT")
         menu:Show()
@@ -1107,9 +1177,9 @@ local function Build()
             if #shown > 0 and section[1] then
                 headerIndex = headerIndex + 1
                 local header = Header(headerIndex)
-                -- Section headers, as EllesmereUI's sidebar groups: a size larger
-                -- than the rows, in the accent colour.
-                ns.StyleText(header, "title", style, colors, style.fontSize + 1)
+                -- Section headers: the rows' size, in the accent colour (the
+                -- colour sets them apart; a size larger was too much).
+                ns.StyleText(header, "title", style, colors)
                 header:SetText(section[1])
                 -- Compact keeps the headers centred over the short names.
                 header:ClearAllPoints()
@@ -1969,21 +2039,17 @@ local function Build()
         local bottom = compact and PAD or ns.Snap(LINE_Y + GAP, px)
         ApplySidebar(style.sidebarBg, sideW, not compact and LINE_Y or nil)
 
+        -- The bottom bar: the search at its left end (under the list it
+        -- filters), the ⚙ at its right (on the loot's right edge).
         search:SetShown(not compact)
         search:ClearAllPoints()
-        search:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", itemX + ItemWidth(), PAD) -- its right edge on the loot's
-        -- The settings: in a row, the first in line with the list's text,
-        -- each as wide as its label, a little apart.
-        local left = PAD
-        for _, row in ipairs(checkboxes) do
-            if row ~= levelToggle and (row ~= minimapToggle or ns.MinimapAvailable()) then
-                row:SetShown(not compact)
-                row:SetWidth(math.ceil(ROW_INSET + BOX + GAP + (row.label:GetStringWidth() or 0) + ROW_INSET))
-                row:ClearAllPoints()
-                row:SetPoint("BOTTOMLEFT", left, PAD)
-                left = left + row:GetWidth() + GAP
-            end
-        end
+        search:SetPoint("BOTTOMLEFT", PAD, PAD)
+        search:SetWidth(sideW - 2 * PAD) -- the sidebar's column, as the category box over it
+        frame.gear:SetShown(not compact)
+        frame.gear:ClearAllPoints()
+        frame.gear:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", itemX + ItemWidth(), PAD)
+        if compact then frame.settings:Hide() end
+        if frame.settings:IsShown() then frame.settings.Open() end
         -- "All levels" filters the dungeon list only: it sits at the foot of
         -- the sidebar, over the settings line, while the list shows dungeons.
         local levels = not compact and Category() == "dungeons"
@@ -2090,6 +2156,7 @@ local function Build()
         TintClose(false)
         TintCollapse(false)
         TintWish(false)
+        frame.gear.Tint()
         local widest = 0
         ns.StyleText(measure, "value", style, colors)
         for id, instance in pairs(ns.INSTANCES) do
@@ -2100,7 +2167,7 @@ local function Build()
             measure:SetText(ShortName(id, ns.Entry(id)))
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
-        ns.StyleText(measure, "title", style, colors, style.fontSize + 1)
+        ns.StyleText(measure, "title", style, colors) -- the headers' size
         for _, title in ipairs({ L.DUNGEONS, L.RAIDS }) do
             measure:SetText(title)
             widest = math.max(widest, measure:GetStringWidth() or 0)

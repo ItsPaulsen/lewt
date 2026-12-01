@@ -173,6 +173,21 @@ def chevron_down_alpha(x, y):
     return inside / (SAMPLES * SAMPLES)
 write_tga(f"{OUT}/chevron-down.tga", [round(chevron_down_alpha(x, y) * 255) for y in range(32) for x in range(32)])
 
+# gear.tga: a white cog, 32x32, for the loot window's settings: a ring with
+# eight square-ended teeth and a hole, the ×'s weight.
+def gear_alpha(x, y):
+    inside = 0
+    for sy in range(SAMPLES):
+        for sx in range(SAMPLES):
+            px, py = x + (sx + 0.5) / SAMPLES - 16, y + (sy + 0.5) / SAMPLES - 16
+            r = math.hypot(px, py)
+            a = math.degrees(math.atan2(py, px)) % 45
+            tooth = abs(a - 22.5) > 22.5 - 9.5  # 8 teeth, 19 degrees wide
+            if 5.0 <= r <= 10.5 or (tooth and 10.5 <= r <= 14.0):
+                inside += 1
+    return inside / (SAMPLES * SAMPLES)
+write_tga(f"{OUT}/gear.tga", [round(gear_alpha(x, y) * 255) for y in range(32) for x in range(32)])
+
 # star.tga and star-fill.tga: a white five-point star, 32x32, for the
 # wishlist: an outline (the same stroke as the ×) to star an item, and the
 # same star filled once it's starred. Its points sit on a circle of 13, the
