@@ -94,8 +94,9 @@ C_Item.GetItemCount = function(id) return owned[id] or 0 end -- as this client h
 C_Item.IsEquippedItem = function() return false end
 C_Map = {
     GetAreaInfo = function(id) return "Area " .. id end,
-    -- A map position as world yards: 1000 yards across the map, continent 0.
-    GetWorldPosFromMapPos = function(_, v) return 0, { x = v.x * 1000, y = v.y * 1000 } end,
+    -- A map position as world yards: 7000 yards across the map (about a
+    -- zone's size), continent 0.
+    GetWorldPosFromMapPos = function(_, v) return 0, { x = v.x * 7000, y = v.y * 7000 } end,
 }
 CreateVector2D = function(x, y) return { x = x, y = y } end
 C_Timer = {
@@ -570,12 +571,18 @@ Check(ns.WingOfSubzone(229, "The Rookery") == 229002, "The Rookery, by name, is 
 
 -- Stratholme's doors: coming in by the main gate is Living, by the service
 -- entrance Undead; from far off, neither.
-ns.SetOutside({ 280, 100, 0 })
+ns.SetOutside({ 1960, 700, 0 })
 Check(ns.DoorWing(329) == 329001, "by Stratholme's main gate: Living")
-ns.SetOutside({ 410, 170, 0 })
+ns.SetOutside({ 2870, 1190, 0 })
 Check(ns.DoorWing(329) == 329002, "by the service entrance: Undead")
-ns.SetOutside({ 900, 900, 0 })
+ns.SetOutside({ 6300, 6300, 0 })
 Check(ns.DoorWing(329) == nil, "far from both doors: neither")
+ns.SetOutside({ 4536, 2114, 0 })
+Check(ns.DoorWing(429) == 429001, "by Dire Maul's east door: East")
+ns.SetOutside({ 4368, 1743, 0 })
+Check(ns.DoorWing(429) == 429002, "by its north door: North")
+ns.SetOutside({ 4221, 2149, 0 })
+Check(ns.DoorWing(429) == 429003, "by its west door: West")
 ns.SetOutside(nil)
 
 -- Tarnished Undermine Real: a kill in a level 60 dungeon says to loot it;

@@ -249,11 +249,16 @@ local WING_ROOMS = {
     ["slaughter square"] = "Stratholme: Undead", ["the slaughter house"] = "Stratholme: Undead",
 }
 
--- The door: where you were just before entering. Stratholme's two wings have
--- doors of their own (Dire Maul's and Blackrock Spire's share one), so the
+-- The door: where you were just before entering. Stratholme's and Dire
+-- Maul's wings have doors of their own (Blackrock Spire's share one), so the
 -- one you came through names your wing from the start. [map ID, x, y] of
--- each door on its zone's map; near one (and clearly nearer than the other).
+-- each door on its zone's map; near one (and clearly nearer than the rest).
 local DOORS = {
+    [429] = { -- Dire Maul, in Feralas (1444)
+        ["Dire Maul: East"] = { 1444, 0.648, 0.302 },  -- Warpwood Quarter's
+        ["Dire Maul: North"] = { 1444, 0.624, 0.249 }, -- Gordok Commons'
+        ["Dire Maul: West"] = { 1444, 0.603, 0.307 },  -- Capital Gardens'
+    },
     [329] = {
         ["Stratholme: Living"] = { 1423, 0.277, 0.104 }, -- the main gate
         ["Stratholme: Undead"] = { 1423, 0.416, 0.171 }, -- the service entrance
