@@ -70,7 +70,6 @@ local function Build()
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
     local SEARCH_BG = { 0.025, 0.025, 0.025, 0.35 } -- neutral, as the window
-    local SEARCH_W = SIDE_INNER_W -- the search field: the sidebar's width (set in Layout)
     -- Every bordered control (search field, close box, checkboxes) shares
     -- one border: white at 10% at rest, lifting to 20% on hover or focus.
     local BORDER_REST, BORDER_HOVER = ns.BORDER_REST, ns.BORDER_HOVER
@@ -162,8 +161,15 @@ local function Build()
         collapse.icon:SetVertexColor(unpack(hover and colors.value or colors.label))
         ApplyCollapseBox(style, hover and BORDER_HOVER or BORDER_REST, SEARCH_BG)
     end
-    collapse:SetScript("OnEnter", function() TintCollapse(true) end)
-    collapse:SetScript("OnLeave", function() TintCollapse(false) end)
+    -- Its tooltip names what it does now: "Compact", or "Expand" when compact
+    -- (the ↙ isn't self-evident; the × is, so it has none).
+    collapse:SetScript("OnEnter", function(self)
+        TintCollapse(true)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        ns.TooltipTitle(ns.db.compact and L.EXPAND or L.COMPACT)
+        GameTooltip:Show()
+    end)
+    collapse:SetScript("OnLeave", function() TintCollapse(false) GameTooltip:Hide() end)
 
     -- The wishlist: a ★ beside the compact button, boxed the same. An outline
     -- normally; filled in the accent, its border too, while the wishlist is
@@ -202,7 +208,7 @@ local function Build()
     local search = CreateFrame("EditBox", nil, frame)
     -- At the right end of the settings row, along the window's bottom (the
     -- category box has the sidebar's top). Placed in Layout.
-    search:SetSize(SEARCH_W, CONTROL_H)
+    search:SetSize(SIDE_INNER_W, CONTROL_H) -- the sidebar's width (Layout keeps it so)
     search:SetAutoFocus(false)
     search:SetTextInsets(ROW_INSET, CONTROL_H, 0, 0) -- room for the clear × on the right
     -- Rounded, like the panels but smaller. The border lights up while the
@@ -2002,7 +2008,10 @@ local function Build()
     end
 
     search:SetScript("OnTextChanged", function(self)
+        local was = query
         query = strtrim(self:GetText() or ""):lower()
+        -- Starting or clearing a search shows or hides "All levels".
+        if (was == "") ~= (query == "") then Layout() end
         search.placeholder:SetShown(self:GetText() == "")
         clear:SetShown(self:GetText() ~= "")
         UpdateSearchBorder()
@@ -2052,7 +2061,8 @@ local function Build()
         if frame.settings:IsShown() then frame.settings.Open() end
         -- "All levels" filters the dungeon list only: it sits at the foot of
         -- the sidebar, over the settings line, while the list shows dungeons.
-        local levels = not compact and Category() == "dungeons"
+        -- A search covers every level, so it hides while you search.
+        local levels = not compact and Category() == "dungeons" and query == ""
         levelToggle:SetShown(levels)
         levelToggle:SetWidth(SIDE_INNER_W)
         levelToggle:ClearAllPoints()
