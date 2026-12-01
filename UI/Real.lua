@@ -26,9 +26,12 @@ local function Info()
     return ok and info or nil
 end
 
+-- Its name as Lewt says it: "Undermine Real", without "Tarnished" (a
+-- translation can say it its own way; the game's full name otherwise).
 local function RealName()
+    if rawget(L, "REAL") then return L.REAL end
     local info = Info()
-    return info and ns.Plain(info.name) or L.REAL
+    return info and ns.Plain(info.name) or "Tarnished Undermine Real"
 end
 
 local function Capped()
