@@ -384,14 +384,12 @@ for _, text in ipairs({ "vancleef", "item 273289", "zzz-nothing", "" }) do
     local okSearch, errSearch = pcall(ns.Browser.Search, text)
     Check(okSearch, "searching for '" .. text .. "': " .. tostring(errSearch))
 end
--- Search by slot and kind, and gear your class can't use (a mage here).
+-- Search by slot and kind.
 C_Item.RequestLoadItemDataByID(13502)
 C_Item.RequestLoadItemDataByID(7724)
 Check((ns.ItemSearchText(13502) or ""):find("staff", 1, true) ~= nil, "a staff is found by 'staff'")
 Check((ns.ItemSearchText(7724) or ""):find("shield", 1, true) ~= nil, "a shield is found by 'shield'")
-Check(ns.CanUse(13502) == true, "a mage can use a staff")
-Check(ns.CanUse(7724) == false, "a mage can't use a shield")
-Check(ns.CanUse(999999) == true, "an item not sent yet counts as usable")
+Check((ns.ItemSearchText(13502) or ""):find("two-handed", 1, true) ~= nil, "a two-hand weapon is found by 'two-handed'")
 -- "Drops from" on item tooltips; beside its own boss, only the others.
 local vanCleefItem = ns.GetLoot(36, 8)[1]
 local sourceLines = ns.SourceLines(vanCleefItem) or {}
@@ -423,6 +421,27 @@ local okOpen, errOpen = pcall(ns.OpenWishlist)
 Check(okOpen, "the widget's count opens the wishlist: " .. tostring(errOpen))
 Check(ns.previewRun == sample, "opening the wishlist keeps the sample widget's dungeon")
 ns.ToggleWish(vanCleefItem)
+-- PvP lists your class first (the search's "each item once, under the
+-- first class" relies on it).
+Check(ns.PvPOrder()[1] == "pvp:MAGE", "PvP lists your own class first: " .. tostring(ns.PvPOrder()[1]))
+-- Search lists dungeons nearest your level first.
+local function FirstDungeon()
+    for _, id in ipairs(ns.Browser.Listed()) do
+        local instance = ns.INSTANCES[id]
+        if instance and not instance.raid then return instance end
+    end
+end
+ns.Browser.Search("item")
+local top60 = FirstDungeon()
+Check(top60 and top60.name == "The Shaper's Terrace", "at 60, search lists The Shaper's Terrace first: " .. tostring(top60 and top60.name))
+playerLevel = 30
+ns.Browser.Search("")
+ns.Browser.Search("item")
+local top30 = FirstDungeon()
+local r = top30 and top30.level
+Check(r and r[2] <= 30 and r[3] >= 30, "at 30, search lists a dungeon for 30 first: " .. tostring(top30 and top30.name))
+playerLevel = 60
+ns.Browser.Search("")
 -- Only raids that are out on Forever; the list keeps to your level.
 Check(ns.INSTANCES[409] == nil, "Molten Core isn't listed until it's out on Forever")
 Check(ns.INSTANCES[249] ~= nil, "Onyxia's Lair is listed")

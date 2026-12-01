@@ -14,7 +14,7 @@ A light dungeon and raid tracker for WoW Forever. One window holds every dungeon
 
 - **Dungeons** near your level ("All levels" for the rest), their bosses, and each boss's loot.
 - **One search** for dungeons, bosses and items, by name, slot or kind ("gloves", "cloth", "trinket", "boe").
-- Gear your class can't use is faded; bind-on-equip items say **BoE**.
+- Bind-on-equip items say **BoE**.
 - **Loot in groups:** epic, rare, green, recipes, then extras (quest items, keys, reagents).
 - **Set pieces, book halves and Darkmoon aces:** click to show the rest.
 - **Shift-click** links an item, **Ctrl-click** tries it on, hold **Shift** to compare.

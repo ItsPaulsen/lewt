@@ -105,7 +105,7 @@ L.WEAPONS = {
 }
 L.WEAPON_ALONE = { [2] = true, [3] = true, [6] = true, [10] = true, [16] = true, [18] = true, [19] = true, [20] = true }
 L.WEAPON_TWO_HAND = { [1] = true, [5] = true, [8] = true }
-L.TWO_HAND = "Two-Hand %s"
+L.TWO_HAND = "Two-Hand, %s" -- as "One-Hand, Sword"
 L.SHIELD = "Shield"
 L.QUEST = "Quest" -- an item's sub-line for quest items
 L.MISC = "Miscellaneous"
@@ -128,6 +128,9 @@ L.SLOT_WORDS = {
     INVTYPE_CHEST = "chest", INVTYPE_ROBE = "chest robe", INVTYPE_WRIST = "bracers bracer",
     INVTYPE_HAND = "gloves gauntlets", INVTYPE_WAIST = "belt girdle", INVTYPE_LEGS = "pants leggings",
     INVTYPE_FEET = "boots", INVTYPE_FINGER = "ring", INVTYPE_HOLDABLE = "off-hand offhand",
+    INVTYPE_2HWEAPON = "two-handed two hand 2h", INVTYPE_WEAPON = "one-handed one hand 1h",
+    INVTYPE_WEAPONMAINHAND = "one-handed one hand 1h main-hand mainhand",
+    INVTYPE_WEAPONOFFHAND = "one-handed one hand 1h off-hand offhand",
 }
 L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a book half, a quest item)
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).

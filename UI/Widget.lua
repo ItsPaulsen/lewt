@@ -707,7 +707,8 @@ wishLink:SetScript("OnLeave", function(self)
 end)
 wishLink:SetScript("OnClick", function()
     if frame.dragging then return end
-    ns.OpenWishlist()
+    local run = ns.DisplayRun()
+    ns.OpenWishlist(run and ns.DataID(run), wishCount.items)
 end)
 titleLink:SetScript("OnClick", function()
     if frame.dragging then return end
@@ -732,13 +733,13 @@ local function Layout()
     local entries, rares = Entries(run)
     -- Starred items still to drop: from bosses (and rares) not killed yet,
     -- each item once.
-    local wished, seen, items = 0, {}, {}
+    local stillToDrop, seen, items = 0, {}, {}
     for _, list in ipairs({ entries, rares }) do
         for _, entry in ipairs(list) do
             if entry.index and not entry.kill then
                 for _, itemID in ipairs(ns.WishedLoot(ns.DataID(run), entry.index, true)) do
                     if not seen[itemID] then
-                        seen[itemID], wished = true, wished + 1
+                        seen[itemID], stillToDrop = true, stillToDrop + 1
                         table.insert(items, itemID)
                     end
                 end
@@ -766,11 +767,11 @@ local function Layout()
         end
     end
     local countWidth = 0
-    wishCount:SetShown(wished > 0)
-    wishDot:SetShown(wished > 0)
-    wishLink:SetShown(wished > 0)
-    if wished > 0 then
-        wishCount.n = wished
+    wishCount:SetShown(stillToDrop > 0)
+    wishDot:SetShown(stillToDrop > 0)
+    wishLink:SetShown(stillToDrop > 0)
+    if stillToDrop > 0 then
+        wishCount.n = stillToDrop
         SetWishCount(wishLink:IsMouseOver())
         wishCount:SetWidth(wishCount:GetStringWidth() or 0)
         countWidth = DOT_GAP + (wishDot:GetStringWidth() or 0) + DOT_GAP + (wishCount:GetStringWidth() or 0) + GAP

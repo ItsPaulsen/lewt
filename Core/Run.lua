@@ -131,9 +131,10 @@ function ns.OpenBrowser(instanceID, bossIndex)
     ns.Browser.Toggle(instanceID, bossIndex)
 end
 
-function ns.OpenWishlist()
+-- dataID, items: from the widget's ★ count, to open on that dungeon's boss.
+function ns.OpenWishlist(dataID, items)
     ns.BuildBrowser()
-    ns.Browser.OpenWishlist()
+    ns.Browser.OpenWishlist(dataID, items)
 end
 
 -- The run's time: from its first fight, so waiting at the entrance, buffing

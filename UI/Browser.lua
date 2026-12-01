@@ -787,15 +787,31 @@ local function Build()
     local function Sections()
         -- Searching: every category's matches, each under its header.
         if query ~= "" then
-            if not searchSections then
+            local level = UnitLevel("player")
+            if not searchSections or searchSections.level ~= level then
                 local dungeons = DungeonSections()
                 -- The short sections first, so they show without scrolling;
-                -- the dungeons last, highest level first.
-                local highFirst = {}
-                for i = #dungeons[1][2], 1, -1 do table.insert(highFirst, dungeons[1][2][i]) end
+                -- the dungeons last, nearest your level first (0 inside its
+                -- recommended range, else how far out), ties in the list's
+                -- own order turned round: at 60, The Shaper's Terrace first.
+                local function Away(id)
+                    local range = ns.INSTANCES[id].level or {}
+                    local low = range[2] or range[1] or 0
+                    local high = range[3] or low
+                    if type(level) ~= "number" or level <= 0 then return 0 end
+                    return level < low and low - level or level > high and level - high or 0
+                end
+                local place, nearest = {}, {}
+                for i, id in ipairs(dungeons[1][2]) do place[id] = i; table.insert(nearest, id) end
+                table.sort(nearest, function(a, b)
+                    local da, db = Away(a), Away(b)
+                    if da ~= db then return da < db end
+                    return place[a] > place[b]
+                end)
                 searchSections = {
                     { L.RAIDS, dungeons[2][2] }, { L.CAT_REALS, ns.RealsOrder() },
-                    { L.PVP, ns.PvPOrder() }, { L.DUNGEONS, highFirst },
+                    { L.PVP, ns.PvPOrder() }, { L.DUNGEONS, nearest },
+                    level = level,
                 }
             end
             return searchSections
@@ -868,41 +884,68 @@ local function Build()
 
     local warmed = false
 
-    local function Matches(text)
-        return text and text:lower():find(query, 1, true) ~= nil
+    -- Every word of the search somewhere in the text, in any order
+    -- ("two-handed sword", "sword 2h").
+    local Matches
+    do
+        local words, wordsOf = {}, nil
+        Matches = function(text)
+            if not text then return false end
+            if wordsOf ~= query then
+                wordsOf, words = query, {}
+                for word in query:gmatch("%S+") do table.insert(words, word) end
+            end
+            text = text:lower()
+            for _, word in ipairs(words) do
+                if not text:find(word, 1, true) then return false end
+            end
+            return true
+        end
     end
-
-    -- In search results, gear every class lists (PvP weapons, battleground
-    -- rewards, mounts, and the trinkets, rings and cloaks in each class's
-    -- Armor) only under your own class, not nine times over.
-    local myClass = UnitClass and select(2, UnitClass("player"))
 
     -- An item matches by its name, slot or kind ("gloves", "cloth",
-    -- "trinket", "boe"); see ns.ItemSearchText. Under another class's PvP,
-    -- not what your own class's PvP gear has too.
+    -- "trinket", "boe"); see ns.ItemSearchText. In PvP, each item shows
+    -- once, under the first class listing it (yours first), so what every
+    -- class has (weapons, trinkets, mounts) doesn't show nine times over;
+    -- and other classes' gear only by its name ("satin cowl"), so "sword"
+    -- or "mail" stays with your own.
+    local myClass = UnitClass and select(2, UnitClass("player"))
     local ItemMatches
     do
-        local mine -- item IDs in your class's PvP gear, gathered once
+        local firstEntry -- [itemID] = the first PvP entry that lists it, gathered once
         ItemMatches = function(itemID, instanceID)
-            if not Matches(ns.ItemSearchText(itemID)) then return false end
             local entry = type(instanceID) == "string" and ns.Entry(instanceID)
-            if not (entry and entry.class and entry.class ~= myClass) then return true end
-            if not mine then
-                mine = {}
-                local own = ns.Entry("pvp:" .. tostring(myClass))
-                for _, kind in ipairs(own and own.bosses or {}) do
-                    for _, id in ipairs(kind.loot or {}) do mine[id] = true end
+            if not (entry and entry.class) then return Matches(ns.ItemSearchText(itemID)) end
+            if not firstEntry then
+                firstEntry = {}
+                for _, id in ipairs(ns.PvPOrder()) do
+                    for _, kind in ipairs(ns.Entry(id).bosses) do
+                        for _, item in ipairs(kind.loot or {}) do firstEntry[item] = firstEntry[item] or id end
+                    end
                 end
             end
-            return not mine[itemID]
+            if firstEntry[itemID] ~= instanceID then return false end
+            if entry.class == myClass then return Matches(ns.ItemSearchText(itemID)) end
+            return Matches((GetItemInfo(itemID)))
         end
     end
-    local function BossMatches(instanceID, index, boss)
-        if boss.shared then
-            local entry = ns.Entry(instanceID)
-            if entry and entry.class and entry.class ~= myClass then return false end
+
+    -- Whether the search names an instance itself (then all of it shows).
+    -- A class (PvP) only by the start of its name, 3 letters or more ("sha"
+    -- for Shaman): one letter is in most class names.
+    local function NameMatches(instance)
+        if not instance then return false end
+        if instance.class then
+            return #query >= 3 and instance.name:lower():sub(1, #query) == query
         end
-        if Matches(boss.name) then return true end
+        return Matches(instance.name)
+    end
+
+    local function BossMatches(instanceID, index, boss)
+        -- Another class's kinds of gear ("Armor") aren't matched by name.
+        local entry = ns.Entry(instanceID)
+        local other = entry and entry.class and entry.class ~= myClass
+        if not other and Matches(boss.name) then return true end
         for _, itemID in ipairs(Loot(instanceID, index)) do
             if ItemMatches(itemID, instanceID) then return true end
         end
@@ -934,7 +977,7 @@ local function Build()
             return ns.db.allLevels or NearLevel(instance) or id == chosen
                 or (run and ns.DataID(run) == id)
         end
-        if Matches(instance.name) then return true end
+        if NameMatches(instance) then return true end
         for index, boss in ipairs(instance.bosses) do
             if BossMatches(id, index, boss) then return true end
         end
@@ -1382,7 +1425,7 @@ local function Build()
 
         -- Searching shows only the bosses that match; a match on the
         -- instance's name shows them all.
-        local wholeInstance = query == "" or Matches(instance.name)
+        local wholeInstance = query == "" or NameMatches(instance)
         local compact = ns.db.compact
         local nameX = compact and ROW_INSET or ROW_INSET + PORTRAIT + GAP
         local rowH = BossRowHeight()
@@ -1614,7 +1657,6 @@ local function Build()
     end
 
     local TIP_INDENT = 48 -- an item tooltip above its row starts this far in from the name
-    local UNUSABLE_A = 0.4 -- gear your class can't use, as a killed boss fades on the widget
     -- The game decides on a comparison ("Equipped") when an item's tooltip
     -- is filled in: with auto-compare off, only if Shift is down right then.
     -- Bags and AtlasLoot fill it again when a modifier changes, so pressing
@@ -1847,7 +1889,8 @@ local function Build()
         -- Tannin; The Beast: its book with the quest items).
         -- While searching, only the items that match show, unless the
         -- instance or boss itself is what matched (then all its loot).
-        local allLit = query == "" or (instance and Matches(instance.name)) or (boss and Matches(boss.name))
+        local otherClass = instance and instance.class and instance.class ~= myClass
+        local allLit = query == "" or NameMatches(instance) or (boss and not otherClass and Matches(boss.name))
         local function Listed(itemID)
             return not absent[itemID] and (allLit or ItemMatches(itemID, selected))
         end
@@ -1933,7 +1976,6 @@ local function Build()
         for i = labelIndex + 1, #groupLabels do groupLabels[i]:Hide() end
         local function RowY(i) return itemY[i] end
         local line = style.line
-        local pvpEntry = CategoryOfID(selected) == "pvp"
         -- The boss these items are from: their tooltips name only the others
         -- that drop them (Core/Sources.lua).
         local here = boss and { boss.dataID or selected, boss.index or selectedBoss }
@@ -1959,9 +2001,6 @@ local function Build()
             -- An item the game hasn't sent yet keeps its place but stays
             -- invisible, then fades in once it's here: no placeholder text.
             local name, _, quality = GetItemInfo(itemID)
-            -- Gear your class can't use, faded (not in PvP, where you may
-            -- be looking at another class's on purpose).
-            local alpha = (pvpEntry or ns.CanUse(itemID)) and 1 or UNUSABLE_A
             if name then
                 local qc = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
                 row.name:SetText(name)
@@ -1984,10 +2023,10 @@ local function Build()
                 row:SetAlpha(0)
             elseif row.waiting == itemID and UIFrameFadeIn then
                 row.waiting = nil
-                UIFrameFadeIn(row, 0.15, 0, alpha)
+                UIFrameFadeIn(row, 0.15, 0, 1)
             else
                 row.waiting = nil
-                row:SetAlpha(alpha)
+                row:SetAlpha(1)
             end
 
             row:ClearAllPoints()
@@ -2068,6 +2107,8 @@ local function Build()
         if chosen == WISH then
             chosen = beforeWish or chosen
         else
+            -- The wishlist is its own view: a search would only empty it.
+            if search:GetText() ~= "" then search:SetText("") end
             beforeWish, chosen = chosen, WISH
         end
         chosenBoss = nil
@@ -2142,20 +2183,20 @@ local function Build()
         -- levels"), the bosses move to the window's left inset, and the
         -- room is shared half and half by the bosses and the loot. The window
         -- keeps its size; the ★ (or a search) brings the sidebar back.
-        local wish = chosen == WISH
-        wideBy = wish and (sideW + PAD / 2 - PAD) or 0
-        local bossX = wish and PAD or sideW + PAD / 2 -- the sidebar ends halfway across the gap
+        local inWish = chosen == WISH
+        wideBy = inWish and (sideW + PAD / 2 - PAD) or 0
+        local bossX = inWish and PAD or sideW + PAD / 2 -- the sidebar ends halfway across the gap
         local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
         frame:SetSize(itemX + ItemWidth() + PAD, Height())
         -- Compact has no settings row: the sidebar and columns go to the bottom.
         local bottom = compact and PAD or ns.Snap(LINE_Y + GAP, px)
-        ApplySidebar(wish and { 0, 0, 0, 0 } or style.sidebarBg, sideW, not compact and LINE_Y or nil)
-        switch:SetShown(not wish)
-        if wish then switch.menu:Hide() end
-        listScroll:SetShown(not wish)
-        listHead:SetShown(not wish)
-        listFoot:SetShown(not wish)
+        ApplySidebar(inWish and { 0, 0, 0, 0 } or style.sidebarBg, sideW, not compact and LINE_Y or nil)
+        switch:SetShown(not inWish)
+        if inWish then switch.menu:Hide() end
+        listScroll:SetShown(not inWish)
+        listHead:SetShown(not inWish)
+        listFoot:SetShown(not inWish)
 
         -- The bottom bar: the search at its left end (under the list it
         -- filters), the ⚙ at its right (on the loot's right edge).
@@ -2171,7 +2212,7 @@ local function Build()
         -- "All levels" filters the dungeon list only: it sits at the foot of
         -- the sidebar, over the settings line, while the list shows dungeons.
         -- A search covers every level, so it hides while you search.
-        local levels = not compact and not wish and Category() == "dungeons" and query == ""
+        local levels = not compact and not inWish and Category() == "dungeons" and query == ""
         levelToggle:SetShown(levels)
         levelToggle:SetWidth(SIDE_INNER_W)
         levelToggle:ClearAllPoints()
@@ -2374,10 +2415,26 @@ local function Build()
                 frame:Show()
             end
         end,
-        -- The wishlist, as its ★ opens it (the ★ again goes back).
-        OpenWishlist = function()
+        -- The wishlist, as its ★ opens it (the ★ again goes back). From the
+        -- widget's count: on the first boss of that dungeon with one of the
+        -- items it counted.
+        OpenWishlist = function(dataID, items)
+            if search:GetText() ~= "" then search:SetText("") end
             if chosen ~= WISH then beforeWish = chosen end
-            ns.Browser.Toggle(WISH)
+            local at
+            if dataID then
+                BuildWish()
+                local counted = {}
+                for _, itemID in ipairs(items or {}) do counted[itemID] = true end
+                for i, boss in ipairs(wish and wish.bosses or {}) do
+                    if not at and boss.dataID == dataID then
+                        for _, itemID in ipairs(boss.items) do
+                            if counted[itemID] then at = i break end
+                        end
+                    end
+                end
+            end
+            ns.Browser.Toggle(WISH, at)
         end,
     }
 end

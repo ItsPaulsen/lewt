@@ -1,14 +1,16 @@
 **Unreleased**
 - The settings (⚙) show which version of Lewt you have.
 - Item tooltips say which bosses drop it: "Edwin VanCleef · Deadmines". In the loot window, only the other bosses, after "Also". Left out while another addon already shows where an item drops; turn it off with "Drop sources on tooltips" in the settings (⚙).
-- Search finds items by slot and kind too: "gloves", "cloth", "trinket", "staff", "boe". Items that don't match are hidden instead of faded. PvP gear every class shares (trinkets, rings, cloaks) shows once, under your class. While you search, the category box says "All"; picking a category ends the search. Results list raids, Reals and PvP first, then dungeons from the highest level down.
-- Gear your class can't use is faded in the loot window.
-- Bind-on-equip items say "BoE" after their slot.
-- The widget shows how many starred items are still to drop, after the dungeon's name ("Deadmines · ★ 2"). Click it to open the wishlist.
+- Search finds items by slot and kind too ("gloves", "cloth", "trinket", "2h", "boe"), each word on its own ("two-handed sword"). Items that don't match are hidden.
+- Search results: raids, Reals and PvP first, then dungeons nearest your level. The category box says "All".
+- PvP in search: your class's gear, each shared item once; other classes' gear by its name ("satin cowl"), or all of it by the class's name ("sha").
+- Bind-on-equip items say "BoE" after their slot. Two-hand weapons read "Two-Hand, Sword", as one-hand ones do.
+- The widget shows how many starred items are still to drop, after the dungeon's name ("Deadmines · ★ 2"). Click it to open the wishlist on this dungeon's boss.
 - The loot window's ★ shows how many starred items you don't have yet.
-- Loot that many of a dungeon's bosses share (Scholomance's set pieces) no longer stars every boss: only the next living boss that can drop it, and the dungeon's ★ count has it. Hover the count to see which items and to star every boss that can drop them. The item's tooltip says "10 bosses · Scholomance".
-- The wishlist hides the dungeon list and shares its room between the bosses and the loot; the ★ or a search brings it back. Its bosses go without a star (they're all there for one). PvP gear says "PvP" under it, not your class.
+- Loot many bosses share (Scholomance's set pieces) stars only the next living boss that can drop it. Hover the widget's ★ count to see the items and every boss that drops them.
+- The wishlist hides the dungeon list and gives its room to the bosses and loot. Opening it clears the search; PvP gear says "PvP" under it.
 - Without "All levels", dungeons you've outgrown drop off the list: at 60 it starts at Blackrock Depths, not Maraudon.
+- PvP lists your own class first, as it was meant to.
 - The run time's tooltip says "No best time yet" until you've finished the dungeon once.
 
 **0.7.1**

@@ -142,7 +142,7 @@ end
 -- The PvP entries' IDs, in class order, yours first.
 function ns.PvPOrder()
     if not order then Build() end
-    local mine = select(2, UnitClass and UnitClass("player"))
+    local mine = UnitClass and select(2, UnitClass("player"))
     local sorted = {}
     for _, id in ipairs(order) do
         if entries[id].class == mine then table.insert(sorted, 1, id) else table.insert(sorted, id) end
