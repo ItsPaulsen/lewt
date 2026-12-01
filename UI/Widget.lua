@@ -807,18 +807,18 @@ local function Layout()
             local isRare = entry.boss.rare == true
             SetKilled(p, entry.kill ~= nil, isRare and not entry.spotted)
             SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
-            -- Its own starred loot not had yet, or the next chance at a
-            -- shared drop; while the ★ count is hovered, every boss with one.
-            local wished = entry.index and (ns.BossMarked(ns.DataID(run), entry.index)
+            -- A living boss with starred loot of its own not had yet, or
+            -- the next chance at a shared drop; while the ★ count is
+            -- hovered, every living boss with one. Killed: no star, as the
+            -- count leaves it out (what dropped, its tooltip shows).
+            local wished = entry.index and not entry.kill and (ns.BossMarked(ns.DataID(run), entry.index)
                 or nextChance[entry.index]
                 or (wishLink.hovered and #ns.WishedLoot(ns.DataID(run), entry.index, true) > 0))
             p.wish:SetShown(wished and true or false)
             p.wishBack:SetShown(wished and true or false)
             if wished then
-                local r, g, b = unpack(colors.title)
-                local a = entry.kill and 0.45 or 1 -- dead: faded with the portrait
-                p.wish:SetVertexColor(r, g, b, a)
-                p.wishBack:SetAlpha(a)
+                p.wish:SetVertexColor(unpack(colors.title))
+                p.wishBack:SetAlpha(1)
             end
             p:Show()
         end

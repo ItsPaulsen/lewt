@@ -1,3 +1,6 @@
+**Unreleased**
+- Killed bosses lose their wishlist star on the widget: stars and the ★ count show what can still drop.
+
 **0.8.0**
 - The settings (⚙) show which version of Lewt you have.
 - Item tooltips say which bosses drop it: "Edwin VanCleef · Deadmines". In the loot window, only the other bosses, after "Also". Left out while another addon already shows where an item drops; turn it off with "Drop sources on tooltips" in the settings (⚙).
