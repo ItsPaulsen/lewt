@@ -20,7 +20,7 @@
 --
 -- While the browser is open the widget shows too (a sample run when not in
 -- an instance) and can be dragged into place.
-local _, ns = ...
+local addonName, ns = ...
 local L = ns.L
 
 -- The compact sidebar's names: the common short forms players write.
@@ -612,6 +612,16 @@ local function Build()
         settings.title = settings:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         settings.title:SetPoint("TOPLEFT", ROW_INSET, -PAD / 2) -- a little in from the top, as from the side
         settings.title:SetHeight(CONTROL_H)
+        -- The version, faint and a size down, at the heading row's right end
+        -- (where the checkboxes' text ends). Only a packaged build has one;
+        -- a dev copy's "@project-version@" shows nothing.
+        settings.version = settings:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        settings.version:SetPoint("TOPRIGHT", -ROW_INSET, -PAD / 2)
+        settings.version:SetHeight(CONTROL_H)
+        settings.version:SetJustifyH("RIGHT")
+        local getMeta = C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata
+        local version = getMeta and getMeta(addonName, "Version")
+        settings.versionText = version and not version:find("@", 1, true) and "v" .. version or ""
         function gear.Tint()
             local open, hover = settings:IsShown(), gear:IsMouseOver()
             -- Open: the border in the accent, the icon white (as the category
@@ -624,9 +634,12 @@ local function Build()
             applySettings(style, colors.title, { 0.035, 0.035, 0.035, 1 })
             ns.StyleText(settings.title, "value", style, colors)
             settings.title:SetText(L.SETTINGS)
+            ns.StyleText(settings.version, "label", style, colors, style.fontSize - 1)
+            settings.version:SetText(settings.versionText)
             -- No divider: the heading is a row like the others, one row's
             -- step over the first setting.
-            local y, widest = PAD / 2 + CONTROL_H, settings.title:GetStringWidth() or 0
+            local y, widest = PAD / 2 + CONTROL_H, (settings.title:GetStringWidth() or 0)
+                + (settings.versionText ~= "" and GAP * 2 + (settings.version:GetStringWidth() or 0) or 0)
             for _, row in ipairs(checkboxes) do
                 if row ~= levelToggle and (row ~= minimapToggle or ns.MinimapAvailable()) then
                     row:SetParent(settings)
