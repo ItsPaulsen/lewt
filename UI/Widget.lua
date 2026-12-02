@@ -303,6 +303,10 @@ local function SetKilled(p, killed, unseen)
     p.check:SetShown(killed)
 end
 
+-- A kill as it happens: its tick pops in. Kills the widget already showed
+-- (and every kill when it first shows a run) just stand.
+local ticked, tickedRun = {}, nil
+
 -- Rares spotted in the last few seconds pulse; after that the glow holds.
 local PULSE_SECONDS = 4
 local pulsing = {}
@@ -663,7 +667,10 @@ ToggleStrip = function(p)
     stripKey = ns.KillKey(ns.DataID(p.run), p.index)
     p.openRing:Show()
     LayoutStrip()
-    strip:Show()
+    if not strip:IsShown() then
+        strip:Show()
+        ns.FadeIn(strip) -- opening; moving to another boss while open doesn't fade
+    end
     pcall(stripEvents.RegisterEvent, stripEvents, "GET_ITEM_INFO_RECEIVED")
     stripAway = 0
 end
@@ -806,6 +813,10 @@ local function Layout()
             SetArt(p, entry.boss, ns.DataID(run))
             local isRare = entry.boss.rare == true
             SetKilled(p, entry.kill ~= nil, isRare and not entry.spotted)
+            if entry.key and ticked[entry.key] == "new" then
+                ticked[entry.key] = "seen"
+                ns.Pop(p.check)
+            end
             SetGlow(p, isRare and entry.spotted, entry.key, colors.title)
             -- A living boss with starred loot of its own not had yet, or
             -- the next chance at a shared drop; while the ★ count is
@@ -826,6 +837,15 @@ local function Layout()
         return rows * ICON + (rows - 1) * GAP
     end
 
+    local fresh = run ~= tickedRun
+    if fresh then ticked, tickedRun = {}, run end
+    for _, list in ipairs({ entries, rares }) do
+        for _, entry in ipairs(list) do
+            if entry.kill and entry.key and not ticked[entry.key] then
+                ticked[entry.key] = fresh and "seen" or "new"
+            end
+        end
+    end
     local top = PAD + LINE + TITLE_GAP
     top = top + Grid(entries, top) + GAP
     -- In a winged dungeon before its wing is known: say Lewt is on it.

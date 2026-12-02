@@ -439,6 +439,90 @@ function ns.WishMark(parent, sublevel, size, edge)
     return mark, back
 end
 
+-- Motion: fades only, short, easing out. Nothing slides: the game draws
+-- text on whole pixels, so text in a moving frame shakes. Appearing takes a
+-- little longer than going away (a close is asked for; nobody should wait
+-- on it).
+ns.FADE_IN, ns.FADE_OUT = 0.16, 0.12
+
+-- Fades write the frame's alpha each frame (one driver for all), rather
+-- than an Alpha animation: a masked texture (the rounded corners) doesn't
+-- follow an animation's alpha and drew too bright until redrawn.
+local fades = {} -- frame -> { from, to, start, duration, out, done }
+local driver
+local function Step()
+    local now, running = GetTime(), false
+    for frame, f in pairs(fades) do
+        local p = math.min(1, (now - f.start) / f.duration)
+        -- Ease out arriving (fast, then settling); ease in leaving.
+        local e = f.out and (1 - (1 - p) ^ 3) or p ^ 3
+        frame:SetAlpha(f.from + (f.to - f.from) * e)
+        if p >= 1 then
+            fades[frame] = nil
+            if f.done then f.done(frame) end
+        else
+            running = true
+        end
+    end
+    if not running and not next(fades) then driver:Hide() end
+end
+local function Tween(frame, from, to, duration, out, done)
+    if not driver then
+        driver = CreateFrame("Frame")
+        driver:SetScript("OnUpdate", Step)
+    end
+    fades[frame] = { from = from, to = to, start = GetTime(), duration = duration, out = out, done = done }
+    frame:SetAlpha(from)
+    driver:Show()
+end
+
+-- "in" or "out" while a fade plays on frame.
+function ns.Fading(frame)
+    local f = fades[frame]
+    return f and (f.to > f.from and "in" or "out") or nil
+end
+
+-- A shown frame fades in, from where it is (0 if it wasn't fading).
+function ns.FadeIn(frame)
+    local from = fades[frame] and (frame:GetAlpha() or 0) or 0
+    Tween(frame, from, 1, ns.FADE_IN, true)
+end
+
+-- A shown frame fades out, then hides, its alpha back to full; hidden
+-- already: nothing to do.
+function ns.FadeOut(frame)
+    if not frame:IsShown() or ns.Fading(frame) == "out" then return end
+    Tween(frame, frame:GetAlpha() or 1, 0, ns.FADE_OUT, false, function(f)
+        f:Hide()
+        f:SetAlpha(1)
+    end)
+end
+
+-- A shown texture (no text) pops in: from a little smaller, fading up.
+function ns.Pop(texture)
+    local group = texture._lewtPop
+    if not group then
+        group = texture:CreateAnimationGroup()
+        local scale = group:CreateAnimation("Scale")
+        if scale.SetScaleFrom then
+            scale:SetScaleFrom(0.6, 0.6)
+            scale:SetScaleTo(1, 1)
+        else
+            scale:SetScale(1 / 0.6, 1 / 0.6) -- older clients: by a factor
+        end
+        scale:SetOrigin("CENTER", 0, 0)
+        local alpha = group:CreateAnimation("Alpha")
+        alpha:SetFromAlpha(0)
+        alpha:SetToAlpha(1)
+        for _, a in ipairs({ scale, alpha }) do
+            a:SetDuration(ns.FADE_IN)
+            a:SetSmoothing("OUT")
+        end
+        texture._lewtPop = group
+    end
+    group:Restart()
+end
+
 -- Redraw when the screen or UI scale changes, so 1px lines stay 1px.
 ns.On("UI_SCALE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)
 ns.On("DISPLAY_SIZE_CHANGED", function() ns.Fire("STYLE_CHANGED") end)

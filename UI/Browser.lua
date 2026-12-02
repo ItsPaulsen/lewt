@@ -144,7 +144,7 @@ local function Build()
     end
     close:SetScript("OnEnter", function() TintClose(true) end)
     close:SetScript("OnLeave", function() TintClose(false) end)
-    close:SetScript("OnClick", function() frame:Hide() end)
+    close:SetScript("OnClick", function() ns.FadeOut(frame) end)
 
     -- Compact: a ↙ beside the close, as EllesmereUI's window controls, that
     -- shrinks the window (short names, no avatars, narrower columns); ↗ grows
@@ -680,7 +680,10 @@ local function Build()
             settings:SetSize(math.ceil(widest) + 2 * ROW_INSET, y + PAD / 2)
             settings:ClearAllPoints()
             settings:SetPoint("BOTTOMRIGHT", gear, "TOPRIGHT", 0, GAP / 2)
-            settings:Show()
+            if not settings:IsShown() then
+                settings:Show()
+                ns.FadeIn(settings) -- opening; a relayout while open doesn't fade
+            end
             gear.Tint()
         end
         gear:SetScript("OnClick", function()
@@ -1273,6 +1276,7 @@ local function Build()
         menu:ClearAllPoints()
         menu:SetPoint("TOPLEFT", switch, "TOPLEFT")
         menu:Show()
+        ns.FadeIn(menu)
         TintSwitch()
     end
     switch:SetScript("OnClick", function()
@@ -1896,6 +1900,11 @@ local function Build()
         local instance = Inst(selected)
         if instance and selected ~= WISH then Prefetch(selected) end -- (the wishlist's are its bosses')
         local boss = instance and selectedBoss and instance.bosses[selectedBoss]
+        -- Another boss's loot fades in (not while typing a search: every
+        -- key would flicker it).
+        local lootKey = tostring(selected) .. ":" .. tostring(selectedBoss)
+        if itemList._lootKey and itemList._lootKey ~= lootKey and query == "" then ns.FadeIn(itemList) end
+        itemList._lootKey = lootKey
         -- Drops first, then a row's space, then the extras AtlasLoot sets
         -- apart, in its order: food, drink and other consumables (class 0:
         -- Stomper Kreeg's drinks), reagents (class 5, 7, or used in crafting:
@@ -2369,6 +2378,7 @@ local function Build()
     end
 
     frame:SetScript("OnShow", function()
+        ns.FadeIn(frame)
         ApplyStyle()
         for _, row in ipairs(checkboxes) do UpdateCheckbox(row) end
         ns.SetPreview(true, chosen)
@@ -2408,10 +2418,12 @@ local function Build()
         -- Show the browser on an instance (or the last one viewed), or hide it.
         -- With a boss index, that boss is selected and its loot shown.
         Toggle = function(instanceID, bossIndex)
-            if frame:IsShown() and not instanceID then
-                frame:Hide()
+            local closing = ns.Fading(frame) == "out"
+            if frame:IsShown() and not instanceID and not closing then
+                ns.FadeOut(frame)
                 return
             end
+            if closing then ns.FadeIn(frame) end -- opened again while it fades out
             if bossIndex and search:GetText() ~= "" then search:SetText("") end -- a search could hide it
             if instanceID and instanceID ~= chosen then chosenBoss = nil end
             if bossIndex then chosenBoss, scrollToBoss = bossIndex, true end
