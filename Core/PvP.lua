@@ -27,6 +27,61 @@ local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tige
 
 local entries, order
 
+-- Whether a class may use an item: the game's class mask for it (bit:
+-- class ID - 1), where the data has one (Data/PvP.lua's allowed).
+local CLASS_ID = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
+local function Allowed(class, itemID)
+    local mask = ns.PVP and ns.PVP.allowed and ns.PVP.allowed[itemID]
+    local id = CLASS_ID[class]
+    if not mask or not id then return true end
+    return math.floor(mask / 2 ^ (id - 1)) % 2 == 1
+end
+
+-- Within a group, gear in the character sheet's order: head down to feet,
+-- then jewellery, then the rest (weapons, tabards, mounts) as listed.
+local SLOT_ORDER = {
+    INVTYPE_HEAD = 1, INVTYPE_NECK = 2, INVTYPE_SHOULDER = 3, INVTYPE_CLOAK = 4,
+    INVTYPE_CHEST = 5, INVTYPE_ROBE = 5, INVTYPE_WRIST = 6, INVTYPE_HAND = 7,
+    INVTYPE_WAIST = 8, INVTYPE_LEGS = 9, INVTYPE_FEET = 10, INVTYPE_FINGER = 11, INVTYPE_TRINKET = 12,
+}
+local function SlotOrder(itemID)
+    local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local equipLoc = Instant and select(4, Instant(itemID))
+    return SLOT_ORDER[equipLoc or ""] or 99
+end
+
+-- Ranks (Data/PvPRanks.lua): an item's rank, the label over its group
+-- ("Rank 13"), and a list ordered by rank, highest first, with
+-- what needs none after it in its own order. Returns the list and its labels.
+local function RankLabel(rank)
+    return L.PVP_RANK:format(rank)
+end
+local function ByRank(items, rankOf)
+    local ranks = ns.PVP_RANKS
+    rankOf = rankOf or function(id) return ranks and ranks.items[id] end
+    local list, place, from = {}, {}, {}
+    for i, id in ipairs(items or {}) do
+        list[i], place[id] = id, i
+        local rank = rankOf(id)
+        if rank then from[id] = RankLabel(rank) end
+    end
+    table.sort(list, function(a, b)
+        local ra, rb = rankOf(a) or 0, rankOf(b) or 0
+        if ra ~= rb then return ra > rb end
+        local sa, sb = SlotOrder(a), SlotOrder(b)
+        if sa ~= sb then return sa < sb end
+        return place[a] < place[b]
+    end)
+    return list, from
+end
+
+-- Where some of a list needs a rank, the rest says it needs none ("No
+-- rank"), so the last group isn't left without a label.
+local function LabelTheRest(list, from)
+    if not next(from) then return end
+    for _, id in ipairs(list) do from[id] = from[id] or L.PVP_NO_RANK end
+end
+
 local function Faction()
     local faction = UnitFactionGroup and UnitFactionGroup("player")
     return faction == "Horde" and "Horde" or "Alliance"
@@ -56,7 +111,6 @@ local function Pick(items, test)
     end
     return items[1]
 end
-local function Chest(loc) return loc == "INVTYPE_CHEST" or loc == "INVTYPE_ROBE" end
 local BLADES = { [0] = true, [1] = true, [7] = true, [8] = true } -- axes and swords, one- and two-handed
 local function Blade(_, classID, subclassID) return classID == 2 and BLADES[subclassID] == true end
 
@@ -85,8 +139,8 @@ local function Build()
                     texture = art and art.texture, classIcon = art and art.class, shared = shared })
             end
         end
-        -- One row per set (its two tiers together); its loot falls into the
-        -- usual groups, so the epic pieces sit over the rare ones. A class
+        -- One row per set (its two tiers together): the epic pieces by the
+        -- rank their seal needs, highest first, then the rare ones. A class
         -- with several sets a tier gets one per spec, with the spec's icon.
         local ids = pvp.sets[class] and pvp.sets[class][side] or {}
         local words, items = {}, {}
@@ -96,6 +150,10 @@ local function Build()
             if word then
                 if not items[word] then items[word] = {}; table.insert(words, word) end
                 for _, id in ipairs(set.items) do table.insert(items[word], id) end
+                -- and its own wrists and belt (no set bonus, so not in it)
+                for _, id in ipairs(pvp.extras and pvp.extras[setID] or {}) do
+                    if Allowed(class, id) then table.insert(items[word], id) end
+                end
             end
         end
         -- Named for who it's for: "Class Set", or with several, by spec
@@ -105,17 +163,15 @@ local function Build()
             local spec = several and SPEC[word]
             local art = several and SPEC_ICON[word] and { texture = "Interface\\Icons\\" .. SPEC_ICON[word] }
                 or { class = class }
-            Add(spec and L.PVP_SPEC_SET:format(L[spec]) or L.PVP_CLASS_SET, items[word], nil, nil, nil, art)
+            local list, from = ByRank(items[word])
+            LabelTheRest(list, from)
+            Add(spec and L.PVP_SPEC_SET:format(L[spec]) or L.PVP_CLASS_SET, list, nil, nil, from, art)
         end
-        local armor = {}
-        for _, kind in ipairs({ ARMOR_OF[class], "Misc" }) do
-            for _, id in ipairs(pvp.armor[kind] and pvp.armor[kind][side] or {}) do table.insert(armor, id) end
-        end
-        -- Armor: your class's armour skill icon (Plate Mail, Leather...).
-        local skill = ({ Cloth = 1, Leather = 2, Mail = 3, Plate = 4 })[ARMOR_OF[class]]
-        Add(L.PVP_ARMOR, armor, Pick(armor, Chest), nil, nil, ns.ARMOR_ICON and { texture = ns.ARMOR_ICON[skill] })
-        -- Weapons: the Swords skill's icon, as Armor has its armour skill's.
-        Add(L.PVP_WEAPONS, pvp.weapons[side], Pick(pvp.weapons[side], Blade), nil, nil,
+        -- Weapons: the Swords skill's icon.
+        -- Every one needs the top rank.
+        local weaponRank = ns.PVP_RANKS and ns.PVP_RANKS.weapons
+        local weapons, weaponFrom = ByRank(pvp.weapons[side], function() return weaponRank end)
+        Add(L.PVP_WEAPONS, weapons, Pick(pvp.weapons[side], Blade), nil, weaponFrom,
             { texture = "Interface\\Icons\\INV_Sword_04" }, true)
         for _, bg in ipairs(pvp.battlegrounds) do
             local wearable = {}
@@ -131,7 +187,31 @@ local function Build()
             end
             Add(bg.name, wearable, MARK[bg.name], nil, from, nil, true)
         end
-        Add(L.PVP_MOUNTS, pvp.mounts[side], MOUNT[side], nil, nil, nil, true)
+        -- Rank Rewards: all a rank unlocks besides set upgrades, weapons and
+        -- mounts (the insignias, cloaks and neck from the misc armour, the
+        -- tabard, potions, herald and banner), by rank; your faction's
+        -- battle standard as its icon.
+        local rewards = {}
+        for _, id in ipairs(pvp.armor.Misc and pvp.armor.Misc[side] or {}) do table.insert(rewards, id) end
+        local extra = ns.PVP_RANKS and ns.PVP_RANKS.rewards[side] or {}
+        for _, id in ipairs(extra) do table.insert(rewards, id) end
+        local rewardList, rewardFrom = ByRank(rewards)
+        LabelTheRest(rewardList, rewardFrom)
+        Add(L.PVP_RANK_REWARDS, rewardList, extra[#extra], nil, rewardFrom, nil, true)
+        -- Mounts: the war mounts by rank; one from a battleground by the
+        -- standing it needs there ("Exalted · Alterac Valley").
+        local mounts, mountFrom = ByRank(pvp.mounts[side])
+        for _, mountID in ipairs(mounts) do
+            for _, bg in ipairs(pvp.battlegrounds) do
+                local standing = not mountFrom[mountID] and bg.standing and bg.standing[mountID]
+                if standing then
+                    local name = _G["FACTION_STANDING_LABEL" .. standing] or STANDING[standing]
+                    mountFrom[mountID] = L.PVP_FROM:format(name, bg.name)
+                end
+            end
+        end
+        LabelTheRest(mounts, mountFrom)
+        Add(L.PVP_MOUNTS, mounts, MOUNT[side], nil, mountFrom, nil, true)
         local id = "pvp:" .. class
         local names = LOCALIZED_CLASS_NAMES_MALE
         entries[id] = { name = names and names[class] or (class:sub(1, 1) .. class:sub(2):lower()), class = class, pvp = true, bosses = kinds }

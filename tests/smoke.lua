@@ -506,6 +506,42 @@ local okOpen, errOpen = pcall(ns.OpenWishlist)
 Check(okOpen, "the widget's count opens the wishlist: " .. tostring(errOpen))
 Check(ns.previewRun == sample, "opening the wishlist keeps the sample widget's dungeon")
 ns.ToggleWish(vanCleefItem)
+-- PvP gear by rank: each set's epic pieces labelled with their seal's rank,
+-- highest first; weapons at 14; a Rank Rewards kind.
+do
+    local mage = ns.Entry("pvp:MAGE")
+    local set, rewards, weaponsKind
+    for _, kind in ipairs(mage.bosses) do
+        if kind.name == "Class Set" then set = kind end
+        if kind.name == "Rank Rewards" then rewards = kind end
+        if kind.name == "Weapons" then weaponsKind = kind end
+    end
+    Check(rewards ~= nil and #rewards.loot == 9, "PvP's Rank Rewards has the insignias, cloaks, neck and the rest: " .. tostring(rewards and #rewards.loot))
+    local last = set and set.loot[#set.loot]
+    Check(last and set.from[last] == "No rank", "a set's rare pieces say they need no rank")
+    local first = set and set.loot[1]
+    Check(first and set.from[first] and set.from[first] == "Rank 13", "a set's first piece needs Rank 13: " .. tostring(first and set.from[first]))
+    local w = weaponsKind and weaponsKind.loot[1]
+    Check(w and weaponsKind.from[w] and weaponsKind.from[w] == "Rank 14", "weapons need Rank 14")
+    -- A mage's set has its own wrists and belt (Magus), no priest's or
+    -- warlock's (Satin, Felweave); there's no Armor kind any more.
+    local own, foreign = 0, 0
+    for _, id in ipairs(set.loot) do
+        local mask = ns.PVP.allowed[id]
+        if mask then
+            if math.floor(mask / 128) % 2 == 1 then own = own + 1 else foreign = foreign + 1 end
+        end
+    end
+    Check(own == 2 and foreign == 0, ("a mage's set has its own wrists and belt (%d, %d not a mage's)"):format(own, foreign))
+    for _, kind in ipairs(mage.bosses) do Check(kind.name ~= "Armor", "no Armor kind in PvP") end
+    local mountsKind
+    for _, kind in ipairs(mage.bosses) do if kind.name == "Mounts" then mountsKind = kind end end
+    local avLabel
+    for _, id in ipairs(mountsKind.loot) do
+        if id == 19029 or id == 19030 then avLabel = mountsKind.from[id] end
+    end
+    Check(avLabel and avLabel:match("· Alterac Valley$"), "the AV mount says where it's from: " .. tostring(avLabel))
+end
 -- PvP lists your class first (the search's "each item once, under the
 -- first class" relies on it).
 Check(ns.PvPOrder()[1] == "pvp:MAGE", "PvP lists your own class first: " .. tostring(ns.PvPOrder()[1]))

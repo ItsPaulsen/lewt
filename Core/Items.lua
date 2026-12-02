@@ -64,6 +64,8 @@ local LABEL = {
     [19062] = L.FOOD_DRINK, -- Warsong Gulch Field Ration
     [19045] = L.OTHER, -- Stormpike Battle Standard (Alterac Valley)
     [19046] = L.OTHER, -- Frostwolf Battle Standard
+    [18606] = L.OTHER, -- Alliance Battle Standard (a rank reward)
+    [18607] = L.OTHER, -- Horde Battle Standard
     -- Use items the game flags as crafting reagents: shown as what they are.
     [13508] = L.MISC, -- Eye of Arachnida
     [13509] = L.MISC, -- Clutch of Foresight

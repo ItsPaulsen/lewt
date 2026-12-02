@@ -24,9 +24,9 @@
 -- with stubs for the WoW and AtlasLoot API they touch, and no io, os,
 -- require or load. They can only fill in tables.
 
-local addonsDir, encounterCsv, mapCsv, build = ...
-local cachePaths = { select(5, ...) }
-assert(addonsDir and encounterCsv and mapCsv, "usage: lua build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build>")
+local addonsDir, encounterCsv, mapCsv, build, itemCsv = ...
+local cachePaths = { select(6, ...) }
+assert(addonsDir and encounterCsv and mapCsv, "usage: lua build-data.lua <AtlasLoot AddOns dir> <DungeonEncounter.csv> <Map.csv> <build> <ItemSparse.csv> [creature caches]")
 build = build or "unknown"
 
 -- CSV ------------------------------------------------------------------------
@@ -407,7 +407,8 @@ for _, item in ipairs(entries) do
         -- as the short names write it (DM:E, SM:Arm); a wing with a name of
         -- its own keeps it (Lower Blackrock Spire).
         local wingName = name
-        local part = name:match("^AREA:%d+ %- (.+)$")
+        -- AtlasLoot writes a wing as "<area> - West" or, lately, "<area> West".
+        local part = name:match("^AREA:%d+ %- (.+)$") or name:match("^AREA:%d+ (.+)$")
         if part then
             wingName = instance.name .. ": " .. part
         elseif name ~= instance.name and name:sub(1, #instance.name + 1) == instance.name .. " " then
@@ -1435,6 +1436,67 @@ do
         if pvp.armor[kind] then table.insert(lines, ("        %s = %s,"):format(kind, Side(pvp.armor[kind]))) end
     end
     table.insert(lines, "    },")
+    -- Armour only some classes may use (the class's own wrists and belts:
+    -- Premier Magus Cuffs are a mage's), from the game's item data: the
+    -- classes as a mask, bit (class ID - 1). Items any class may use are
+    -- left out.
+    if itemCsv then
+        local masks, names = {}, {}
+        for _, row in ipairs(ReadCsv(itemCsv)) do
+            local id = tonumber(row.ID)
+            if id then masks[id], names[id] = tonumber(row.AllowableClass), row.Display_lang end
+        end
+        local ALL = 1 + 2 + 4 + 8 + 16 + 64 + 128 + 256 + 1024 -- the nine classes
+        local restricted = {}
+        for _, kind in ipairs({ "Plate", "Mail", "Leather", "Cloth", "Misc" }) do
+            for _, side in ipairs({ "Alliance", "Horde" }) do
+                for _, id in ipairs(pvp.armor[kind] and pvp.armor[kind][side] or {}) do
+                    local mask = masks[id]
+                    if mask and mask > 0 and (mask & ALL) ~= ALL then restricted[id] = mask & ALL end
+                end
+            end
+        end
+        local ids = {}
+        for id in pairs(restricted) do table.insert(ids, id) end
+        table.sort(ids)
+        local parts = {}
+        for _, id in ipairs(ids) do table.insert(parts, ("[%d] = %d"):format(id, restricted[id])) end
+        table.insert(lines, "    allowed = { " .. table.concat(parts, ", ") .. " },")
+
+        -- Each class set's own wrists and belt (no set bonus, so not in the
+        -- set's list): the armour piece sharing the set's material word,
+        -- "Premier Satin Cuffs" with the "Premier Satin ..." set. By the
+        -- set's first (rare) tier's ID.
+        local function Word(id)
+            local name = names[id] or ""
+            return name:match("^Premier Champion's (%S+)") or name:match("^Premier (%S+)")
+        end
+        local extras = {}
+        for _, class in ipairs(pvp.classes) do
+            for _, side in ipairs({ "Alliance", "Horde" }) do
+                local setFor = {}
+                for _, setID in ipairs(pvp.sets[class] and pvp.sets[class][side] or {}) do
+                    local word = setPieces[setID] and Word(setPieces[setID][1])
+                    if word and not setFor[word] then setFor[word] = setID end
+                end
+                for _, kind in ipairs({ "Plate", "Mail", "Leather", "Cloth" }) do
+                    for _, id in ipairs(pvp.armor[kind] and pvp.armor[kind][side] or {}) do
+                        local setID = setFor[Word(id) or ""]
+                        if setID then
+                            extras[setID] = extras[setID] or {}
+                            table.insert(extras[setID], id)
+                        end
+                    end
+                end
+            end
+        end
+        local setIDs = {}
+        for id in pairs(extras) do table.insert(setIDs, id) end
+        table.sort(setIDs)
+        table.insert(lines, "    extras = {")
+        for _, id in ipairs(setIDs) do table.insert(lines, ("        [%d] = %s,"):format(id, List(extras[id]))) end
+        table.insert(lines, "    },")
+    end
     table.insert(lines, "    weapons = " .. Side(pvp.weapons) .. ",")
     table.insert(lines, "    mounts = " .. Side(pvp.mounts) .. ",")
     table.insert(lines, "    battlegrounds = {")

@@ -23,6 +23,7 @@ fetch() {
 
 fetch DungeonEncounter
 fetch Map
+fetch ItemSparse # which classes may use each PvP piece
 BUILD="$(curl -fsSL -A "Lewt data job" "https://wago.tools/api/builds" \
     | python3 -I -c "import json,sys; print(json.load(sys.stdin)['$BRANCH'][0]['version'])")"
 
@@ -31,4 +32,4 @@ CACHES=("${@:2}")
 for local_cache in "$ADDONS"/../../Cache/WDB/*/creaturecache.wdb; do
     [ -f "$local_cache" ] && CACHES+=("$local_cache")
 done
-lua scripts/build-data.lua "$ADDONS" "$TMP/DungeonEncounter.csv" "$TMP/Map.csv" "$BUILD" ${CACHES[@]+"${CACHES[@]}"}
+lua scripts/build-data.lua "$ADDONS" "$TMP/DungeonEncounter.csv" "$TMP/Map.csv" "$BUILD" "$TMP/ItemSparse.csv" ${CACHES[@]+"${CACHES[@]}"}

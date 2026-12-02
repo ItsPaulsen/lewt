@@ -1,3 +1,6 @@
+**Unreleased**
+- PvP gear shows the rank it needs: epic set pieces by their seal (Rank 9 to 13), weapons at Rank 14, war mounts at 11 (the Alterac Valley mount: Exalted · Alterac Valley), the insignias and cloaks too; the rare set pieces say "No rank". Each group runs head to feet. Each class set now holds its own wrists and belt, and Rank Rewards the insignias, cloaks and neck, so the Armor list is gone. A new Rank Rewards list has the tabard, potions, herald and battle standard.
+
 **0.9.0**
 - Joining a run halfway: if someone in the group has Lewt, your widget ticks the bosses already dead and times the run from its first pull. A run you joined partway sets no best time.
 - When the group leader resets a dungeon, everyone in the group with Lewt starts a new run there too (nothing is posted in chat).
