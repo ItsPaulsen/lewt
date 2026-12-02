@@ -1,6 +1,7 @@
-**Unreleased**
-- Softer motion: the loot window and the widget fade in and out; its menus, the widget's loot and a new boss's loot fade in; a kill's tick pops in. Quick, and nothing slides.
-- PvP gear shows the rank it needs: epic set pieces by their seal (Rank 9 to 13), weapons at Rank 14, war mounts at 11 (the Alterac Valley mount: Exalted · Alterac Valley), the insignias and cloaks too; the rare set pieces say "No rank". Each group runs head to feet. Each class set now holds its own wrists and belt, and a new Rank Rewards list gathers the insignias, cloaks, neck, tabard, potions, herald and battle standard, so the Armor list is gone.
+**0.10.0**
+- PvP gear shows the rank it needs: epic set pieces by their seal (Rank 9 to 13), weapons at Rank 14, war mounts at Rank 11, the AV mount at Exalted · Alterac Valley. What needs no rank says "No rank". Each group runs head to feet.
+- PvP lists, simpler: each class set holds its own wrists and belt, and a new Rank Rewards list gathers the insignias, cloaks, neck, tabard, potions, herald and battle standard. The Armor list is gone.
+- Softer motion: the loot window and the widget fade in and out, menus and a new boss's loot fade in, and a kill's tick pops in. Quick, and nothing slides.
 
 **0.9.0**
 - Joining a run halfway: if someone in the group has Lewt, your widget ticks the bosses already dead and times the run from its first pull. A run you joined partway sets no best time.
