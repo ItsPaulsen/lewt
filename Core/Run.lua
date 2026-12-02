@@ -151,8 +151,17 @@ local function StartClock(run)
         ns.Fire("RUN_UPDATED")
     end
 end
--- Entering combat inside starts the clock.
+-- Entering combat inside starts the clock: yours, or a group member's near
+-- you (the tank pulling while you drink), so everyone's run starts at the
+-- same pull, Lewt or not. Near: close enough to see (about 100 yards), so
+-- someone fighting outside the instance doesn't count.
 ns.On("PLAYER_REGEN_DISABLED", function() StartClock(ns.CurrentRun()) end)
+ns.On("UNIT_FLAGS", function(unit)
+    local run = ns.CurrentRun()
+    if not run or run.startedAt or type(unit) ~= "string" then return end
+    if not (unit:match("^party%d$") or unit:match("^raid%d+$")) then return end
+    if Plain(UnitAffectingCombat(unit)) and Plain(UnitIsVisible(unit)) then StartClock(run) end
+end)
 
 function ns.ResetRun()
     local run = ns.CurrentRun()
@@ -350,15 +359,56 @@ ns.On("PLAYER_ENTERING_WORLD", UpdateWing)
 ns.On("ZONE_CHANGED", UpdateWing)
 ns.On("ZONE_CHANGED_INDOORS", UpdateWing)
 
--- "<instance> has been reset." Entering again after that is a new run, even
--- within the resume window.
-local RESET_PATTERN
+-- Resets. "<instance> has been reset." Entering again after that is a new
+-- run, even within the resume window. Only whoever reset (the group
+-- leader) gets that line, so their Lewt tells the group's other Lewts
+-- with a hidden addon message: their next entry is a new run too. Nothing
+-- shows in chat; the widget starting over says it.
+local PREFIX = "Lewt"
+if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+    C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+end
+
+-- The run you're out of, if it's in that instance, starts over next time.
+local function Reset(instanceName)
+    local run = ns.charDB.run
+    if run and not ns.inside and instanceName and run.name == instanceName then run.stale = true end
+end
+
+local function GroupChannel()
+    if IsInRaid and IsInRaid() then return "RAID" end
+    if IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end
+    if IsInGroup and IsInGroup() then return "PARTY" end
+end
+
+local RESET_PATTERN, STILL_INSIDE_PATTERN
 ns.On("CHAT_MSG_SYSTEM", function(text)
     text = Plain(text)
-    local run = ns.charDB.run
-    if not text or not run or ns.inside or not INSTANCE_RESET_SUCCESS then return end
+    if not text or not INSTANCE_RESET_SUCCESS then return end
     RESET_PATTERN = RESET_PATTERN or ns.FormatToPattern(INSTANCE_RESET_SUCCESS)
-    if text:match(RESET_PATTERN) then run.stale = true end
+    local name = text:match(RESET_PATTERN)
+    -- "Players still inside": in a party it still resets for everyone
+    -- outside (and whoever leaves after).
+    if not name and INSTANCE_RESET_FAILED and not (IsInRaid and IsInRaid()) then
+        STILL_INSIDE_PATTERN = STILL_INSIDE_PATTERN or ns.FormatToPattern(INSTANCE_RESET_FAILED)
+        name = text:match(STILL_INSIDE_PATTERN)
+    end
+    if not name then return end
+    Reset(name)
+    local channel = GroupChannel()
+    if channel and C_ChatInfo and C_ChatInfo.SendAddonMessage then
+        pcall(C_ChatInfo.SendAddonMessage, PREFIX, "reset:" .. name, channel)
+    end
+end)
+
+-- Another Lewt in the group reset an instance.
+ns.On("CHAT_MSG_ADDON", function(prefix, message, _, sender)
+    if Plain(prefix) ~= PREFIX then return end
+    message, sender = Plain(message), Plain(sender)
+    if not (message and sender) then return end
+    local me = UnitName("player")
+    if (Ambiguate and Ambiguate(sender, "none") or sender:match("^[^-]+")) == me then return end
+    Reset(message:match("^reset:(.+)$"))
 end)
 
 -- Boss kills ---------------------------------------------------------------

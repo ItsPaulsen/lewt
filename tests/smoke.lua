@@ -259,6 +259,47 @@ instance.inside = true
 Fire("PLAYER_ENTERING_WORLD")
 Check(ns.CurrentRun() ~= run, "after a reset, entering starts a new run")
 
+-- A group member near you pulling starts your clock too.
+do
+    local fresh = ns.CurrentRun()
+    fresh.startedAt = nil
+    UnitAffectingCombat = function(unit) return unit == "party1" end
+    UnitIsVisible = function(unit) return unit == "party1" end
+    Fire("UNIT_FLAGS", "party2")
+    Check(fresh.startedAt == nil, "a group member out of combat doesn't start the clock")
+    Fire("UNIT_FLAGS", "party1")
+    Check(fresh.startedAt ~= nil, "a group member near you pulling starts the clock")
+    UnitAffectingCombat, UnitIsVisible = nil, nil
+end
+
+-- The leader's Lewt tells the group's other Lewts about a reset, hidden;
+-- theirs starts over too. Its own message, coming back, changes nothing.
+local sent = {}
+C_ChatInfo = {
+    RegisterAddonMessagePrefix = function() end,
+    SendAddonMessage = function(prefix, message, channel) table.insert(sent, { prefix, message, channel }) end,
+}
+IsInGroup, IsInRaid = function() return true end, function() return false end
+local partyRun = ns.charDB.run
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+Fire("CHAT_MSG_SYSTEM", "Deadmines has been reset.")
+Check(sent[1] and sent[1][1] == "Lewt" and sent[1][2] == "reset:Deadmines" and sent[1][3] == "PARTY",
+    "resetting in a group tells the party's Lewts, hidden")
+partyRun.stale = nil
+local savedPlayer = UnitName
+UnitName = function(unit) if unit == "player" then return "Me" end return savedPlayer(unit) end
+Fire("CHAT_MSG_ADDON", "Lewt", "reset:Deadmines", "PARTY", "Me-Realm")
+Check(not partyRun.stale, "your own reset message coming back changes nothing")
+Fire("CHAT_MSG_ADDON", "Lewt", "reset:Shadowfang Keep", "PARTY", "Leader-Realm")
+Check(not partyRun.stale, "another instance's reset leaves your run alone")
+Fire("CHAT_MSG_ADDON", "Lewt", "reset:Deadmines", "PARTY", "Leader-Realm")
+Check(partyRun.stale, "the leader's reset of your instance starts your next entry over")
+instance.inside = true
+Fire("PLAYER_ENTERING_WORLD")
+Check(ns.CurrentRun() ~= partyRun, "after the leader's reset, entering starts a new run")
+IsInGroup, IsInRaid, UnitName = nil, nil, savedPlayer
+
 -- Portraits: a Forever boss with no display ID is learned from its nameplate.
 instance.inside, instance.id, instance.name = true, 2974, "Blackmaw Hold"
 Fire("PLAYER_ENTERING_WORLD")

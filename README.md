@@ -32,10 +32,10 @@ Shows inside a dungeon or raid. Drag it anywhere.
 - **Bosses** tick off as they die. Hover one for what it dropped; click it for its loot beside the widget, right-click to open Lewt on it. Click the dungeon name to open Lewt.
 - **★ and a number** after the dungeon's name: starred items still to drop here. Click it for the wishlist.
 - **Rares** sit in their own row: faded until seen alive, then lit.
-- **Run time** starts at the first fight and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used. Beat your best and Lewt says so.
+- **Run time** starts at the group's first fight (yours or a nearby group member's) and turns green when every needed boss is dead. Summoned and optional bosses don't count. Hover for your best time, and near the 5 instances an hour, how many you've used. Beat your best and Lewt says so.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.
 - **Tarnished Undermine Real:** when a boss that drops one dies, the middle of the screen says **Lewt** over the Real's name, until you loot it. Not for a boss you've looted today, or at the cap. Turn it off with **Undermine Real reminder** in the loot window's settings (⚙).
-- **↺** starts the run over. Lewt also does this itself when a boss you've killed dies again (the dungeon was reset).
+- **↺** starts the run over. Lewt also does this itself when the dungeon is reset (by you, or by a group leader with Lewt) or a boss you've killed dies again.
 - **Wings** (Dire Maul, Scarlet Monastery, Blackrock Spire, Stratholme) count as dungeons of their own.
 
 ## Commands

@@ -1,4 +1,6 @@
 **Unreleased**
+- The run time starts at the group's first pull, not only yours.
+- When the group leader resets a dungeon, everyone in the group with Lewt starts a new run there too (nothing is posted in chat).
 - Killed bosses lose their wishlist star on the widget: stars and the ★ count show what can still drop.
 
 **0.8.0**
