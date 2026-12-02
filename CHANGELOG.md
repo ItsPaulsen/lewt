@@ -1,4 +1,4 @@
-**Unreleased**
+**0.11.1**
 - PvP sets: the epic wrists and belt are back, at Rank 8. Gloves need Rank 10, not 9 (boots stay at 9).
 
 **0.11.0**
