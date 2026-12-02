@@ -144,7 +144,13 @@ local function Build()
     end
     close:SetScript("OnEnter", function() TintClose(true) end)
     close:SetScript("OnLeave", function() TintClose(false) end)
-    close:SetScript("OnClick", function() ns.FadeOut(frame) end)
+    -- Closing: the window fades out, and the sample widget with it, both
+    -- at once (not the widget after the window has gone).
+    function frame.Close()
+        if ns.Fading(frame) ~= "out" then ns.SetPreview(false) end
+        ns.FadeOut(frame)
+    end
+    close:SetScript("OnClick", function() frame.Close() end)
 
     -- Compact: a ↙ beside the close, as EllesmereUI's window controls, that
     -- shrinks the window (short names, no avatars, narrower columns); ↗ grows
@@ -2420,7 +2426,7 @@ local function Build()
         Toggle = function(instanceID, bossIndex)
             local closing = ns.Fading(frame) == "out"
             if frame:IsShown() and not instanceID and not closing then
-                ns.FadeOut(frame)
+                frame.Close()
                 return
             end
             if closing then ns.FadeIn(frame) end -- opened again while it fades out

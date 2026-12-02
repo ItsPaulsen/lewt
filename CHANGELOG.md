@@ -1,5 +1,5 @@
 **Unreleased**
-- Softer motion: the loot window fades in and out; its menus, the widget's loot and a new boss's loot fade in; a kill's tick pops in. Quick, and nothing slides.
+- Softer motion: the loot window and the widget fade in and out; its menus, the widget's loot and a new boss's loot fade in; a kill's tick pops in. Quick, and nothing slides.
 - PvP gear shows the rank it needs: epic set pieces by their seal (Rank 9 to 13), weapons at Rank 14, war mounts at 11 (the Alterac Valley mount: Exalted · Alterac Valley), the insignias and cloaks too; the rare set pieces say "No rank". Each group runs head to feet. Each class set now holds its own wrists and belt, and a new Rank Rewards list gathers the insignias, cloaks, neck, tabard, potions, herald and battle standard, so the Armor list is gone.
 
 **0.9.0**

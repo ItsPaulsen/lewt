@@ -726,7 +726,7 @@ end)
 local function Layout()
     local run = ns.DisplayRun()
     if not run or not ns.db.shown then
-        frame:Hide()
+        ns.FadeOut(frame) -- (hidden already: nothing)
         return
     end
 
@@ -883,7 +883,12 @@ local function Layout()
     -- inset to the content's edges.
     divider:SetPoints(PAD, PAD + CONTENT_W, PAD + LINE + GAP)
     frame:SetSize(PAD + CONTENT_W + PAD, top + 1 + GAP + LINE + PAD)
-    frame:Show()
+    -- Appearing (or back while it fades out): it fades in, as the loot
+    -- window does; a redraw while shown doesn't.
+    if not frame:IsShown() or ns.Fading(frame) == "out" then
+        frame:Show()
+        ns.FadeIn(frame)
+    end
     ns.SnapFrame(frame)
 end
 
