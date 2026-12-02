@@ -541,6 +541,14 @@ do
         if id == 19029 or id == 19030 then avLabel = mountsKind.from[id] end
     end
     Check(avLabel and avLabel:match("· Alterac Valley$"), "the AV mount says where it's from: " .. tostring(avLabel))
+    -- Darkspear Islands, kept by hand: its Mark of Honor as the icon,
+    -- Exalted first and Friendly last.
+    local isles
+    for _, kind in ipairs(mage.bosses) do if kind.name == "Darkspear Islands" then isles = kind end end
+    Check(isles and isles.icon == 274895, "Darkspear Islands is listed, with its Mark of Honor")
+    local firstIsle, lastIsle = isles and isles.loot[1], isles and isles.loot[#isles.loot]
+    Check(firstIsle and isles.from[firstIsle] == "Exalted" and isles.from[lastIsle] == "Friendly",
+        "Darkspear Islands runs Exalted to Friendly: " .. tostring(firstIsle and isles.from[firstIsle]))
 end
 -- PvP lists your class first (the search's "each item once, under the
 -- first class" relies on it).

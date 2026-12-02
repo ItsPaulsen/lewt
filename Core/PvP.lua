@@ -27,6 +27,15 @@ local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tige
 
 local entries, order
 
+-- Every battleground: Data/PvP.lua's (from AtlasLoot), then those kept by
+-- hand until AtlasLoot has them (Data/PvPBattlegrounds.lua).
+local function Battlegrounds(pvp)
+    local list = {}
+    for _, bg in ipairs(pvp.battlegrounds or {}) do table.insert(list, bg) end
+    for _, bg in ipairs(ns.PVP_BATTLEGROUNDS or {}) do table.insert(list, bg) end
+    return list
+end
+
 -- Whether a class may use an item: the game's class mask for it (bit:
 -- class ID - 1), where the data has one (Data/PvP.lua's allowed).
 local CLASS_ID = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
@@ -130,6 +139,7 @@ local function Build()
     local pvp, side = ns.PVP, Faction()
     if not pvp then entries, order = {}, {} return end
     entries, order = {}, {}
+    local battlegrounds = Battlegrounds(pvp)
     for _, class in ipairs(pvp.classes) do
         local kinds = {}
         -- shared: the same for every class (weapons, battlegrounds, mounts).
@@ -173,7 +183,7 @@ local function Build()
         local weapons, weaponFrom = ByRank(pvp.weapons[side], function() return weaponRank end)
         Add(L.PVP_WEAPONS, weapons, Pick(pvp.weapons[side], Blade), nil, weaponFrom,
             { texture = "Interface\\Icons\\INV_Sword_04" }, true)
-        for _, bg in ipairs(pvp.battlegrounds) do
+        for _, bg in ipairs(battlegrounds) do
             local wearable = {}
             for _, id in ipairs(bg[side]) do
                 if Wearable(class, id) then table.insert(wearable, id) end
@@ -185,7 +195,7 @@ local function Build()
                 local standing = bg.standing and bg.standing[id]
                 from[id] = standing and (_G["FACTION_STANDING_LABEL" .. standing] or STANDING[standing]) or nil
             end
-            Add(bg.name, wearable, MARK[bg.name], nil, from, nil, true)
+            Add(bg.name, wearable, bg.mark or MARK[bg.name], nil, from, nil, true)
         end
         -- Rank Rewards: all a rank unlocks besides set upgrades, weapons and
         -- mounts (the insignias, cloaks and neck from the misc armour, the
@@ -202,7 +212,7 @@ local function Build()
         -- standing it needs there ("Exalted · Alterac Valley").
         local mounts, mountFrom = ByRank(pvp.mounts[side])
         for _, mountID in ipairs(mounts) do
-            for _, bg in ipairs(pvp.battlegrounds) do
+            for _, bg in ipairs(battlegrounds) do
                 local standing = not mountFrom[mountID] and bg.standing and bg.standing[mountID]
                 if standing then
                     local name = _G["FACTION_STANDING_LABEL" .. standing] or STANDING[standing]

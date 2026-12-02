@@ -1,3 +1,6 @@
+**0.11.0**
+- PvP: Darkspear Islands joins the battlegrounds, with its rewards by the standing each needs, from Friendly to Exalted: trinkets, rings, necks, cloaks, weapons, off-hands, gloves and shoulders (Theramore Expeditionary Force for the Alliance, Darkspear Raiders for the Horde).
+
 **0.10.0**
 - PvP gear shows the rank it needs: epic set pieces by their seal (Rank 9 to 13), weapons at Rank 14, war mounts at Rank 11, the AV mount at Exalted · Alterac Valley. What needs no rank says "No rank". Each group runs head to feet.
 - PvP lists, simpler: each class set holds its own wrists and belt, and a new Rank Rewards list gathers the insignias, cloaks, neck, tabard, potions, herald and battle standard. The Armor list is gone.

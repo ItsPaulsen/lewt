@@ -18,7 +18,7 @@ A light dungeon and raid tracker for WoW Forever. One window holds every dungeon
 - **Loot in groups:** epic, rare, green, recipes, then extras (quest items, keys, reagents).
 - **Set pieces, book halves and Darkmoon aces:** click to show the rest.
 - **Shift-click** links an item, **Ctrl-click** tries it on, hold **Shift** to compare.
-- **Categories:** the box at the top of the list switches between **Dungeons & Raids**, **PvP** (per class, your faction's honor sets (with their wrists and belts), rank rewards, weapons, battleground rewards and mounts, each by the rank or reputation it needs) and **Undermine Reals** (what the Real vendor sells, by price, then by kind). The search covers every category at once.
+- **Categories:** the box at the top of the list switches between **Dungeons & Raids**, **PvP** (per class, your faction's honor sets (with their wrists and belts), rank rewards, weapons, battleground rewards (Darkspear Islands too) and mounts, each by the rank or reputation it needs) and **Undermine Reals** (what the Real vendor sells, by price, then by kind). The search covers every category at once.
 - **Wishlist:** hover an item and click its star (or Alt-click it in a boss's loot). The **★** by the window's controls (with how many you don't have yet) gathers them from every category, and the widget marks bosses that drop one. When one drops, Lewt's notice names it.
 - **↙** makes the window compact.
 - **Item tooltips** anywhere in the game say which bosses drop the item, unless another addon already does (**Drop sources on tooltips** in the settings).

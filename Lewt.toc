@@ -19,6 +19,7 @@ Data\Loot.lua
 Data\Tokens.lua
 Data\PvP.lua
 Data\PvPRanks.lua
+Data\PvPBattlegrounds.lua
 Data\Reals.lua
 Core\Run.lua
 Core\Items.lua
