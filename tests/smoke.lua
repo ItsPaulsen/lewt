@@ -521,6 +521,13 @@ do
     Check(last and set.from[last] == "No rank", "a set's rare pieces say they need no rank")
     local first = set and set.loot[1]
     Check(first and set.from[first] and set.from[first] == "Rank 13", "a set's first piece needs Rank 13: " .. tostring(first and set.from[first]))
+    -- Every seal rank shows: 13, 12, 10 (hands), 9 (feet), 8 (the epic
+    -- wrists and belt).
+    local seen = {}
+    for _, id in ipairs(set and set.loot or {}) do seen[set.from[id] or ""] = (seen[set.from[id] or ""] or 0) + 1 end
+    Check(seen["Rank 10"] == 1 and seen["Rank 9"] == 1 and seen["Rank 8"] == 2,
+        ("a set has its gloves at Rank 10, boots at 9, wrists and belt at 8 (%s, %s, %s)"):format(
+            tostring(seen["Rank 10"]), tostring(seen["Rank 9"]), tostring(seen["Rank 8"])))
     local w = weaponsKind and weaponsKind.loot[1]
     Check(w and weaponsKind.from[w] and weaponsKind.from[w] == "Rank 14", "weapons need Rank 14")
     -- A mage's set has its own wrists and belt (Magus), no priest's or

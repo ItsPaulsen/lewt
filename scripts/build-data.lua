@@ -1442,10 +1442,16 @@ do
     -- left out.
     if itemCsv then
         local masks, names = {}, {}
+        local epicWaist = {} -- epic wrists and belts, upgraded with a seal (Rank 8)
         for _, row in ipairs(ReadCsv(itemCsv)) do
             local id = tonumber(row.ID)
-            if id then masks[id], names[id] = tonumber(row.AllowableClass), row.Display_lang end
+            if id then
+                masks[id], names[id] = tonumber(row.AllowableClass), row.Display_lang
+                local slot = row.InventoryType
+                if row.OverallQualityID == "4" and (slot == "6" or slot == "9") then table.insert(epicWaist, id) end
+            end
         end
+        table.sort(epicWaist)
         local ALL = 1 + 2 + 4 + 8 + 16 + 64 + 128 + 256 + 1024 -- the nine classes
         local restricted = {}
         for _, kind in ipairs({ "Plate", "Mail", "Leather", "Cloth", "Misc" }) do
@@ -1479,14 +1485,22 @@ do
                     local word = setPieces[setID] and Word(setPieces[setID][1])
                     if word and not setFor[word] then setFor[word] = setID end
                 end
-                for _, kind in ipairs({ "Plate", "Mail", "Leather", "Cloth" }) do
-                    for _, id in ipairs(pvp.armor[kind] and pvp.armor[kind][side] or {}) do
-                        local setID = setFor[Word(id) or ""]
-                        if setID then
-                            extras[setID] = extras[setID] or {}
-                            table.insert(extras[setID], id)
-                        end
+                local function Pair(id, word)
+                    local setID = setFor[word or ""]
+                    if setID then
+                        extras[setID] = extras[setID] or {}
+                        table.insert(extras[setID], id)
                     end
+                end
+                for _, kind in ipairs({ "Plate", "Mail", "Leather", "Cloth" }) do
+                    for _, id in ipairs(pvp.armor[kind] and pvp.armor[kind][side] or {}) do Pair(id, Word(id)) end
+                end
+                -- and their epic versions (AtlasLoot leaves them out), by the
+                -- Rank 8 title: "Premier Knight-Captain's Satin Cuffs" (Alliance),
+                -- "Premier Legionnaire's Satin Cuffs" (Horde).
+                local title = side == "Alliance" and "Knight%-Captain" or "Legionnaire"
+                for _, id in ipairs(epicWaist) do
+                    Pair(id, (names[id] or ""):match("^Premier " .. title .. "'s (%S+)"))
                 end
             end
         end

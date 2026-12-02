@@ -1,3 +1,6 @@
+**Unreleased**
+- PvP sets: the epic wrists and belt are back, at Rank 8. Gloves need Rank 10, not 9 (boots stay at 9).
+
 **0.11.0**
 - PvP: Darkspear Islands joins the battlegrounds, between Arathi Basin and Alterac Valley. Its rewards run Exalted to Friendly: shoulders and gloves for every armour type, weapons and off-hands, cloaks, necks, rings, trinkets and draughts (Theramore Expeditionary Force for the Alliance, Darkspear Raiders for the Horde).
 
