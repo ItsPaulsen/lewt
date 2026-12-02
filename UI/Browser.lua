@@ -707,10 +707,22 @@ local function Build()
     -- inside the window's border (as a status bar's).
     local settingsLine = frame:CreateTexture(nil, "ARTWORK")
 
-    local emptyText = bossList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    emptyText:SetPoint("TOPLEFT", ROW_INSET, 0)
-    emptyText:SetHeight(ROW_H)
-    emptyText:SetText(L.NO_RESULTS)
+    -- Nothing to show (no search results, an empty wishlist): the columns
+    -- and their divider go, and a short note sits in the middle of their
+    -- space, a little over centre: what happened, then what to try, muted
+    -- and a size down. Placed in Layout.
+    local emptyText = CreateFrame("Frame", nil, frame)
+    emptyText.title = emptyText:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    emptyText.title:SetPoint("BOTTOM", emptyText, "CENTER", 0, 24)
+    emptyText.hint = emptyText:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    emptyText.hint:SetPoint("TOP", emptyText.title, "BOTTOM", 0, -4)
+    for _, fs in ipairs({ emptyText.title, emptyText.hint }) do
+        fs:SetJustifyH("CENTER")
+        fs:SetPoint("LEFT", emptyText, "LEFT", PAD, 0)
+        fs:SetPoint("RIGHT", emptyText, "RIGHT", -PAD, 0)
+        fs:SetWordWrap(true)
+    end
+    emptyText:Hide()
     local noLoot = itemList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     noLoot:SetPoint("TOPLEFT", (ITEM_ROW_H - ITEM_ICON) / 2, -(ROW_H - 12) / 2) -- in line with the item icons
     noLoot:SetPoint("RIGHT", -ROW_INSET, 0) -- the longer note wraps
@@ -1413,9 +1425,18 @@ local function Build()
     local function RenderBosses()
         local instance = Inst(selected)
         heading:SetText(instance and instance.name or (selected == WISH and L.WISHLIST) or "")
-        -- Nothing starred yet: say how, where the bosses would be.
-        emptyText:SetText(selected == WISH and L.WISH_EMPTY or L.NO_RESULTS)
+        -- Nothing starred yet, or no search results: say so, and what to try.
+        if selected == WISH then
+            emptyText.title:SetText(L.WISH_EMPTY_TITLE)
+            emptyText.hint:SetText(L.WISH_EMPTY)
+        else
+            local typed = strtrim(search:GetText() or ""):gsub("|", "||")
+            emptyText.title:SetText(typed ~= "" and L.NO_RESULTS_FOR:format(typed) or L.NO_RESULTS)
+            emptyText.hint:SetText(typed ~= "" and L.NO_RESULTS_HINT or "")
+        end
         emptyText:SetShown(not instance)
+        dividerTop:SetShown(instance ~= nil)
+        dividerBottom:SetShown(instance ~= nil)
         selectedBoss = nil
         if not instance then
             for _, row in ipairs(bossRows) do row:Hide() end
@@ -2263,6 +2284,10 @@ local function Build()
         end
         local x = ns.Snap(itemX - PAD / 2, px)
         local MID_Y = ns.Snap((Height() - BODY_TOP + bottom) / 2, px) -- halfway, from the bottom
+        -- The note for nothing to show: over the bosses' and loot's space.
+        emptyText:ClearAllPoints()
+        emptyText:SetPoint("TOPLEFT", frame, "TOPLEFT", bossX, -BODY_TOP)
+        emptyText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", itemX + ItemWidth(), bottom)
         dividerTop:ClearAllPoints()
         dividerTop:SetPoint("TOP", frame, "TOPLEFT", x, -BODY_TOP)
         dividerTop:SetPoint("BOTTOM", frame, "BOTTOMLEFT", x, MID_Y)
@@ -2302,7 +2327,8 @@ local function Build()
         ns.StyleText(heading, "title", style, colors, style.fontSize + 1)
         ns.StyleText(search, "value", style, colors)
         ns.StyleText(search.placeholder, "label", style, colors)
-        ns.StyleText(emptyText, "label", style, colors)
+        ns.StyleText(emptyText.title, "value", style, colors)
+        ns.StyleText(emptyText.hint, "label", style, colors, style.fontSize - 1)
         ns.StyleText(noLoot, "label", style, colors)
         UpdatePlaceholder()
         for _, row in ipairs(checkboxes) do

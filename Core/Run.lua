@@ -21,6 +21,7 @@ local function NewRun(instanceID, name)
         instanceID = instanceID,
         name = name,
         startedAt = nil, -- set at the first fight inside (see below)
+        enteredAt = Now(), -- when you first came in (a run you joined started before it)
         kills = {},  -- [boss index] = { at = time, name = name from the game }
         spotted = {}, -- [rare's kill key] = time it was first seen alive
         extra = {},  -- kills of bosses the data doesn't know, in kill order
@@ -234,8 +235,11 @@ local function UpdateLocation()
         if door then ns.charDB.run.wing, ns.charDB.run.wingBy = door, "door" end
     end
 
+    local cameIn = not ns.inside
     ns.inside = true
     ns.Fire("RUN_UPDATED")
+    -- Coming in: ask the group's other Lewts what's happened here already.
+    if cameIn and ns.AskGroup then ns.AskGroup(instanceID) end
 end
 
 ns.On("PLAYER_ENTERING_WORLD", UpdateLocation)
@@ -520,7 +524,8 @@ local function CheckComplete(run)
     run.completedAt = Now()
     -- The fastest clear of this dungeon (or wing) so far.
     local took = ns.RunElapsed(run)
-    if run.startedAt and took > 0 then
+    -- A run you joined partway isn't your clear: no best time from it.
+    if run.startedAt and took > 0 and not run.joined then
         local best = ns.db.best[dataID]
         if not best or took < best then ns.db.best[dataID] = took end
         -- Faster than the best so far (not a first clear): Lewt's notice.
@@ -692,6 +697,89 @@ end
 ns.On("PLAYER_TARGET_CHANGED", function() Spot("target") end)
 ns.On("UPDATE_MOUSEOVER_UNIT", function() Spot("mouseover") end)
 ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Spot(Plain(unit) or "") end)
+
+-- The group's run ------------------------------------------------------------
+-- Coming into an instance, Lewt asks the group's other Lewts (hidden addon
+-- messages, nothing in chat) what's happened here: when the run started and
+-- who's dead. Joining a run halfway, your widget ticks the bosses killed
+-- before you came and times the run from its first pull; coming back after
+-- a death, it catches up on kills made while you were out. A run you joined
+-- partway never sets a best time. Without another Lewt in the group,
+-- nothing changes.
+--
+--   ask:<instance ID>                         who's here, what's done?
+--   run:<instance ID>:<wing or 0>:<started>    the answer, to the one asking,
+--   kill:<instance ID>:<time>:<kill key>       then one line per kill
+-- Times are the realm's server time, the same for everyone in the group.
+local function Send(message, channel, target)
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return end
+    pcall(C_ChatInfo.SendAddonMessage, PREFIX, message, channel, target)
+end
+
+function ns.AskGroup(instanceID)
+    local channel = GroupChannel()
+    if channel and instanceID then Send("ask:" .. instanceID, channel) end
+end
+
+local JOIN_GRACE = 15 -- seconds: a run started this soon before you came in is still yours
+-- Older news than a long run is a run from before a reset: left out.
+local MAX_AGE = 3 * 60 * 60
+local function Recent(time)
+    if time and time > 0 and Now() - time <= MAX_AGE then return time end
+end
+
+local function Merge(run, wing, startedAt, key, at)
+    local changed = false
+    if wing and not run.wing and ns.INSTANCES[wing] then
+        run.wing, run.wingBy, changed = wing, "group", true
+    end
+    if startedAt and (not run.startedAt or startedAt < run.startedAt) then
+        run.startedAt, changed = startedAt, true
+        if run.enteredAt and startedAt < run.enteredAt - JOIN_GRACE then run.joined = true end
+    end
+    if key and at and not run.kills[key] then
+        run.kills[key], changed = { at = at }, true
+        if run.enteredAt and at < run.enteredAt then run.joined = true end
+    end
+    if changed then
+        CheckComplete(run)
+        ns.Fire("RUN_UPDATED")
+    end
+end
+
+ns.On("CHAT_MSG_ADDON", function(prefix, message, _, sender)
+    if Plain(prefix) ~= PREFIX then return end
+    message, sender = Plain(message), Plain(sender)
+    if not (message and sender) then return end
+    local me = UnitName("player")
+    if (Ambiguate and Ambiguate(sender, "none") or sender:match("^[^-]+")) == me then return end
+    local run = ns.CurrentRun()
+    if not run then return end
+
+    -- Someone came in: tell them, if it's this instance and there's news.
+    local asked = tonumber(message:match("^ask:(%d+)$"))
+    if asked then
+        if asked ~= run.instanceID or not (run.startedAt or next(run.kills)) then return end
+        Send(("run:%d:%s:%d"):format(run.instanceID, run.wing or 0, run.startedAt or 0), "WHISPER", sender)
+        for key, kill in pairs(run.kills) do
+            Send(("kill:%d:%d:%s"):format(run.instanceID, kill.at or 0, key), "WHISPER", sender)
+        end
+        return
+    end
+
+    local id, wing, started = message:match("^run:(%d+):([^:]+):(%d+)$")
+    if id and tonumber(id) == run.instanceID then
+        started = tonumber(started)
+        wing = tonumber(wing)
+        Merge(run, wing ~= 0 and wing or nil, Recent(tonumber(started)))
+        return
+    end
+    local killID, at, key = message:match("^kill:(%d+):(%d+):(.+)$")
+    if killID and tonumber(killID) == run.instanceID then
+        at = Recent(tonumber(at))
+        if at then Merge(run, nil, nil, key, at) end
+    end
+end)
 
 -- Coin ---------------------------------------------------------------------
 -- Money counts as loot when it arrives with the loot window open, or next to

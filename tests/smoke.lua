@@ -300,6 +300,50 @@ Fire("PLAYER_ENTERING_WORLD")
 Check(ns.CurrentRun() ~= partyRun, "after the leader's reset, entering starts a new run")
 IsInGroup, IsInRaid, UnitName = nil, nil, savedPlayer
 
+-- Joining a run halfway: coming in, Lewt asks the group's Lewts; one inside
+-- answers (whispered) with the start and the kills, and yours takes them.
+do
+    IsInGroup, IsInRaid = function() return true end, function() return false end
+    sent = {}
+    instance.inside = false
+    Fire("PLAYER_ENTERING_WORLD")
+    ns.charDB.run = nil -- someone else's run: you've never been here
+    instance.inside = true
+    Fire("PLAYER_ENTERING_WORLD")
+    local mine = ns.CurrentRun()
+    Check(sent[1] and sent[1][2] == "ask:36" and sent[1][3] == "PARTY", "coming in asks the group's Lewts")
+
+    -- Another Lewt answers: started 20 minutes ago, VanCleef's first boss dead.
+    local key = ns.KillKey(36, 1)
+    Fire("CHAT_MSG_ADDON", "Lewt", ("run:36:0:%d"):format(now - 1200), "WHISPER", "Tank-Realm")
+    Fire("CHAT_MSG_ADDON", "Lewt", ("kill:36:%d:%s"):format(now - 900, key), "WHISPER", "Tank-Realm")
+    Check(mine.startedAt == now - 1200, "a run you join is timed from its first pull")
+    Check(mine.kills[key] ~= nil, "bosses killed before you came are ticked")
+    Check(mine.joined, "a run you joined partway is marked so")
+    Fire("CHAT_MSG_ADDON", "Lewt", ("kill:36:%d:%s"):format(now - 5 * 3600, ns.KillKey(36, 2)), "WHISPER", "Tank-Realm")
+    Check(mine.kills[ns.KillKey(36, 2)] == nil, "news from hours ago (before a reset) is left out")
+
+    -- And you answer the next one in.
+    sent = {}
+    Fire("CHAT_MSG_ADDON", "Lewt", "ask:36", "PARTY", "Healer-Realm")
+    local answered, kills = false, 0
+    for _, m in ipairs(sent) do
+        if m[2]:match("^run:36:") and m[3] == "WHISPER" then answered = true end
+        if m[2]:match("^kill:36:") then kills = kills + 1 end
+    end
+    Check(answered and kills == 1, "a Lewt inside answers the next one in")
+    Fire("CHAT_MSG_ADDON", "Lewt", "ask:999", "PARTY", "Healer-Realm")
+
+    -- Finishing a run you joined: done, but no best time from it.
+    local bestBefore = ns.db.best[36]
+    for index in ipairs(ns.INSTANCES[36].bosses) do
+        Fire("CHAT_MSG_ADDON", "Lewt", ("kill:36:%d:%s"):format(now - 60, ns.KillKey(36, index)), "WHISPER", "Tank-Realm")
+    end
+    Check(mine.completedAt ~= nil, "a joined run completes once every boss is dead")
+    Check(ns.db.best[36] == bestBefore, "a joined run sets no best time")
+    IsInGroup, IsInRaid = nil, nil
+end
+
 -- Portraits: a Forever boss with no display ID is learned from its nameplate.
 instance.inside, instance.id, instance.name = true, 2974, "Blackmaw Hold"
 Fire("PLAYER_ENTERING_WORLD")

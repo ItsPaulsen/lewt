@@ -36,6 +36,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 - **Gold** is the coin you looted plus what your loot sells for. Hover for the split.
 - **Tarnished Undermine Real:** when a boss that drops one dies, the middle of the screen says **Lewt** over the Real's name, until you loot it. Not for a boss you've looted today, or at the cap. Turn it off with **Undermine Real reminder** in the loot window's settings (⚙).
 - **↺** starts the run over. Lewt also does this itself when the dungeon is reset (by you, or by a group leader with Lewt) or a boss you've killed dies again.
+- **Joining a run halfway:** with another Lewt in the group, the widget ticks the bosses already dead and times the run from its first pull (no best time from it).
 - **Wings** (Dire Maul, Scarlet Monastery, Blackrock Spire, Stratholme) count as dungeons of their own.
 
 ## Commands

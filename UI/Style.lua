@@ -161,6 +161,11 @@ function ns.CreateChrome(frame, kind, radius)
         local px = Pixel(frame)
         local r = Snap(radius or RADIUS, px)
         local inner = r - px
+        -- A radius of one screen pixel or less (a thin thumb on a scaled-down
+        -- UI) leaves no curve to draw: square corners. A corner sized 0
+        -- would show its image at full size instead of not at all.
+        local round = inner > 0
+        if not round then r, inner = 0, 0 end
 
         -- Placement.
         mid:ClearAllPoints()
@@ -174,15 +179,19 @@ function ns.CreateChrome(frame, kind, radius)
         right:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", -r, r)
         for _, key in ipairs(CORNER_KEYS) do
             local point, sx, sy = CORNER_POINT[key], CORNER_SIGN[key][1], CORNER_SIGN[key][2]
-            fills[key]:ClearAllPoints()
-            fills[key]:SetPoint(point, sx * px, sy * px)
-            fills[key]:SetSize(inner, inner)
-            rings[key]:ClearAllPoints()
-            rings[key]:SetPoint(point)
-            rings[key]:SetSize(r, r)
-            masks[key]:ClearAllPoints()
-            masks[key]:SetPoint(point, sx * px, sy * px)
-            masks[key]:SetSize(inner, inner)
+            fills[key]:SetShown(round)
+            rings[key]:SetShown(round)
+            if round then
+                fills[key]:ClearAllPoints()
+                fills[key]:SetPoint(point, sx * px, sy * px)
+                fills[key]:SetSize(inner, inner)
+                rings[key]:ClearAllPoints()
+                rings[key]:SetPoint(point)
+                rings[key]:SetSize(r, r)
+                masks[key]:ClearAllPoints()
+                masks[key]:SetPoint(point, sx * px, sy * px)
+                masks[key]:SetSize(inner, inner)
+            end
         end
         edges.top:ClearAllPoints()
         edges.top:SetPoint("TOPLEFT", r, 0)
@@ -368,12 +377,12 @@ function ns.CreateSidebar(frame, width)
         side:SetPoint("TOPLEFT", px, -r)
         side:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", r, above or r)
         side:SetColorTexture(unpack(color))
-        corners.bl:SetShown(not above)
         for key, corner in pairs(corners) do
             local point, sx, sy = CORNER_POINT[key], CORNER_SIGN[key][1], CORNER_SIGN[key][2]
             corner:ClearAllPoints()
             corner:SetPoint(point, sx * px, sy * px)
-            corner:SetSize(r - px, r - px)
+            corner:SetSize(math.max(r - px, 0.01), math.max(r - px, 0.01)) -- never 0 (full size)
+            corner:SetShown(r - px > 0 and (key ~= "bl" or not above))
             corner:SetVertexColor(unpack(color))
         end
     end

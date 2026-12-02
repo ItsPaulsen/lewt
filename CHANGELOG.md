@@ -1,4 +1,7 @@
 **Unreleased**
+- A search with no results says so in the middle of the window, with what to try.
+- Fixed grey shapes beside the loot's scroll bar on a small game window.
+- Joining a run halfway: if someone in the group has Lewt, your widget ticks the bosses already dead and times the run from its first pull. A run you joined partway sets no best time.
 - The run time starts at the group's first pull, not only yours.
 - When the group leader resets a dungeon, everyone in the group with Lewt starts a new run there too (nothing is posted in chat).
 - Killed bosses lose their wishlist star on the widget: stars and the ★ count show what can still drop.
