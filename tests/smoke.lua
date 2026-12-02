@@ -543,8 +543,12 @@ do
     Check(avLabel and avLabel:match("· Alterac Valley$"), "the AV mount says where it's from: " .. tostring(avLabel))
     -- Darkspear Islands, kept by hand: its Mark of Honor as the icon,
     -- Exalted first and Friendly last.
-    local isles
-    for _, kind in ipairs(mage.bosses) do if kind.name == "Darkspear Islands" then isles = kind end end
+    local isles, islesAt, avAt
+    for i, kind in ipairs(mage.bosses) do
+        if kind.name == "Darkspear Islands" then isles, islesAt = kind, i end
+        if kind.name == "Alterac Valley" then avAt = i end
+    end
+    Check(islesAt and avAt and islesAt + 1 == avAt, "Darkspear Islands comes right before Alterac Valley")
     Check(isles and isles.icon == 274895, "Darkspear Islands is listed, with its Mark of Honor")
     local firstIsle, lastIsle = isles and isles.loot[1], isles and isles.loot[#isles.loot]
     Check(firstIsle and isles.from[firstIsle] == "Exalted" and isles.from[lastIsle] == "Friendly",

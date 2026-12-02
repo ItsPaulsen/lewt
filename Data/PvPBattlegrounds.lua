@@ -16,6 +16,7 @@ ns.PVP_BATTLEGROUNDS = {
     {
         name = "Darkspear Islands",
         mark = 274895, -- Darkspear Islands Mark of Honor
+        before = "Alterac Valley", -- from level 28: after Arathi Basin (20), before AV (51)
         Alliance = {
             271953, 271955, 271954, 271956, 272957, 271957, 271959, 271945, 271948, 271950, 271940, 271946, 271949, 271951, 271941, 276504, -- Exalted: shoulders (60), gloves (60, 50) for each armour type, tabard
             271932, 271933, 271934, 271935, 271928, 271929, 271930, 271931, 271936, 271937, 271938, 271939, 271924, 271925, 271926, 271927, -- Revered: off-hand, spellblade, mace, two-hand reaper (58, 48, 38, 28)

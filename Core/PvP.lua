@@ -27,12 +27,19 @@ local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tige
 
 local entries, order
 
--- Every battleground: Data/PvP.lua's (from AtlasLoot), then those kept by
--- hand until AtlasLoot has them (Data/PvPBattlegrounds.lua).
+-- Every battleground: Data/PvP.lua's (from AtlasLoot) and those kept by
+-- hand until AtlasLoot has them (Data/PvPBattlegrounds.lua), each placed
+-- before the one it names (by the level you can join it), else last.
 local function Battlegrounds(pvp)
     local list = {}
     for _, bg in ipairs(pvp.battlegrounds or {}) do table.insert(list, bg) end
-    for _, bg in ipairs(ns.PVP_BATTLEGROUNDS or {}) do table.insert(list, bg) end
+    for _, bg in ipairs(ns.PVP_BATTLEGROUNDS or {}) do
+        local at = #list + 1
+        for i, other in ipairs(list) do
+            if other.name == bg.before then at = i break end
+        end
+        table.insert(list, at, bg)
+    end
     return list
 end
 
