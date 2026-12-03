@@ -359,7 +359,7 @@ table.sort(entries, function(a, b)
     return a.key < b.key
 end)
 
-local instances, report = {}, { unmapped = {}, noKill = {}, unmatched = {} }
+local instances, report = {}, { unmapped = {}, noKill = {}, unmatched = {}, skippedBoss = {} }
 
 for _, item in ipairs(entries) do
     local key, entry = item.key, item.entry
@@ -713,6 +713,15 @@ local SKIP = {
 for id, instance in pairs(instances) do
     for _, encounter in ipairs(encountersByMap[id] or {}) do
         -- "The Molten Core": an event for the whole raid, not a boss.
+        -- A skipped event that names one of this instance's bosses is likely
+        -- a mistake (Kirtonos was once skipped, and never ticked off).
+        if SKIP[encounter.id] then
+            for _, boss in ipairs(instance.bosses) do
+                if SameName(boss.name, encounter.name) then
+                    table.insert(report.skippedBoss, ("%s: %s (%d) names %s"):format(instance.name, encounter.name, encounter.id, boss.name))
+                end
+            end
+        end
         if Key(encounter.name) ~= Key(instance.name) and not SKIP[encounter.id] then
             local matches = {}
             for _, boss in ipairs(instance.bosses) do
@@ -1588,3 +1597,4 @@ Section("Bosses in no hand-split wing (add them to MANUAL_WINGS)", report.wingle
 Section("AtlasLoot instances with no client instance", report.unmapped)
 Section("Bosses with no kill event (can't be ticked off)", report.noKill)
 Section("Client bosses AtlasLoot has no entry for (added without loot)", report.unmatched)
+Section("Skipped kill events that name a boss (check SKIP: that boss would never tick)", report.skippedBoss)
