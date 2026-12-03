@@ -107,6 +107,28 @@ local lootTotal = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall
 lootTotal:SetPoint("BOTTOMRIGHT", -PAD, PAD)
 lootTotal:SetJustifyH("RIGHT")
 
+-- The game's cap on fresh instances an hour, as tooltip lines (the run
+-- time's and the AddOns button's). Only once it starts to matter: 3 of 5,
+-- two left. With it, the next reset: when the oldest drops off the count (at
+-- 4 of 5, how long one more run would leave you waiting; at 5 of 5, when you
+-- can go in).
+function ns.AddInstanceLines()
+    local count, cap, freeAt = ns.InstancesThisHour()
+    if count < cap - 2 then return false end
+    local muted = ns.TIP_MUTED
+    GameTooltip:AddDoubleLine(L.INSTANCES, L.COUNT_OF:format(count, cap), muted[1], muted[2], muted[3], 1, 1, 1)
+    if freeAt then
+        -- "16:37 (23m)": the clock time, then how long until it, muted.
+        local minutes = math.max(1, math.ceil((freeAt - ns.Now()) / 60))
+        local function Hex(v) return math.floor(v * 255 + 0.5) end
+        local wait = ("|cff%02x%02x%02x%s|r"):format(Hex(muted[1]), Hex(muted[2]), Hex(muted[3]),
+            L.IN_MINUTES:format(minutes))
+        GameTooltip:AddDoubleLine(L.NEXT_RESET, date("%H:%M", freeAt) .. " " .. wait,
+            muted[1], muted[2], muted[3], 1, 1, 1)
+    end
+    return true
+end
+
 -- Hovering the run time: this dungeon's best time, and, once you're near
 -- the game's cap, the fresh instances entered this hour (with when the next
 -- is free, once it's reached).
@@ -126,22 +148,7 @@ timerHit:SetScript("OnEnter", function(self)
     else
         GameTooltip:AddLine(L.NO_BEST, muted[1], muted[2], muted[3]) -- no finished run here yet
     end
-    -- Only once it starts to matter: 3 of 5, two left. With it, the next
-    -- reset: when the oldest drops off the count (at 4 of 5, how long one
-    -- more run would leave you waiting; at 5 of 5, when you can go in).
-    local count, cap, freeAt = ns.InstancesThisHour()
-    if count >= cap - 2 then
-        GameTooltip:AddDoubleLine(L.INSTANCES, L.COUNT_OF:format(count, cap), muted[1], muted[2], muted[3], 1, 1, 1)
-        if freeAt then
-            -- "16:37 (23m)": the clock time, then how long until it, muted.
-            local minutes = math.max(1, math.ceil((freeAt - ns.Now()) / 60))
-            local function Hex(v) return math.floor(v * 255 + 0.5) end
-            local wait = ("|cff%02x%02x%02x%s|r"):format(Hex(muted[1]), Hex(muted[2]), Hex(muted[3]),
-                L.IN_MINUTES:format(minutes))
-            GameTooltip:AddDoubleLine(L.NEXT_RESET, date("%H:%M", freeAt) .. " " .. wait,
-                muted[1], muted[2], muted[3], 1, 1, 1)
-        end
-    end
+    ns.AddInstanceLines()
     GameTooltip:Show()
 end)
 timerHit:SetScript("OnLeave", function() GameTooltip:Hide() end)

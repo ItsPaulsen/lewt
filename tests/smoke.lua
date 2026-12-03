@@ -812,6 +812,15 @@ Check(count == 5 and cap == 5 and nextFree == now - 3000 + 3600, "at the cap, th
 ns.db.entries = { now - 2000, now - 1000, now - 500, now - 100 }
 local _, _, freeAt = ns.InstancesThisHour()
 Check(freeAt == now - 2000 + 3600, "at 4 of 5, it says when the oldest frees up too")
+do -- the AddOns button's tooltip has the same lines, outside a dungeon too
+    local lines, add = {}, GameTooltip.AddDoubleLine
+    GameTooltip.AddDoubleLine = function(_, left, right) table.insert(lines, left .. " " .. right) end
+    GameTooltip.NumLines = function() return 0 end
+    date = os.date
+    Lewt_OnAddonCompartmentEnter(nil, UIParent)
+    GameTooltip.AddDoubleLine, GameTooltip.NumLines = add, nil
+    Check(lines[1] == "Instances 4 of 5" and lines[2] and lines[2]:find("^Next reset"), "the AddOns button shows the instance cap near it")
+end
 ns.db.entries = { now - 3000, now - 2000, now - 1000, now - 500, now - 100 }
 now = now + 3601
 Check(ns.InstancesThisHour() == 0, "an hour later they no longer count")

@@ -48,11 +48,21 @@ function Lewt_OnAddonCompartmentClick(_, mouseButton)
     end
 end
 
-function Lewt_OnAddonCompartmentEnter(_, button)
-    GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+-- The button's tooltip (AddOns button and minimap button alike): near the
+-- instance cap, the same lines as the run time's, since outside a dungeon
+-- the widget isn't there to hover. Then the clicks.
+local function FillTooltip()
     ns.TooltipTitle(addonName) -- as the widget's tooltips
+    if ns.AddInstanceLines() then
+        ns.TooltipGap(2) -- as the widget's tooltips: the hints belong to the tooltip
+    end
     ns.TooltipHint(L.COMPARTMENT_HINT)
     ns.TooltipHint(L.COMPARTMENT_HINT_RIGHT)
+end
+
+function Lewt_OnAddonCompartmentEnter(_, button)
+    GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+    FillTooltip()
     GameTooltip:Show()
 end
 
@@ -90,7 +100,8 @@ function ns.UpdateMinimapButton()
             icon = "Interface\\AddOns\\" .. addonName .. "\\Media\\Icon",
             OnClick = function(_, button) Lewt_OnAddonCompartmentClick(nil, button) end,
             OnTooltipShow = function(tip)
-                tip:AddLine(addonName, 1, 1, 1)
+                if tip == GameTooltip then return FillTooltip() end
+                tip:AddLine(addonName, 1, 1, 1) -- another tooltip: plain lines
                 tip:AddLine(L.COMPARTMENT_HINT, unpack(ns.TIP_MUTED))
                 tip:AddLine(L.COMPARTMENT_HINT_RIGHT, unpack(ns.TIP_MUTED))
             end,

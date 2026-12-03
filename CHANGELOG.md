@@ -1,3 +1,6 @@
+**0.12.0**
+- Near the 5 instances an hour, Lewt's AddOns and minimap button tooltip shows how many you've used and the next reset, so you can see it outside a dungeon.
+
 **0.11.2**
 - The run time's tooltip shows the next reset ("Next reset 16:37 (23m)") from 3 of 5 instances, not only at 5 of 5, under "Instances 3 of 5".
 - Scholomance: Kirtonos the Herald ticks off when killed, instead of a new "K" boss showing up beside him.

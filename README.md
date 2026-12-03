@@ -46,7 +46,7 @@ Shows inside a dungeon or raid. Drag it anywhere.
 | `/lewt` | Open Lewt |
 | `/lewt reset` | Start the current run over |
 
-AddOns button (or the minimap button): click to open Lewt, right-click to show or hide the widget. "Minimap button" in the loot window's settings (⚙) turns it off.
+AddOns button (or the minimap button): click to open Lewt, right-click to show or hide the widget. Near the 5 instances an hour, its tooltip shows how many you've used and the next reset. "Minimap button" in the loot window's settings (⚙) turns it off.
 
 ---
 
