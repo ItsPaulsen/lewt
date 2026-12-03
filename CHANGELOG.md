@@ -1,4 +1,4 @@
-**Unreleased**
+**0.11.2**
 - The run time's tooltip shows the next reset ("Next reset 16:37 (23m)") from 3 of 5 instances, not only at 5 of 5, under "Instances 3 of 5".
 - Scholomance: Kirtonos the Herald ticks off when killed, instead of a new "K" boss showing up beside him.
 - The Shaper's Terrace: Izha'Rel and Tor'Rel tick off once both are dead, and the run can finish. Their kill no longer shows as an extra "Ravasaur Hunters" boss. The Real reminder now comes for them too, and stays quiet if you've already looted Tor'Rel's Real.
