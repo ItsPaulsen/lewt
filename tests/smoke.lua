@@ -392,6 +392,50 @@ do
     Fire("ENCOUNTER_END", 490, "Morphaz", 1, 5, 1)
     Check(ns.CurrentRun() ~= pairRun, "a pair's dragon dying again starts a new run")
 end
+-- Sunken Temple in the order you meet them; Ogom ticks by name (no kill
+-- event of his own on Forever).
+do
+    local names, order = {}, {}
+    for _, boss in ipairs(ns.INSTANCES[109].bosses) do
+        if not boss.errand then names[#names + 1] = boss.name end
+    end
+    order = table.concat(names, ", ")
+    Check(order == "Balcony Minibosses, Atal'alarion, Jammal'an the Prophet, Ogom the Wretched, Dreamscythe & Weaver, Morphaz & Hazzas, Shade of Eranikus, Avatar of Hakkar",
+        "Sunken Temple's order: " .. order)
+end
+-- No boss leans on a Season of Discovery event (Forever never fires them).
+for _, instance in pairs(ns.INSTANCES) do
+    for _, boss in ipairs(instance.bosses) do
+        for _, id in ipairs(boss.encounters or {}) do
+            Check(not ns.IGNORED_ENCOUNTERS[id], boss.name .. " leans on an ignored event: " .. id)
+        end
+    end
+end
+Check(not ns.IsTracked(ns.INSTANCES[48].bosses[4]) and ns.INSTANCES[48].bosses[4].name == "Baron Aquanis",
+    "Baron Aquanis ticks by name, not by Season of Discovery's event")
+-- Dreamscythe & Weaver: Forever may send no kill event, so their deaths by
+-- name tick the pair; an event after that confirms, it's no reset.
+ns.charDB.run = nil
+Fire("PLAYER_ENTERING_WORLD")
+do
+    local pairRun, key, ogom = ns.CurrentRun(), nil, nil
+    for index, boss in ipairs(ns.INSTANCES[109].bosses) do
+        if boss.name == "Dreamscythe & Weaver" then key = ns.KillKey(109, index) end
+        if boss.name == "Ogom the Wretched" then ogom = ns.KillKey(109, index) end
+    end
+    Fire("CHAT_MSG_COMBAT_HOSTILE_DEATH", "Ogom the Wretched dies.")
+    Check(ogom and pairRun.kills[ogom] ~= nil, "\"Ogom the Wretched dies.\" ticks him off")
+    Fire("CHAT_MSG_COMBAT_HOSTILE_DEATH", "Dreamscythe dies.")
+    Check(key and pairRun.kills[key] == nil, "Dreamscythe dead by name: not ticked yet")
+    Fire("ENCOUNTER_END", 3588, "Dreamscythe", 1, 5, 1)
+    Check(ns.CurrentRun() == pairRun, "Dreamscythe's event after his death line isn't a reset")
+    Fire("CHAT_MSG_COMBAT_HOSTILE_DEATH", "Weaver dies.")
+    Check(pairRun.kills[key] ~= nil, "Weaver dead too: Dreamscythe & Weaver ticked off")
+    Fire("ENCOUNTER_END", 3587, "Weaver", 1, 5, 1)
+    Check(ns.CurrentRun() == pairRun, "Weaver's event after his death line isn't a reset")
+    Fire("ENCOUNTER_END", 3587, "Weaver", 1, 5, 1)
+    Check(ns.CurrentRun() ~= pairRun, "Weaver's event again starts a new run")
+end
 
 -- Wings: Dire Maul's subzone picks the wing, and a wing can complete.
 instance.inside, instance.id, instance.name = true, 429, "Dire Maul"

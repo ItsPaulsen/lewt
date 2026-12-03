@@ -445,11 +445,49 @@ local function DeathNames(boss)
     return names
 end
 
+local CheckComplete -- below
+
+-- One half of a pair (Dreamscythe & Weaver) dead: the pair is, once both are.
+local function KillHalf(run, key, boss, part)
+    run.halves = run.halves or {}
+    run.halves[key] = run.halves[key] or {}
+    run.halves[key][part] = run.halves[key][part] or Now()
+    local both = true
+    for n = 1, #boss.parts do both = both and run.halves[key][n] ~= nil end
+    if both and not run.kills[key] then run.kills[key] = { at = Now() } end
+end
+
+-- A pair's halves by name, in its order: "Dreamscythe & Weaver".
+local function HalfNames(boss)
+    local names = {}
+    for name in (boss.name .. " & "):gmatch("(.-) & ") do names[#names + 1] = name end
+    return names
+end
+
 -- A boss of the current run dying by name (no kill event for it): ticked off.
+-- A pair's half too: Forever sends no kill event for some (Sunken Temple's
+-- dragons), so its death line or corpse counts. Should the event come after
+-- all, it confirms the half instead of starting a new run.
 local function KilledByName(run, name)
     local data, dataID = ns.InstanceData(run), ns.DataID(run)
     if not data or not name then return end
     for index, boss in ipairs(data.bosses) do
+        if boss.parts then
+            for part, halfName in ipairs(HalfNames(boss)) do
+                local key = ns.KillKey(dataID, index)
+                local halves = run.halves and run.halves[key]
+                if halfName == name and boss.parts[part] and not (halves and halves[part]) then
+                    if not run.startedAt then run.startedAt = Now() end
+                    KillHalf(run, key, boss, part)
+                    run.namedHalves = run.namedHalves or {}
+                    run.namedHalves[key] = run.namedHalves[key] or {}
+                    run.namedHalves[key][part] = true
+                    ns.Fire("RUN_UPDATED")
+                    CheckComplete(run)
+                    return
+                end
+            end
+        end
         if not ns.IsTracked(boss) and not NOT_A_FIGHT[boss.name] then
             for _, deathName in ipairs(DeathNames(boss)) do
                 if deathName == name then
@@ -516,7 +554,7 @@ end
 
 -- Complete when every needed boss is dead, in the instance or, for one with
 -- wings, in the wing you're in.
-local function CheckComplete(run)
+function CheckComplete(run)
     local data, dataID = ns.InstanceData(run), ns.DataID(run)
     if not data or run.completedAt then return end
     for index, boss in ipairs(data.bosses) do
@@ -559,7 +597,16 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
         for _, index in ipairs(hit[2]) do
             local key = ns.KillKey(hit[1], index)
             local halves = run.halves and run.halves[key]
-            again = again or run.kills[key] ~= nil or (part ~= nil and halves ~= nil and halves[part] ~= nil)
+            if part ~= nil and hitData.bosses[index].parts then
+                -- A pair's half: again only if its event already came (not
+                -- just its death by name).
+                local named = run.namedHalves and run.namedHalves[key]
+                if halves and halves[part] ~= nil then
+                    if named and named[part] then named[part] = nil else again = true end
+                end
+            else
+                again = again or run.kills[key] ~= nil
+            end
         end
     else
         for _, kill in ipairs(run.extra) do again = again or kill.id == encounterID end
@@ -582,14 +629,8 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
         for _, index in ipairs(indexes) do
             local key = ns.KillKey(hit[1], index)
             local boss = hitData.bosses[index]
-            if part and boss.parts and not run.kills[key] then
-                -- A pair: dead once both halves are.
-                run.halves = run.halves or {}
-                run.halves[key] = run.halves[key] or {}
-                run.halves[key][part] = Now()
-                local both = true
-                for n = 1, #boss.parts do both = both and run.halves[key][n] ~= nil end
-                if both then run.kills[key] = { at = Now() } end
+            if part and boss.parts then
+                KillHalf(run, key, boss, part) -- a pair: dead once both halves are
             elseif not run.kills[key] then
                 -- One event for a group (The Lost Dwarves) names the group, not
                 -- each boss, so the name is kept only for a single boss.

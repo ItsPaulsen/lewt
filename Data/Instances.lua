@@ -95,14 +95,14 @@ ns.INSTANCES = {
         name = "Blackfathom Deeps",
         level = { 15, 24, 32 },
         bosses = {
-            { name = "Ghamoo-ra", encounters = { 2916, 2761, 2697 }, display = 5027 },
-            { name = "Lady Sarevess", encounters = { 2915, 2762, 2699 }, display = 4979 },
-            { name = "Gelihast", encounters = { 2914, 2763, 2704 }, display = 1773 },
-            { name = "Baron Aquanis", encounters = { 2694 }, display = 110, optional = true },
-            { name = "Lorgus Jett", encounters = { 2913, 2764, 2710 }, display = 2837 },
+            { name = "Ghamoo-ra", encounters = { 2916, 2761 }, display = 5027 },
+            { name = "Lady Sarevess", encounters = { 2915, 2762 }, display = 4979 },
+            { name = "Gelihast", encounters = { 2914, 2763 }, display = 1773 },
+            { name = "Baron Aquanis", display = 110, optional = true },
+            { name = "Lorgus Jett", encounters = { 2913, 2764 }, display = 2837 },
             { name = "Old Serra'kis", encounters = { 2912, 2765 }, display = 1816 },
-            { name = "Twilight Lord Kelris", encounters = { 2911, 2766, 2825 }, display = 4939 },
-            { name = "Aku'mai", encounters = { 2910, 2767, 2891 }, display = 2837 },
+            { name = "Twilight Lord Kelris", encounters = { 2911, 2766 }, display = 4939 },
+            { name = "Aku'mai", encounters = { 2910, 2767 }, display = 2837 },
         },
     },
     [34] = {
@@ -121,11 +121,11 @@ ns.INSTANCES = {
         name = "Gnomeregan",
         level = { 19, 29, 38 },
         bosses = {
-            { name = "Grubbis", encounters = { 2768, 2925 }, display = 6533 },
-            { name = "Viscous Fallout", encounters = { 2769, 2928 }, display = 5497 },
-            { name = "Electrocutioner 6000", encounters = { 2770, 2927 }, display = 6915 },
-            { name = "Crowd Pummeler 9-60", encounters = { 2771, 2899 }, display = 6774 },
-            { name = "Mekgineer Thermaplugg", encounters = { 2772, 2940 }, display = 6980 },
+            { name = "Grubbis", encounters = { 2768 }, display = 6533 },
+            { name = "Viscous Fallout", encounters = { 2769 }, display = 5497 },
+            { name = "Electrocutioner 6000", encounters = { 2770 }, display = 6915 },
+            { name = "Crowd Pummeler 9-60", encounters = { 2771 }, display = 6774 },
+            { name = "Mekgineer Thermaplugg", encounters = { 2772 }, display = 6980 },
             { name = "Dark Iron Ambassador", display = 6669, rare = true },
         },
     },
@@ -333,14 +333,14 @@ ns.INSTANCES = {
         level = { 35, 50, 60 },
         bosses = {
             { name = "Balcony Minibosses", display = 6701 },
-            { name = "Atal'alarion", encounters = { 2952, 3582, 2814 }, display = 7873 },
+            { name = "Atal'alarion", encounters = { 3582, 2814 }, display = 7873 },
             { name = "Spawn of Hakkar", display = 4065, errand = true },
-            { name = "Morphaz & Hazzas", encounters = { 3585, 3586, 490, 491, 2958 }, parts = { { 3586, 490 }, { 3585, 491 } }, display = 7975 },
-            { name = "Jammal'an the Prophet", encounters = { 488, 2957, 3589 }, display = 6708 },
-            { name = "Ogom the Wretched", encounters = { 2957 }, display = 6709 },
-            { name = "Dreamscythe & Weaver", encounters = { 486, 487, 2955, 3587, 3588 }, parts = { { 486, 3588 }, { 487, 3587 } }, display = 7553 },
-            { name = "Shade of Eranikus", encounters = { 3584, 2959, 493 }, display = 7806 },
-            { name = "Avatar of Hakkar", encounters = { 492, 3583, 2956 }, display = 8053, optional = true },
+            { name = "Jammal'an the Prophet", encounters = { 488, 3589 }, display = 6708 },
+            { name = "Ogom the Wretched", display = 6709 },
+            { name = "Dreamscythe & Weaver", encounters = { 486, 487, 3587, 3588 }, parts = { { 486, 3588 }, { 487, 3587 } }, display = 7553 },
+            { name = "Morphaz & Hazzas", encounters = { 3585, 3586, 490, 491 }, parts = { { 3586, 490 }, { 3585, 491 } }, display = 7975 },
+            { name = "Shade of Eranikus", encounters = { 3584, 493 }, display = 7806 },
+            { name = "Avatar of Hakkar", encounters = { 492, 3583 }, display = 8053, optional = true },
         },
     },
     [329001] = {
@@ -552,7 +552,7 @@ ns.INSTANCES = {
 }
 
 -- Kill events that aren't bosses on Forever (or are a whole raid's): ignored, not shown as extra kills.
-ns.IGNORED_ENCOUNTERS = { [2935] = true, [2953] = true, [2954] = true, [3018] = true, [3301] = true, [3312] = true, [3644] = true }
+ns.IGNORED_ENCOUNTERS = { [2694] = true, [2697] = true, [2699] = true, [2704] = true, [2710] = true, [2825] = true, [2891] = true, [2899] = true, [2925] = true, [2927] = true, [2928] = true, [2935] = true, [2940] = true, [2952] = true, [2953] = true, [2954] = true, [2955] = true, [2956] = true, [2957] = true, [2958] = true, [2959] = true, [3018] = true, [3301] = true, [3312] = true, [3644] = true }
 
 -- Encounter ID -> { data ID, { boss indexes } }, built once at load. One
 -- kill event can cover several bosses (The Lost Dwarves). The data ID is the

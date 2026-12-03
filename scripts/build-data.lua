@@ -149,15 +149,26 @@ local function FindMapByName(...)
     return best
 end
 
+-- Season of Discovery's raid versions of the 5-man dungeons (10-player
+-- Blackfathom Deeps and Gnomeregan, 20-player Sunken Temple): Forever never
+-- fires their events, so no boss leans on one (Ogom and Baron Aquanis had
+-- only those, and never ticked off). Left off, and ignored at run time.
+local SOD_DIFFICULTIES = { [198] = true, [215] = true }
+local sodEncounters = {}
+
 local encountersByMap = {}
 for _, row in ipairs(ReadCsv(encounterCsv)) do
     local mapID = tonumber(row.MapID)
-    encountersByMap[mapID] = encountersByMap[mapID] or {}
-    table.insert(encountersByMap[mapID], {
-        id = tonumber(row.ID),
-        name = row.Name_lang,
-        order = tonumber(row.OrderIndex) or 0,
-    })
+    if SOD_DIFFICULTIES[tonumber(row.DifficultyID)] then
+        sodEncounters[tonumber(row.ID)] = true
+    else
+        encountersByMap[mapID] = encountersByMap[mapID] or {}
+        table.insert(encountersByMap[mapID], {
+            id = tonumber(row.ID),
+            name = row.Name_lang,
+            order = tonumber(row.OrderIndex) or 0,
+        })
+    end
 end
 for _, list in pairs(encountersByMap) do
     table.sort(list, function(a, b) return a.order < b.order or (a.order == b.order and a.id < b.id) end)
@@ -644,7 +655,6 @@ local EXTRA_LOOT = {
 local ALIASES = {
     ["Edge of Madness"] = { "Gri'lek", "Hazza'rah", "Renataki", "Wushoolay" },
     ["Silithid Royalty"] = { "Bug Trio" },
-    ["Jammal'an and Ogom"] = { "Jammal'an the Prophet", "Ogom the Wretched" },
     ["Overseer Mugg"] = { "Overlord Mugg" },
     ["Infurnus"] = { "Magmatus" }, -- The Hall of Thanes: the client's name for AtlasLoot's Magmatus
     ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
@@ -708,9 +718,6 @@ local FACTION_ONLY = {
 }
 
 local SKIP = {
-    [2935] = true, -- Mechanical Menagerie: Season of Discovery's Gnomeregan raid, not the 5-man
-    [2953] = true, -- Festering Rotslime: Season of Discovery's Sunken Temple raid
-    [2954] = true, -- Atal'ai Defenders: the same
     -- City of Dalaran: events with no boss in any guide (8 bosses, these not
     -- among them); kept, they'd stop the run from ever completing.
     [3301] = true, -- Mana Elemental
@@ -1111,7 +1118,7 @@ local ROUTE = {
     ["Razorfen Kraul"] = { "Roogug", "Aggem Thorncurse", "Death Speaker Jargba", "Overlord Ramtusk", "Agathelos the Raging", "Charlga Razorflank", "Blind Hunter", "Earthcaller Halmgar" },
     ["Scholomance"] = { "Kirtonos the Herald", "Jandice Barov", "Rattlegore", "Marduk Blackpool", "Vectus", "Ras Frostwhisper", "Instructor Malicia", "Doctor Theolen Krastinov", "Lorekeeper Polkelt", "The Ravenian", "Lord Alexei Barov", "Lady Illucia Barov", "Darkmaster Gandling", "Death Knight Darkreaver" },
     ["Stormwind Stockade"] = { "Targorr the Dread", "Kam Deepfury", "Hamhock", "Dextren Ward", "Bazil Thredd", "Bruegal Ironknuckle" },
-    ["Sunken Temple"] = { "Balcony Minibosses", "Atal'alarion", "Morphaz & Hazzas", "Jammal'an the Prophet", "Ogom the Wretched", "Dreamscythe & Weaver", "Shade of Eranikus", "Avatar of Hakkar" },
+    ["Sunken Temple"] = { "Balcony Minibosses", "Atal'alarion", "Jammal'an the Prophet", "Ogom the Wretched", "Dreamscythe & Weaver", "Morphaz & Hazzas", "Shade of Eranikus", "Avatar of Hakkar" },
     ["The Drowned City"] = { "Zul'Alai", "Var'Taka", "Primeval Elemental", "Captain Dreadrise", "Deathless Guardians", "Gill", "Umbra", "\"Pyromancer\" Braxton", "Min'loth the Serpent" },
     ["Ruins of Lordaeron"] = { "The Baron", "Witherfang", "Viktor the Vile", "The Abandoned", "Bjork", "Rath'mael", "Lordaeron Captain" },
     ["Uldaman"] = { "Revelosh", "The Lost Dwarves", "Ironaya", "Obsidian Sentinel", "Ancient Stone Keeper", "Galgann Firehammer", "Grimlok", "Archaedas" },
@@ -1188,6 +1195,7 @@ do
     local ids = {}
     for id in pairs(SKIP) do table.insert(ids, id) end
     for id in pairs(wholeInstance) do if not SKIP[id] then table.insert(ids, id) end end
+    for id in pairs(sodEncounters) do if not SKIP[id] and not wholeInstance[id] then table.insert(ids, id) end end
     table.sort(ids)
     local parts = {}
     for _, id in ipairs(ids) do table.insert(parts, ("[%d] = true"):format(id)) end
