@@ -520,6 +520,7 @@ do
     Fire("ENCOUNTER_END", 2953, "Festering Rotslime", 1, 5, 1)
     local run = ns.CurrentRun()
     Check(run and #run.extra == 0, "an ignored kill event adds no extra kill")
+    Check(ns.IGNORED_ENCOUNTERS[3018], "a whole raid's event (The Molten Core) is ignored, ready for when the raid is out")
     instance.inside = false
     Fire("PLAYER_ENTERING_WORLD")
     ns.charDB.run = nil

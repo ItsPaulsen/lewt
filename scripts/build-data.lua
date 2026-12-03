@@ -121,9 +121,19 @@ for id, map in pairs(maps) do
     end
 end
 
+-- AtlasLoot name -> the game's, where they differ and no prefix rule below
+-- bridges them. Hyjal Summit (Forever, from 2026-12-09) is "Mount Hyjal" in
+-- AtlasLoot, after the zone.
+local MAP_ALIASES = {
+    ["Mount Hyjal"] = "Hyjal Summit",
+}
+
 local function FindMapByName(...)
     for i = 1, select("#", ...) do
-        local key = Key(select(i, ...))
+        local name = select(i, ...)
+        local alias = MAP_ALIASES[name] and mapByName[Key(MAP_ALIASES[name])]
+        if alias then return alias end
+        local key = Key(name)
         if mapByName[key] then return mapByName[key] end
     end
     -- "Dire Maul East" -> "Dire Maul": the longest instance name the key starts with.
@@ -708,6 +718,9 @@ local SKIP = {
     [3644] = true, -- Highland Horror (Excavation Site): not in AtlasLoot, no loot on Wowhead
 }
 
+-- Events named for the whole instance ("The Molten Core"), gathered below.
+local wholeInstance = {}
+
 -- Attach the client's encounter IDs to bosses by name. A client boss with no
 -- AtlasLoot entry is added too (no loot), so its kill still counts.
 for id, instance in pairs(instances) do
@@ -721,6 +734,9 @@ for id, instance in pairs(instances) do
                     table.insert(report.skippedBoss, ("%s: %s (%d) names %s"):format(instance.name, encounter.name, encounter.id, boss.name))
                 end
             end
+        end
+        if Key(encounter.name) == Key(instance.name) then
+            wholeInstance[encounter.id] = true -- ignored at run time too, so not an extra kill
         end
         if Key(encounter.name) ~= Key(instance.name) and not SKIP[encounter.id] then
             local matches = {}
@@ -1166,16 +1182,17 @@ for _, inst in ipairs(entries) do
     table.insert(out, "    },")
 end
 table.insert(out, "}")
--- Kill events Lewt ignores (SKIP): not bosses on Forever, so not "extra"
--- kills on the widget either.
+-- Kill events Lewt ignores (SKIP, and the events for a whole instance): not
+-- bosses on Forever, so not "extra" kills on the widget either.
 do
     local ids = {}
     for id in pairs(SKIP) do table.insert(ids, id) end
+    for id in pairs(wholeInstance) do if not SKIP[id] then table.insert(ids, id) end end
     table.sort(ids)
     local parts = {}
     for _, id in ipairs(ids) do table.insert(parts, ("[%d] = true"):format(id)) end
     table.insert(out, "")
-    table.insert(out, "-- Kill events that aren't bosses on Forever: ignored, not shown as extra kills.")
+    table.insert(out, "-- Kill events that aren't bosses on Forever (or are a whole raid's): ignored, not shown as extra kills.")
     table.insert(out, "ns.IGNORED_ENCOUNTERS = { " .. table.concat(parts, ", ") .. " }")
 end
 table.insert(out, [[

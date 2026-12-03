@@ -551,8 +551,8 @@ ns.INSTANCES = {
     },
 }
 
--- Kill events that aren't bosses on Forever: ignored, not shown as extra kills.
-ns.IGNORED_ENCOUNTERS = { [2935] = true, [2953] = true, [2954] = true, [3301] = true, [3312] = true, [3644] = true }
+-- Kill events that aren't bosses on Forever (or are a whole raid's): ignored, not shown as extra kills.
+ns.IGNORED_ENCOUNTERS = { [2935] = true, [2953] = true, [2954] = true, [3018] = true, [3301] = true, [3312] = true, [3644] = true }
 
 -- Encounter ID -> { data ID, { boss indexes } }, built once at load. One
 -- kill event can cover several bosses (The Lost Dwarves). The data ID is the
