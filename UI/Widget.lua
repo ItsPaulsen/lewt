@@ -126,13 +126,14 @@ timerHit:SetScript("OnEnter", function(self)
     else
         GameTooltip:AddLine(L.NO_BEST, muted[1], muted[2], muted[3]) -- no finished run here yet
     end
-    -- Only once it starts to matter: 3 of 5, two left.
-    local count, cap, nextFree = ns.InstancesThisHour()
+    -- Only once it starts to matter: 3 of 5, two left. With it, when one
+    -- frees up (at 4 of 5: how long one more run would leave you waiting).
+    local count, cap, freeAt = ns.InstancesThisHour()
     if count >= cap - 2 then
         GameTooltip:AddDoubleLine(L.THIS_HOUR, L.INSTANCES_OF:format(count, cap), muted[1], muted[2], muted[3], 1, 1, 1)
-    end
-    if nextFree then
-        GameTooltip:AddDoubleLine(L.NEXT_FREE, date("%H:%M", nextFree), muted[1], muted[2], muted[3], 1, 1, 1)
+        if freeAt then
+            GameTooltip:AddDoubleLine(L.ONE_FREES, date("%H:%M", freeAt), muted[1], muted[2], muted[3], 1, 1, 1)
+        end
     end
     GameTooltip:Show()
 end)

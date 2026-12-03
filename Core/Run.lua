@@ -192,12 +192,13 @@ local function NoteEntry()
     table.insert(RecentEntries(), Now())
 end
 
--- How many fresh instances this hour, the cap, and when the next one is
--- free (only once the cap is reached).
+-- How many fresh instances this hour, the cap, and when one frees up: the
+-- oldest that still counts against the cap drops out an hour after you went
+-- in (at 4 of 5, what one more run leaves you waiting for). Nil with none.
 function ns.InstancesThisHour()
     local entries = RecentEntries()
-    local nextFree = #entries >= CAP and entries[#entries - CAP + 1] + HOUR or nil
-    return #entries, CAP, nextFree
+    local oldest = entries[math.max(1, #entries - CAP + 1)]
+    return #entries, CAP, oldest and oldest + HOUR or nil
 end
 
 -- Location -----------------------------------------------------------------

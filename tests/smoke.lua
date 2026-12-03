@@ -809,6 +809,10 @@ end
 ns.db.entries = { now - 3000, now - 2000, now - 1000, now - 500, now - 100 }
 local count, cap, nextFree = ns.InstancesThisHour()
 Check(count == 5 and cap == 5 and nextFree == now - 3000 + 3600, "at the cap, the next free time is the oldest entry plus an hour")
+ns.db.entries = { now - 2000, now - 1000, now - 500, now - 100 }
+local _, _, freeAt = ns.InstancesThisHour()
+Check(freeAt == now - 2000 + 3600, "at 4 of 5, it says when the oldest frees up too")
+ns.db.entries = { now - 3000, now - 2000, now - 1000, now - 500, now - 100 }
 now = now + 3601
 Check(ns.InstancesThisHour() == 0, "an hour later they no longer count")
 instance.inside = false
