@@ -639,6 +639,7 @@ local ALIASES = {
     ["Infurnus"] = { "Magmatus" }, -- The Hall of Thanes: the client's name for AtlasLoot's Magmatus
     ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
     ["The Vault"] = { "Secret Safe" }, -- Blackrock Depths: the game's name for the Secret Safe
+    ["Kirtonos"] = { "Kirtonos the Herald" }, -- Scholomance: the client's short name
     -- The Shaper's Terrace: one event once both ravasaurs are dead (seen in a
     -- run 2026-12-02: it fired when the second of the two died).
     ["Ravasaur Hunters"] = { "Izha'Rel and Tor'Rel" },
@@ -704,7 +705,6 @@ local SKIP = {
     -- among them); kept, they'd stop the run from ever completing.
     [3301] = true, -- Mana Elemental
     [3312] = true, -- Mana Wraith
-    [2805] = true, -- Blood Steward of Kirtonos: drops the item that summons Kirtonos
     [3644] = true, -- Highland Horror (Excavation Site): not in AtlasLoot, no loot on Wowhead
 }
 
@@ -1157,6 +1157,18 @@ for _, inst in ipairs(entries) do
     table.insert(out, "    },")
 end
 table.insert(out, "}")
+-- Kill events Lewt ignores (SKIP): not bosses on Forever, so not "extra"
+-- kills on the widget either.
+do
+    local ids = {}
+    for id in pairs(SKIP) do table.insert(ids, id) end
+    table.sort(ids)
+    local parts = {}
+    for _, id in ipairs(ids) do table.insert(parts, ("[%d] = true"):format(id)) end
+    table.insert(out, "")
+    table.insert(out, "-- Kill events that aren't bosses on Forever: ignored, not shown as extra kills.")
+    table.insert(out, "ns.IGNORED_ENCOUNTERS = { " .. table.concat(parts, ", ") .. " }")
+end
 table.insert(out, [[
 
 -- Encounter ID -> { data ID, { boss indexes } }, built once at load. One

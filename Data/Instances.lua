@@ -443,7 +443,7 @@ ns.INSTANCES = {
         name = "Scholomance",
         level = { 45, 58, 60 },
         bosses = {
-            { name = "Kirtonos the Herald", display = 7534 },
+            { name = "Kirtonos the Herald", encounters = { 2805 }, display = 7534 },
             { name = "Jandice Barov", encounters = { 2804 }, display = 11073 },
             { name = "Rattlegore", encounters = { 2811 }, display = 12073 },
             { name = "Marduk Blackpool", encounters = { 2809 }, display = 10248 },
@@ -550,6 +550,9 @@ ns.INSTANCES = {
         },
     },
 }
+
+-- Kill events that aren't bosses on Forever: ignored, not shown as extra kills.
+ns.IGNORED_ENCOUNTERS = { [2935] = true, [2953] = true, [2954] = true, [3301] = true, [3312] = true, [3644] = true }
 
 -- Encounter ID -> { data ID, { boss indexes } }, built once at load. One
 -- kill event can cover several bosses (The Lost Dwarves). The data ID is the

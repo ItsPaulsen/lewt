@@ -506,6 +506,24 @@ local okOpen, errOpen = pcall(ns.OpenWishlist)
 Check(okOpen, "the widget's count opens the wishlist: " .. tostring(errOpen))
 Check(ns.previewRun == sample, "opening the wishlist keeps the sample widget's dungeon")
 ns.ToggleWish(vanCleefItem)
+-- Scholomance: the client's "Kirtonos" ticks Kirtonos the Herald.
+do
+    local hit = ns.ENCOUNTER_INDEX[2805]
+    local boss = hit and ns.INSTANCES[hit[1]].bosses[hit[2][1]]
+    Check(boss and boss.name == "Kirtonos the Herald", "Kirtonos's kill ticks Kirtonos the Herald")
+end
+-- A kill event that isn't a boss on Forever is ignored, not an extra kill.
+do
+    instance.inside, instance.id, instance.name = true, 109, "Sunken Temple"
+    ns.charDB.run = nil
+    Fire("PLAYER_ENTERING_WORLD")
+    Fire("ENCOUNTER_END", 2953, "Festering Rotslime", 1, 5, 1)
+    local run = ns.CurrentRun()
+    Check(run and #run.extra == 0, "an ignored kill event adds no extra kill")
+    instance.inside = false
+    Fire("PLAYER_ENTERING_WORLD")
+    ns.charDB.run = nil
+end
 -- The Shaper's Terrace: "Ravasaur Hunters" (one event once both are dead)
 -- ticks Izha'Rel and Tor'Rel, not an extra boss.
 do

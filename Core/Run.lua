@@ -542,6 +542,8 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     encounterID, encounterName, success = Plain(encounterID), Plain(encounterName), Plain(success)
     local run = ns.CurrentRun()
     if not run or success ~= 1 or not encounterID then return end
+    -- Not a boss on Forever (an event left over from another version)
+    if ns.IGNORED_ENCOUNTERS and ns.IGNORED_ENCOUNTERS[encounterID] then return end
 
     local hit = ns.ENCOUNTER_INDEX[encounterID]
     local hitData = hit and ns.INSTANCES[hit[1]]
