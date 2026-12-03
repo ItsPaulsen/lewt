@@ -126,13 +126,20 @@ timerHit:SetScript("OnEnter", function(self)
     else
         GameTooltip:AddLine(L.NO_BEST, muted[1], muted[2], muted[3]) -- no finished run here yet
     end
-    -- Only once it starts to matter: 3 of 5, two left. With it, when one
-    -- frees up (at 4 of 5: how long one more run would leave you waiting).
+    -- Only once it starts to matter: 3 of 5, two left. With it, the next
+    -- reset: when the oldest drops off the count (at 4 of 5, how long one
+    -- more run would leave you waiting; at 5 of 5, when you can go in).
     local count, cap, freeAt = ns.InstancesThisHour()
     if count >= cap - 2 then
-        GameTooltip:AddDoubleLine(L.THIS_HOUR, L.INSTANCES_OF:format(count, cap), muted[1], muted[2], muted[3], 1, 1, 1)
+        GameTooltip:AddDoubleLine(L.INSTANCES, L.COUNT_OF:format(count, cap), muted[1], muted[2], muted[3], 1, 1, 1)
         if freeAt then
-            GameTooltip:AddDoubleLine(L.ONE_FREES, date("%H:%M", freeAt), muted[1], muted[2], muted[3], 1, 1, 1)
+            -- "16:37 (23m)": the clock time, then how long until it, muted.
+            local minutes = math.max(1, math.ceil((freeAt - ns.Now()) / 60))
+            local function Hex(v) return math.floor(v * 255 + 0.5) end
+            local wait = ("|cff%02x%02x%02x%s|r"):format(Hex(muted[1]), Hex(muted[2]), Hex(muted[3]),
+                L.IN_MINUTES:format(minutes))
+            GameTooltip:AddDoubleLine(L.NEXT_RESET, date("%H:%M", freeAt) .. " " .. wait,
+                muted[1], muted[2], muted[3], 1, 1, 1)
         end
     end
     GameTooltip:Show()
