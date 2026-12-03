@@ -1,3 +1,8 @@
+**0.12.1**
+- Sunken Temple: Dreamscythe & Weaver tick off once both are dead, and Ogom the Wretched ticks off too, so the run can finish.
+- Sunken Temple's bosses are in the order you meet them: Jammal'an and Ogom, Dreamscythe & Weaver, Morphaz & Hazzas, then Shade of Eranikus.
+- Blackfathom Deeps: Baron Aquanis ticks off when killed.
+
 **0.12.0**
 - Near the 5 instances an hour, Lewt's AddOns and minimap button tooltip shows how many you've used and the next reset, so you can see it outside a dungeon.
 
