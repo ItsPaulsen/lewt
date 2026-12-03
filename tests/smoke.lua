@@ -506,6 +506,13 @@ local okOpen, errOpen = pcall(ns.OpenWishlist)
 Check(okOpen, "the widget's count opens the wishlist: " .. tostring(errOpen))
 Check(ns.previewRun == sample, "opening the wishlist keeps the sample widget's dungeon")
 ns.ToggleWish(vanCleefItem)
+-- The Shaper's Terrace: "Ravasaur Hunters" (one event once both are dead)
+-- ticks Izha'Rel and Tor'Rel, not an extra boss.
+do
+    local hit = ns.ENCOUNTER_INDEX[3499]
+    local boss = hit and ns.INSTANCES[hit[1]].bosses[hit[2][1]]
+    Check(boss and boss.name == "Izha'Rel and Tor'Rel", "Ravasaur Hunters ticks Izha'Rel and Tor'Rel")
+end
 -- PvP gear by rank: each set's epic pieces labelled with their seal's rank,
 -- highest first; weapons at 14; a Rank Rewards kind.
 do
@@ -840,6 +847,41 @@ Fire("CHAT_MSG_CURRENCY", "You receive currency: |Hcurrency:3469:1|h[Tarnished U
 Check(first and ns.RealLootedToday(first) and ns.RealPending() == realKey, "the first Real looted goes to the first kill")
 Fire("CHAT_MSG_CURRENCY", "You receive currency: |Hcurrency:3469:1|h[Tarnished Undermine Real]|h")
 Check(ns.RealPending() == nil and ns.RealLootedToday(realKey), "the second to the second")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+-- Tor'Rel's Real looted before Izha'Rel dies: the pair's kill event takes
+-- it, without a reminder.
+instance.inside, instance.id, instance.name = true, 3001, "The Shaper's Terrace"
+ns.charDB.run = nil
+Fire("PLAYER_ENTERING_WORLD")
+Fire("CHAT_MSG_CURRENCY", "You receive currency: |Hcurrency:3469:1|h[Tarnished Undermine Real]|h")
+Fire("ENCOUNTER_END", 3499, "Ravasaur Hunters", 1, 5, 1)
+local pairHit = ns.ENCOUNTER_INDEX[3499]
+Check(ns.RealPending() == nil and ns.RealLootedToday(ns.KillKey(pairHit[1], pairHit[2][1])),
+    "a Real looted before the pair's kill event goes to the pair, no reminder")
+-- Cinder, Bolt, Snowtalon and Vitrix drop none: no reminder.
+Fire("ENCOUNTER_END", 3503, "Cinder", 1, 5, 1)
+Check(ns.RealPending() == nil, "Cinder drops no Real, so no reminder")
+Fire("ENCOUNTER_END", 3498, "Titanosaur", 1, 5, 1)
+Check(ns.RealPending() ~= nil, "Titanosaur drops one")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+-- Blackrock Depths: Ring of Law drops none, Lord Incendius does.
+instance.inside, instance.id, instance.name = true, 230, "Blackrock Depths"
+ns.charDB.run, ns.charDB.reals = nil, {}
+Fire("PLAYER_ENTERING_WORLD")
+Fire("ENCOUNTER_END", 230, "Ring of Law", 1, 5, 1)
+Check(ns.RealPending() == nil, "Ring of Law drops no Real, so no reminder")
+Fire("ENCOUNTER_END", 232, "Lord Incendius", 1, 5, 1)
+Check(ns.RealPending() ~= nil, "Lord Incendius drops one")
+instance.inside = false
+Fire("PLAYER_ENTERING_WORLD")
+-- Stratholme: Postmaster Malown is optional but drops one.
+instance.inside, instance.id, instance.name = true, 329, "Stratholme"
+ns.charDB.run = nil
+Fire("PLAYER_ENTERING_WORLD")
+Fire("ENCOUNTER_END", 2798, "Postmaster Malown", 1, 5, 1)
+Check(ns.RealPending() ~= nil, "Postmaster Malown, optional, still drops a Real")
 instance.inside = false
 Fire("PLAYER_ENTERING_WORLD")
 

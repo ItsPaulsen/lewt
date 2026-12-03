@@ -1,3 +1,7 @@
+**Unreleased**
+- The Shaper's Terrace: Izha'Rel and Tor'Rel tick off once both are dead, and the run can finish. Their kill no longer shows as an extra "Ravasaur Hunters" boss. The Real reminder now comes for them too, and stays quiet if you've already looted Tor'Rel's Real.
+- The Real reminder comes only for bosses that drop one: not for the early Blackrock Depths bosses, Ring of Law, The Seven, Dire Maul North's guards, Hazzas, Weaver, or The Shaper's Terrace's Cinder, Bolt, Snowtalon, Vitrix and King Op. It now comes for Malor, Postmaster Malown, Ezra Grimm and Avatar of Hakkar, who do drop one.
+
 **0.11.1**
 - PvP sets: the epic wrists and belt are back, at Rank 8. Gloves need Rank 10, not 9 (boots stay at 9).
 

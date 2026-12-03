@@ -639,6 +639,9 @@ local ALIASES = {
     ["Infurnus"] = { "Magmatus" }, -- The Hall of Thanes: the client's name for AtlasLoot's Magmatus
     ["The Butcher"] = { "The Baron" }, -- Ruins of Lordaeron: the client's kill event for AtlasLoot's The Baron
     ["The Vault"] = { "Secret Safe" }, -- Blackrock Depths: the game's name for the Secret Safe
+    -- The Shaper's Terrace: one event once both ravasaurs are dead (seen in a
+    -- run 2026-12-02: it fired when the second of the two died).
+    ["Ravasaur Hunters"] = { "Izha'Rel and Tor'Rel" },
 }
 for pair, parts in pairs(PAIRS) do
     for _, part in ipairs(parts) do ALIASES[part] = { pair } end
@@ -703,8 +706,6 @@ local SKIP = {
     [3312] = true, -- Mana Wraith
     [2805] = true, -- Blood Steward of Kirtonos: drops the item that summons Kirtonos
     [3644] = true, -- Highland Horror (Excavation Site): not in AtlasLoot, no loot on Wowhead
-    -- The Shaper's Terrace: not among the guides' ten bosses.
-    [3499] = true, -- Ravasaur Hunters
 }
 
 -- Attach the client's encounter IDs to bosses by name. A client boss with no

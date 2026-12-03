@@ -3,7 +3,8 @@
 -- (not looted from it today, and you're under the cap), a line in the middle
 -- of the screen says to loot it; it goes once you do, or after a while.
 -- Silent. Which bosses: every boss with a kill event in these dungeons,
--- summoned and optional ones aside.
+-- but those in NO_REAL, the summoned ones and the optional ones (a few of
+-- those aside, OPTIONAL_REAL).
 local _, ns = ...
 local L = ns.L
 
@@ -51,9 +52,34 @@ local function DayEnds()
     return ns.Now() + (type(left) == "number" and left or 24 * 60 * 60)
 end
 
--- Can this boss drop a Real? (instanceID: the run's, not a wing's)
-function ns.HasReal(instanceID, boss)
-    return DUNGEONS[instanceID] == true and ns.IsTracked(boss) and not boss.optional and not boss.summon
+-- Kills in those dungeons that drop no Real, by kill event (a pair's halves
+-- have one each: Morphaz drops one, Hazzas doesn't). From players' logged
+-- drops and Wowhead's "Dropped by" for the Real (checked 2026-12-03).
+local NO_REAL = {
+    -- Blackrock Depths: the early bosses, Ring of Law, The Seven and the rest
+    [227] = true, [228] = true, [229] = true, [230] = true, [231] = true, -- Gerstahn, Roccor, Grebmar, Ring of Law, Loregrain
+    [233] = true, [240] = true, [241] = true, [243] = true, -- Warder Stilgiss, Ribbly, Plugger, The Seven
+    [272] = true, -- Lower Blackrock Spire: Quartermaster Zigris
+    [362] = true, [363] = true, [364] = true, [365] = true, [366] = true, [367] = true, -- Dire Maul North: the guards, Kromcrush, Cho'Rush
+    [2794] = true, -- Dire Maul West: Tsu'zee
+    [473] = true, [2799] = true, [2800] = true, -- Stratholme: Hearthsinger Forresten, Skul, Stonespine
+    [3585] = true, [3587] = true, -- Sunken Temple: Hazzas, Weaver
+    [3503] = true, [3505] = true, [3597] = true, [3600] = true, [3504] = true, -- Shaper's Terrace: Cinder, Bolt, Snowtalon, Vitrix, King Op
+}
+-- Optional bosses that do drop one (the rest of the optional and summoned
+-- ones don't).
+local OPTIONAL_REAL = {
+    ["Malor the Zealous"] = true, ["Postmaster Malown"] = true, ["Ezra Grimm"] = true, -- Stratholme
+    ["Avatar of Hakkar"] = true, -- Sunken Temple
+}
+
+-- Can this boss drop a Real? (instanceID: the run's, not a wing's;
+-- encounterID: the kill event, where known)
+function ns.HasReal(instanceID, boss, encounterID)
+    if DUNGEONS[instanceID] ~= true or not ns.IsTracked(boss) then return false end
+    if encounterID and NO_REAL[encounterID] then return false end
+    if boss.summon then return false end
+    return not boss.optional or OPTIONAL_REAL[boss.name] == true
 end
 
 function ns.RealLootedToday(key)
@@ -79,6 +105,10 @@ local hideTimer
 -- to the oldest, however long after the kill (the message fades after a
 -- while; the kill still waits). Cleared on leaving the instance.
 local waiting = {}
+-- A Real looted with no kill waiting for it: one fight's first boss can drop
+-- it before the fight's kill event (Izha'Rel and Tor'Rel: Tor'Rel drops it,
+-- the event comes once both are dead). The next kill takes it, no reminder.
+local unclaimed = false
 
 local function Hide()
     if hideTimer then hideTimer:Cancel() end
@@ -132,10 +162,15 @@ ns.On("ENCOUNTER_END", function(encounterID, _, _, _, success)
     local data = ns.INSTANCES[hit[1]]
     local index = hit[2][1]
     local boss = data and index and data.bosses[index]
-    if not boss or not ns.HasReal(run.instanceID, boss) then return end
+    if not boss or not ns.HasReal(run.instanceID, boss, encounterID) then return end
     local key = ns.KillKey(hit[1], index)
     if ns.RealLootedToday(key) or Capped() then return end
     for _, k in ipairs(waiting) do if k == key then return end end
+    if unclaimed then
+        unclaimed = false
+        Looted()[key] = DayEnds()
+        return
+    end
     table.insert(waiting, key)
     Show()
 end)
@@ -145,7 +180,12 @@ ns.On("CHAT_MSG_CURRENCY", function(text)
     text = ns.Plain(text)
     if type(text) ~= "string" or not text:find("currency:" .. CURRENCY .. ":", 1, true) then return end
     local key = table.remove(waiting, 1)
-    if key then Looted()[key] = DayEnds() end
+    local run = ns.CurrentRun()
+    if key then
+        Looted()[key] = DayEnds()
+    elseif run and DUNGEONS[run.instanceID] then
+        unclaimed = true
+    end
     if #waiting == 0 then Hide() end -- the message goes once nothing waits
 end)
 
@@ -153,6 +193,7 @@ end)
 ns.On("PLAYER_ENTERING_WORLD", function()
     if not IsInInstance() then
         wipe(waiting)
+        unclaimed = false
         Hide()
     end
 end)

@@ -534,7 +534,7 @@ ns.INSTANCES = {
             { name = "Bolt", encounters = { 3505 }, display = 143063 },
             { name = "Snowtalon", encounters = { 3597 }, display = 143122 },
             { name = "Vitrix", encounters = { 3600 }, display = 147098 },
-            { name = "Izha'Rel and Tor'Rel", display = 143039 },
+            { name = "Izha'Rel and Tor'Rel", encounters = { 3499 }, display = 143039 },
             { name = "Nanaya", encounters = { 3502 }, display = 143832 },
             { name = "King Op", encounters = { 3504 }, display = 143129, rare = true },
         },
