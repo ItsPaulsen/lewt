@@ -1,3 +1,7 @@
+**0.12.2**
+- Dire Maul North: Cho'Rush the Observer is optional. He turns friendly when King Gordok dies first (a tribute run), so the run can finish without him; kill him and he shows, with his loot.
+- Upper Blackrock Spire: Solakar Flamewreath, from the Rookery's egg event, is optional and only shows when you kill him.
+
 **0.12.1**
 - Sunken Temple: Dreamscythe & Weaver tick off once both are dead, and Ogom the Wretched ticks off too, so the run can finish.
 - Sunken Temple's bosses are in the order you meet them: Jammal'an and Ogom, Dreamscythe & Weaver, Morphaz & Hazzas, then Shade of Eranikus.
