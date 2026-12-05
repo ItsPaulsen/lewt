@@ -711,6 +711,9 @@ do
     Check(not ns.IsNeeded(Boss(48, "Baron Aquanis")), "a summoned boss isn't needed to finish a run")
     Check(not ns.IsNeeded(Boss(70, "The Lost Dwarves")), "the Lost Dwarves aren't needed by the Alliance")
     Check(ns.IsNeeded(Boss(70, "Archaedas")), "Uldaman's last boss is needed")
+    Check(not ns.IsNeeded(Boss(429002, "Cho'Rush the Observer")), "Cho'Rush, friendly once King Gordok dies, isn't needed")
+    Check(ns.IsNeeded(Boss(429002, "King Gordok")), "King Gordok is needed")
+    Check(Boss(229002, "Solakar Flamewreath").optional, "Solakar, the skipped Rookery event, is optional")
 end
 
 -- The browser opens on the next boss still alive.

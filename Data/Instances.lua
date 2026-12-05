@@ -281,7 +281,7 @@ ns.INSTANCES = {
             { name = "Guard Fengus", encounters = { 364 }, display = 11561 },
             { name = "Guard Slip'kik", encounters = { 365 }, display = 11561 },
             { name = "Captain Kromcrush", encounters = { 366 }, display = 11564 },
-            { name = "Cho'Rush the Observer", encounters = { 367 }, display = 11537 },
+            { name = "Cho'Rush the Observer", encounters = { 367 }, display = 11537, optional = true },
             { name = "King Gordok", encounters = { 368 }, display = 11583 },
             { name = "Gordok Tribute Chest", display = 11583, optional = true },
             { name = "Knot Thimblejack's Cache", display = 14381 },
@@ -492,7 +492,7 @@ ns.INSTANCES = {
         level = { 48, 55, 60 },
         bosses = {
             { name = "Pyroguard Emberseer", encounters = { 3062 }, display = 2172 },
-            { name = "Solakar Flamewreath", display = 9581 },
+            { name = "Solakar Flamewreath", display = 9581, optional = true },
             { name = "Jed Runewatcher", display = 9686, rare = true },
             { name = "Goraluk Anvilcrack", display = 10222 },
             { name = "Gyth", display = 9806 },

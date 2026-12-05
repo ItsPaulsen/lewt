@@ -685,12 +685,14 @@ local OPTIONAL = {
     ["Secret Safe"] = true,              -- Blackrock Depths: needs the Shadowforge key
     ["Kormok"] = true,                   -- Scholomance: summoned with an item
     ["Lord Valthalak"] = true,           -- Upper Blackrock Spire: summoned with an item
+    ["Solakar Flamewreath"] = true,      -- Upper Blackrock Spire: the Rookery's egg event, mostly skipped
     ["Lord Hel'nurath"] = true,          -- Dire Maul: a warlock summon
     ["Malor the Zealous"] = true, ["Postmaster Malown"] = true, ["Ezra Grimm"] = true, -- Stratholme
     ["Crimson Hammersmith"] = true, ["Black Guard Swordsmith"] = true, -- Stratholme: summoned for plans
     ["Lyn the Ignored"] = true,
     ["Arugal's Voidwalker"] = true,      -- Shadowfang Keep: not a boss of its own
     ["Primeval Elemental"] = true,       -- The Drowned City: hidden underwater off the main path, between Var'Taka and Captain Dreadrise
+    ["Cho'Rush the Observer"] = true,    -- Dire Maul North: turns friendly when King Gordok dies first (a tribute run)
     ["Gordok Tribute Chest"] = true,     -- Dire Maul: a chest          -- City of Dalaran: summoned with the Tome of Dalaran
 }
 -- Other summoned bosses, listed with the Tier 0.5 summons (last, apart, off
