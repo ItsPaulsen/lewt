@@ -90,7 +90,7 @@ local function Lines(itemID, here)
         -- The bosses in the accent (the line's colour), the dungeon after a
         -- "·" in grey; in Lewt's own loot, a grey "Also" first.
         -- A shared drop (more than ns.SHARED_DROP bosses): how many, not
-        -- every name ("10 bosses · Scholomance").
+        -- every name ("Any of 6 bosses · Scholomance").
         local names = byDungeon[dataID]
         local who = #names > ns.SHARED_DROP and L.SOURCE_BOSSES:format(#names) or table.concat(names, ", ")
         local text = who .. Grey(" · " .. ns.INSTANCES[dataID].name)

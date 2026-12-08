@@ -532,7 +532,7 @@ local scholo
 for id, instance in pairs(ns.INSTANCES) do if instance.name == "Scholomance" then scholo = id end end
 Check(ns.IsSharedDrop(scholo, 14636), "Cadaverous Gloves are a shared drop in Scholomance")
 local sharedLine = (ns.SourceLines(14636) or {})[1] or ""
-Check(sharedLine:find("^%d+ bosses|c%x+ · Scholomance|r$") ~= nil, "a shared drop's tooltip counts the bosses: " .. sharedLine)
+Check(sharedLine:find("^Any of %d+ bosses|c%x+ · Scholomance|r$") ~= nil, "a shared drop's tooltip counts the bosses: " .. sharedLine)
 ns.ToggleWish(14636)
 local starred = 0
 for index in ipairs(ns.INSTANCES[scholo].bosses) do

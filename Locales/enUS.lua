@@ -124,7 +124,7 @@ L.BOE = "BoE" -- at the end of a bind-on-equip item's slot line
 -- Item tooltips: who drops it ("Edwin VanCleef · Deadmines").
 L.SOURCE_ALSO = "Also" -- in Lewt's own loot, before the other bosses that drop it
 L.SOURCE_MORE = "and %d more"
-L.SOURCE_BOSSES = "%d bosses" -- a drop shared by many bosses of a dungeon
+L.SOURCE_BOSSES = "Any of %d bosses" -- a drop shared by many bosses of a dungeon
 -- Words people search by that the slot line doesn't say ("gloves" for
 -- Hands), per slot; lower case.
 L.SLOT_WORDS = {
