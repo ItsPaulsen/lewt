@@ -1,3 +1,11 @@
+**0.13.0**
+- Hyjal Summit and The Barrow Deeps are in, their bosses in the order you meet them. The game sends no kill for them yet, so each ticks off when you see it die.
+- Onyxia's Lair lists her loot.
+- Raids are listed by size: 10, 20, then 40 players.
+- In the new raids, a boss whose loot isn't known yet says so, and a list that may not be whole ends with "May be more loot".
+- Portraits for five Hyjal bosses. The rest show once you've seen them.
+- A few dungeon bosses list drops they were missing.
+
 **0.12.3**
 - Upper Blackrock Spire: Gyth ticks off with Warchief Rend Blackhand.
 - Bosses the game sends no kill for, like Goraluk Anvilcrack, tick off when you see them die.
