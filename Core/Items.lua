@@ -9,7 +9,7 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfo
 
 -- Class IDs (the game's item classes).
 local CONSUMABLE, WEAPON, ARMOR, REAGENT, TRADE_GOODS = 0, 2, 4, 5, 7
-local RECIPE, QUEST, KEY, MISC = 9, 12, 13, 15
+local CONTAINER, RECIPE, QUEST, KEY, MISC = 1, 9, 12, 13, 15
 
 local function Instant(itemID)
     if not GetItemInfoInstant then return end
@@ -213,14 +213,14 @@ end)
 --   2 rare drops
 --   3 green and lower drops
 --   4 profession recipes (books go with the extras)
---   5 extras: consumables, reagents, quest items, keys, miscellaneous,
---     and items that lead to more (book halves)
+--   5 extras: bags, consumables, reagents, quest items, keys,
+--     miscellaneous, and items that lead to more (book halves)
 -- Gear always stays with the drops.
 function ns.ItemGroup(itemID)
     local _, _, _, classID, subclassID = Instant(itemID)
     local gear = classID == WEAPON or classID == ARMOR
     if classID == RECIPE and subclassID ~= 0 then return 4 end
-    if not gear and (classID == CONSUMABLE or classID == REAGENT or classID == TRADE_GOODS
+    if not gear and (classID == CONTAINER or classID == CONSUMABLE or classID == REAGENT or classID == TRADE_GOODS
         or classID == RECIPE or classID == QUEST or classID == KEY or classID == MISC
         or IsCraftingReagent(itemID) or (ns.TOKENS and ns.TOKENS[itemID])) then
         return 5
@@ -229,4 +229,47 @@ function ns.ItemGroup(itemID)
     if quality and quality <= 2 then return 3 end
     if quality == 3 then return 2 end
     return 1
+end
+
+-- The order within a group. Gear: weapons (two-hand, main hand, one-hand,
+-- off hand, shield, held in off hand, ranged, relic), then trinkets, rings,
+-- neck and cloaks, then armour by type (cloth, leather, mail, plate), each
+-- head to feet. Extras: bags, then tier tokens (an epic miscellaneous item:
+-- Onyxia's Corrupted Helms), then the rest. Ties keep AtlasLoot's order.
+local WEAPON_SLOT = {
+    INVTYPE_2HWEAPON = 1, INVTYPE_WEAPONMAINHAND = 2, INVTYPE_WEAPON = 3, INVTYPE_WEAPONOFFHAND = 4,
+    INVTYPE_SHIELD = 5, INVTYPE_HOLDABLE = 6, INVTYPE_RANGED = 7, INVTYPE_RANGEDRIGHT = 7,
+    INVTYPE_THROWN = 7, INVTYPE_RELIC = 8,
+    INVTYPE_TRINKET = 10, INVTYPE_FINGER = 11, INVTYPE_NECK = 12, INVTYPE_CLOAK = 13,
+}
+local ARMOUR_SLOT = {
+    INVTYPE_HEAD = 1, INVTYPE_SHOULDER = 2, INVTYPE_CHEST = 3, INVTYPE_ROBE = 3, INVTYPE_WRIST = 4,
+    INVTYPE_HAND = 5, INVTYPE_WAIST = 6, INVTYPE_LEGS = 7, INVTYPE_FEET = 8,
+}
+local function Rank(itemID, group)
+    local _, _, equipLoc, classID, subclassID = Instant(itemID)
+    if group == 5 then
+        if classID == CONTAINER then return 1 end
+        if classID == MISC and select(3, GetItemInfo(itemID)) == 4 then return 2 end
+        return 3
+    end
+    if group > 3 then return 0 end
+    if WEAPON_SLOT[equipLoc] then return WEAPON_SLOT[equipLoc] end
+    if ARMOUR_SLOT[equipLoc] then
+        -- Cloth 1 to plate 4; anything else (a shirt, a tabard) after plate.
+        local kind = (classID == ARMOR and subclassID and subclassID >= 1 and subclassID <= 4) and subclassID or 5
+        return 20 + kind * 10 + ARMOUR_SLOT[equipLoc]
+    end
+    return 99
+end
+
+-- Sorts one group's items (as ns.ItemGroup puts them); order maps an item
+-- to its place in AtlasLoot's list.
+function ns.SortGroup(items, group, order)
+    local rank = {}
+    for _, itemID in ipairs(items) do rank[itemID] = Rank(itemID, group) end
+    table.sort(items, function(a, b)
+        if rank[a] ~= rank[b] then return rank[a] < rank[b] end
+        return (order[a] or 0) < (order[b] or 0)
+    end)
 end

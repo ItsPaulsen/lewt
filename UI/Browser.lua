@@ -1973,6 +1973,11 @@ local function Build()
             table.sort(groups[5], function(a, b) return order[a] < order[b] end)
             groups[4] = {}
         end
+        -- Each group in Lewt's order: gear by slot, extras bags and tokens
+        -- first (ns.SortGroup).
+        if not from then
+            for g = 1, 5 do ns.SortGroup(groups[g], g, order) end
+        end
         -- In the wishlist, gear you have goes last, a group of its own (so
         -- half a row apart from the rest, when there is a rest).
         if selected == WISH then

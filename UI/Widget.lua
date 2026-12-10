@@ -559,15 +559,17 @@ local function LayoutStrip()
     ns.StyleText(strip.heading, "value", style, colors) -- white, as the tooltips' titles: the accent is the widget's own title
     strip.heading:SetHeight(LINE)
     strip.heading:SetText(p.boss.name)
-    -- In groups, each starting a row; within a group, AtlasLoot's order.
-    local byGroup = {}
-    for _, itemID in ipairs(loot) do
+    -- In groups, each starting a row; within a group, by slot (ns.SortGroup).
+    local byGroup, order = {}, {}
+    for position, itemID in ipairs(loot) do
+        order[itemID] = position
         if not ns.IsAbsent(itemID) then -- as the browser: one the server doesn't have is left out
             local g = ns.ItemGroup(itemID)
             byGroup[g] = byGroup[g] or {}
             table.insert(byGroup[g], itemID)
         end
     end
+    for g, list in pairs(byGroup) do ns.SortGroup(list, g, order) end -- as the loot window orders them
     local x, y, width, used = 0, LINE + STRIP_GAP, 0, 0
     for g = 1, 5 do
         local list = byGroup[g]

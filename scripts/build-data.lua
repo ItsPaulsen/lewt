@@ -645,6 +645,25 @@ local EXTRA_LOOT = {
         ["Old Gloomlurker"] = { 278503, 278508, 278510 },
         ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541 },
         ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546 },
+        -- Checked again later that day: Wowhead's Hyjal loot guide, each
+        -- item's "Dropped by", and the boss pages that had come up by then.
+        ["Ancient of Decay"] = { 278271, 279486 },
+        ["Kathris the Haunted"] = { 278229 },
+        ["Anara Chillwind"] = { 278221 },
+        ["Tracker Stillwind"] = { 278412, 278390 },
+        ["Nythus the Dreambound"] = { 278394, 278405, 278429, 278464, 278473, 278475 },
+        ["The Wild King"] = { 278477, 280213 },
+        ["Council of Thorns"] = { 278443, 278456 }, -- Elder Sendariel's, one of the council
+    },
+    -- The Barrow Deeps, 2026-12-10: Wowhead's Barrow loot guide, each item's
+    -- "Dropped by", and Amethrax's page. Each of the first bosses also drops
+    -- its Corrupted Shard, a piece of the Brooch of the Wardens.
+    [3052] = {
+        ["Chillhowl"] = { 278666, 18204, 278616, 278656, 277172 },
+        ["Khalith the Dreadspinner"] = { 279496, 277174 },
+        ["Amethrax"] = { 278614, 278658, 278662, 278919, 277179 },
+        ["Elder Tangleclaw"] = { 278947, 278961, 277175 },
+        ["Well of Sorrow"] = { 278931 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
@@ -1003,6 +1022,9 @@ local HIDDEN = {
     -- Plain drinks Stomper Kreeg sells, nothing to plan around.
     [18287] = true,  -- Evermurky
     [18288] = true,  -- Molasses Firewater
+    -- Listed under Onyxia, but it's Blackrock Depths' Relic Coffers' (Wowhead:
+    -- no drop, only that coffer). Onyxia drops the coloured sacks.
+    [11938] = true,  -- Sack of Gems
 }
 for _, instance in pairs(instances) do
     for _, boss in ipairs(instance.bosses) do

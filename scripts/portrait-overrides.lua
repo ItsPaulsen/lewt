@@ -153,5 +153,15 @@ return {
         ["Elder Minderel"] = { display = 138023, npc = 253861, source = "wowhead.com/forever/npc=253861" },
         ["Sylvestris Dusksong"] = { display = 140306, npc = 257638, source = "wowhead.com/forever/npc=257638" },
         ["Gharalis the Abyssal"] = { display = 138177, npc = 250075, source = "wowhead.com/forever/npc=250075" },
+        -- Later the same day.
+        ["Nythus the Dreambound"] = { display = 137726, npc = 250078, source = "wowhead.com/forever/npc=250078" },
+        -- The council as one: Elder Sendariel's portrait.
+        ["Council of Thorns"] = { display = 136168, npc = 250082, source = "wowhead.com/forever/npc=250082" },
+    },
+    -- 2026-12-10: the only Barrow boss Wowhead had a page for (the others'
+    -- NPC IDs, from their items' "Dropped by": Chillhowl 259867, Khalith
+    -- 259902, Elder Tangleclaw 259904, Well of Sorrow 259866).
+    ["The Barrow Deeps"] = {
+        ["Amethrax"] = { display = 144670, npc = 259907, source = "wowhead.com/forever/npc=259907" },
     },
 }
