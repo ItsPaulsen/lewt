@@ -1,3 +1,7 @@
+**0.13.2**
+- Portraits for nearly every boss in Hyjal Summit and The Barrow Deeps.
+- More loot for the bosses in both raids, Well of Sorrow's Corrupted Sorrowful Shard included.
+
 **0.13.1**
 - Loot is listed by slot: weapons, trinkets, rings, neck and cloaks, then armour from cloth to plate, head to feet.
 - Tier tokens, like Onyxia's Corrupted Helms, sit just under the gear. Bags lead the items below them.
