@@ -2088,6 +2088,12 @@ local function Build()
             ns.StyleText(row.slot, "label", style, colors, style.fontSize - 1)
             row.slot:SetHeight(line - 1)
             row.slot:SetText(why)
+            -- Placed as an item's icon is: a row never used for an item
+            -- (the one after a boss's last) has it unplaced, so blank.
+            local px = ns.Pixel(row.iconFrame)
+            row.icon:ClearAllPoints()
+            row.icon:SetPoint("TOPLEFT", px, -px)
+            row.icon:SetPoint("BOTTOMRIGHT", -px, px)
             row.icon:SetTexture(FALLBACK_ICON)
             row.applyIcon(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
             row:EnableMouse(false)
