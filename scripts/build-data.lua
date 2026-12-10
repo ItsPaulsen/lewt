@@ -663,6 +663,7 @@ local ALIASES = {
     -- The Shaper's Terrace: one event once both ravasaurs are dead (seen in a
     -- run 2026-12-02: it fired when the second of the two died).
     ["Ravasaur Hunters"] = { "Izha'Rel and Tor'Rel" },
+    ["Jarien and Sothos"] = { "Sothos and Jarien" }, -- Stratholme: the client names them the other way round
 }
 -- Bosses with no kill event of their own, dead by the time their partner's
 -- event comes: that event ticks them too. Their death by name may never
@@ -928,7 +929,11 @@ for id, extras in pairs(EXTRA_BOSSES) do
             end
             local boss = existing
             if existing then
-                -- Listed already: only what AtlasLoot doesn't say (rare).
+                -- Listed already: only what AtlasLoot doesn't say (rare), and
+                -- the name as the game writes it, which every hand-kept
+                -- table here goes by (AtlasLoot's may differ: "Pyromancer"
+                -- Braxton lost its quotes there).
+                existing.name = extra.name
                 existing.rare = existing.rare or extra.rare
             else
                 boss = { name = extra.name, npc = extra.npc, rare = extra.rare, encounters = {}, loot = {} }
