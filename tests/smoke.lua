@@ -38,7 +38,8 @@ UnitLevel = function() return playerLevel end
 local units = {} -- unit token -> NPC name
 UnitExists = function(unit) return units[unit] ~= nil end
 UnitIsPlayer = function() return false end
-UnitIsDead = function() return false end
+local dead = {} -- unit token -> true once it's a corpse
+UnitIsDead = function(unit) return dead[unit] == true end
 UnitFactionGroup = function() return "Alliance", "Alliance" end
 UNITDIESOTHER = "%s dies."
 UnitName = function(unit) return units[unit] end
@@ -486,6 +487,23 @@ do
     local run = ns.CurrentRun()
     Check(rend and run.kills[rend] ~= nil, "Rend's kill event ticks Rend")
     Check(gyth and run.kills[gyth] ~= nil, "Rend's kill event ticks Gyth too")
+    -- No kill event and no death line at 60: the corpse ticks him, as his
+    -- nameplate goes or as your target dies.
+    local goraluk, solakar
+    for index, boss in ipairs(ns.INSTANCES[229002].bosses) do
+        if boss.name == "Goraluk Anvilcrack" then goraluk = ns.KillKey(229002, index) end
+        if boss.name == "Solakar Flamewreath" then solakar = ns.KillKey(229002, index) end
+    end
+    units.nameplate4, dead.nameplate4 = "Goraluk Anvilcrack", true
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+    Check(goraluk and run.kills[goraluk] ~= nil, "Goraluk's nameplate going as he dies ticks him")
+    units.target = "Solakar Flamewreath"
+    Fire("UNIT_HEALTH", "target")
+    Check(solakar and run.kills[solakar] == nil, "a living target isn't ticked")
+    dead.target = true
+    Fire("UNIT_HEALTH", "target")
+    Check(solakar and run.kills[solakar] ~= nil, "your target dying ticks it")
+    units.nameplate4, units.target, dead.nameplate4, dead.target = nil, nil, nil, nil
 end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"

@@ -741,6 +741,16 @@ end
 ns.On("PLAYER_TARGET_CHANGED", function() Spot("target") end)
 ns.On("UPDATE_MOUSEOVER_UNIT", function() Spot("mouseover") end)
 ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Spot(Plain(unit) or "") end)
+-- A death you see, for bosses with no kill event (Goraluk): at 60 no death
+-- line comes, so catch the corpse as it falls. A mob's nameplate goes as it
+-- dies, and your target's health hits zero.
+ns.On("NAME_PLATE_UNIT_REMOVED", function(unit)
+    unit = Plain(unit)
+    if unit and Plain(UnitIsDead(unit)) then Spot(unit) end
+end)
+ns.On("UNIT_HEALTH", function(unit)
+    if Plain(unit) == "target" and Plain(UnitIsDead("target")) then Spot("target") end
+end)
 
 -- The group's run ------------------------------------------------------------
 -- Coming into an instance, Lewt asks the group's other Lewts (hidden addon
