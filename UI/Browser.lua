@@ -769,7 +769,7 @@ local function Build()
         return prefix == "pvp" and "pvp" or prefix == "real" and "reals" or "dungeons"
     end
 
-    local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level
+    local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level and size
     local function DungeonSections()
         if sections then return sections end
         local dungeons, raids = {}, {}
@@ -791,7 +791,15 @@ local function Build()
             if ra ~= rb then return ra < rb end
             return ByLevel(a, b)
         end)
-        table.sort(raids, ByLevel)
+        -- Raids by level, then size: 10, 20, then 40 players.
+        table.sort(raids, function(a, b)
+            local la = ns.INSTANCES[a].level and ns.INSTANCES[a].level[2] or 99
+            local lb = ns.INSTANCES[b].level and ns.INSTANCES[b].level[2] or 99
+            if la ~= lb then return la < lb end
+            local sa, sb = ns.INSTANCES[a].size or 99, ns.INSTANCES[b].size or 99
+            if sa ~= sb then return sa < sb end
+            return ns.INSTANCES[a].name < ns.INSTANCES[b].name
+        end)
         -- No "Dungeons" header: the category box over the list says it.
         sections = { { nil, dungeons }, { L.RAIDS, raids } }
         return sections
@@ -2092,7 +2100,7 @@ local function Build()
         if boss and #loot == 0 and pending then
             NoteRow(1, 0, L.LOOT_PENDING, L.LOOT_PENDING_WHY)
         elseif boss and #loot > 0 and query == "" and selected ~= WISH and instance.lootPartial then
-            -- Some loot known, more to come (a new raid): the same row after
+            -- Some loot known, maybe more to come (a new raid): the same row after
             -- the items, a group's space apart.
             y = y + GROUP_GAP
             NoteRow(#loot + 1, y, L.LOOT_MORE, L.LOOT_MORE_WHY)

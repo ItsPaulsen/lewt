@@ -542,19 +542,20 @@ ns.INSTANCES = {
     [2981] = {
         name = "Hyjal Summit",
         raid = true,
+        size = 20, -- players
         forever = true,
         lootPartial = true, -- some of Forever's loot not known yet
         level = { 60, 60, 60 },
         bosses = {
-            { name = "Bandalar" },
+            { name = "Bandalar", display = 136071 },
             { name = "Ancient of Decay" },
             { name = "Time-Lost Battalion" },
-            { name = "Sylvestris Dusksong" },
-            { name = "Old Gloomlurker" },
-            { name = "Gharalis the Abyssal" },
+            { name = "Sylvestris Dusksong", display = 140306 },
+            { name = "Old Gloomlurker", display = 140148 },
+            { name = "Gharalis the Abyssal", display = 138177 },
             { name = "Kathris the Haunted" },
             { name = "Anara Chillwind" },
-            { name = "Elder Minderel" },
+            { name = "Elder Minderel", display = 138023 },
             { name = "Tracker Stillwind" },
             { name = "Council of Thorns" },
             { name = "Nythus the Dreambound" },
@@ -564,6 +565,7 @@ ns.INSTANCES = {
     [249] = {
         name = "Onyxia's Lair",
         raid = true,
+        size = 40, -- players
         forever = true,
         level = { 60, 60, 60 },
         bosses = {
@@ -573,6 +575,7 @@ ns.INSTANCES = {
     [3052] = {
         name = "The Barrow Deeps",
         raid = true,
+        size = 10, -- players
         forever = true,
         lootPartial = true, -- some of Forever's loot not known yet
         level = { 60, 60, 60 },

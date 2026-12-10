@@ -605,7 +605,7 @@ local function LayoutStrip()
         end
     end
     -- A "?" whose tooltip says what isn't known, as the loot window's note
-    -- row: the boss's whole loot, or (a new raid) the rest of it.
+    -- row: the boss's whole loot, or (a new raid) maybe more of it.
     local function NoteIcon(heading, why)
         used = used + 1
         local b = StripIcon(used)

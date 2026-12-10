@@ -700,6 +700,7 @@ Check(not ns.INSTANCES[249].lootPending and #ns.GetLoot(249, 1) > 0, "Onyxia's r
 Check(ns.INSTANCES[2981] ~= nil and #ns.INSTANCES[2981].bosses == 13, "Hyjal Summit is listed with its 13 bosses")
 Check(ns.INSTANCES[2981].bosses[1].name == "Bandalar" and ns.INSTANCES[2981].bosses[13].name == "The Wild King", "Hyjal Summit runs from Bandalar to The Wild King")
 Check(ns.INSTANCES[3052] ~= nil and #ns.INSTANCES[3052].bosses == 8, "The Barrow Deeps is listed with its 8 bosses")
+Check(ns.INSTANCES[3052].size == 10 and ns.INSTANCES[2981].size == 20 and ns.INSTANCES[249].size == 40, "Raids know their size, for the list's 10, 20, 40 order")
 Check(#ns.GetLoot(2981, 2) == 0 and ns.LootPending(2981, ns.INSTANCES[2981]), "A Hyjal boss with no loot yet shows it as unknown")
 Check(not ns.LootPending(230, ns.INSTANCES[230]), "A Classic dungeon boss with no loot shows none")
 Check(ns.INSTANCES[2981].lootPartial and ns.INSTANCES[3052].lootPartial and not ns.INSTANCES[249].lootPartial, "The new raids say more loot is to come; Onyxia doesn't")

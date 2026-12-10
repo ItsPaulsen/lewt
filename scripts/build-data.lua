@@ -111,7 +111,16 @@ end
 
 local maps = {}
 for _, row in ipairs(ReadCsv(mapCsv)) do
-    maps[tonumber(row.ID)] = { name = row.MapName_lang, instanceType = tonumber(row.InstanceType) }
+    maps[tonumber(row.ID)] = { name = row.MapName_lang, instanceType = tonumber(row.InstanceType), size = tonumber(row.MaxPlayers) }
+end
+-- Raid sizes the client's Map table leaves at 0 (Forever's new raids), from
+-- Blizzard's raid announcements. The browser lists raids 10, 20, then 40.
+local RAID_SIZE = {
+    [2981] = 20, -- Hyjal Summit
+    [3052] = 10, -- The Barrow Deeps
+}
+for id, size in pairs(RAID_SIZE) do
+    if maps[id] and (maps[id].size or 0) == 0 then maps[id].size = size end
 end
 
 local mapByName = {}
@@ -399,6 +408,7 @@ for _, item in ipairs(entries) do
                 id = instanceID,
                 name = map.name ~= "" and map.name or name,
                 raid = map.instanceType == 2,
+                size = map.instanceType == 2 and (map.size or 0) > 0 and map.size or nil,
                 level = type(entry.LevelRange) == "table" and entry.LevelRange or nil,
                 bosses = {},
                 parts = 0,
@@ -1191,6 +1201,7 @@ for _, inst in ipairs(entries) do
     if inst.parent then table.insert(out, ("        parent = %d, -- a wing"):format(inst.parent)) end
     if inst.areas then table.insert(out, ("        areas = %s, -- its subzones"):format(List(inst.areas))) end
     if inst.raid then table.insert(out, "        raid = true,") end
+    if inst.size then table.insert(out, ("        size = %d, -- players"):format(inst.size)) end
     if inst.forever then table.insert(out, "        forever = true,") end
     if inst.lootPending then table.insert(out, "        lootPending = true, -- Forever's loot not known yet") end
     if LOOT_PARTIAL[inst.id] then table.insert(out, "        lootPartial = true, -- some of Forever's loot not known yet") end

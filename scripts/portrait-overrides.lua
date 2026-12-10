@@ -144,4 +144,14 @@ return {
     ["Shadowfang Keep"] = {
         ["Arugal's Voidwalker"] = { display = 1131, npc = 4627, source = "wowhead.com/forever/npc=4627" },
     },
+    -- Read 2026-12-10, the day after it opened: the bosses Wowhead had a page
+    -- for (its boss links are in achievement=64019, Conqueror of the Wilds).
+    -- The rest, and all of The Barrow Deeps, had none yet.
+    ["Hyjal Summit"] = {
+        ["Bandalar"] = { display = 136071, npc = 249790, source = "wowhead.com/forever/npc=249790" },
+        ["Old Gloomlurker"] = { display = 140148, npc = 250070, source = "wowhead.com/forever/npc=250070" },
+        ["Elder Minderel"] = { display = 138023, npc = 253861, source = "wowhead.com/forever/npc=253861" },
+        ["Sylvestris Dusksong"] = { display = 140306, npc = 257638, source = "wowhead.com/forever/npc=257638" },
+        ["Gharalis the Abyssal"] = { display = 138177, npc = 250075, source = "wowhead.com/forever/npc=250075" },
+    },
 }
