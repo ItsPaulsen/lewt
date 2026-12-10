@@ -833,6 +833,14 @@ end
 -- isn't open, so it's left out; rerun this job when AtlasLoot updates.
 -- Dungeons are all open.
 local FOREVER_ITEM_MIN = 250000
+
+-- Raids whose loot lists are still filling in: AtlasLoot and Wowhead have
+-- only what's been seen so far, so Lewt says more is to come. Take each out
+-- once its lists look whole (AtlasLoot stops adding to them).
+local LOOT_PARTIAL = {
+    [2981] = true, -- Hyjal Summit, out 2026-12-09
+    [3052] = true, -- The Barrow Deeps, out 2026-12-09
+}
 for _, instance in pairs(instances) do
     if instance.lootPending then
         for _, boss in ipairs(instance.bosses) do boss.loot = {} end
@@ -1185,6 +1193,7 @@ for _, inst in ipairs(entries) do
     if inst.raid then table.insert(out, "        raid = true,") end
     if inst.forever then table.insert(out, "        forever = true,") end
     if inst.lootPending then table.insert(out, "        lootPending = true, -- Forever's loot not known yet") end
+    if LOOT_PARTIAL[inst.id] then table.insert(out, "        lootPartial = true, -- some of Forever's loot not known yet") end
     if inst.level then table.insert(out, ("        level = %s,"):format(List(inst.level))) end
     table.insert(out, "        bosses = {")
     for _, boss in ipairs(inst.bosses) do

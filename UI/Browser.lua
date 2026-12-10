@@ -2065,33 +2065,38 @@ local function Build()
             row:Show()
         end
         for i = #loot + 1, #itemRows do itemRows[i]:Hide() end
-        -- Loot not known yet (an instance Forever remade, like Onyxia's
-        -- Lair, or a Forever dungeon with no loot listed at all): one row in
-        -- the items' style, the game's question-mark icon and a line saying
-        -- so, as AtlasLoot Forever shows it. Otherwise a plain "No loot".
-        local anyLoot = false
-        for index in ipairs(instance and instance.bosses or {}) do
-            anyLoot = anyLoot or #Loot(selected, index) > 0
-        end
-        local pending = instance and (instance.lootPending or (instance.forever and not anyLoot))
-        if boss and #loot == 0 and pending then
-            local row = ItemRow(1)
+        -- Loot not known yet (ns.LootPending: a Forever raid's boss, or an
+        -- instance Forever remade): one row in the items' style, the game's
+        -- question-mark icon and a line saying so, as AtlasLoot Forever shows
+        -- it. Otherwise a plain "No loot".
+        local function NoteRow(i, top, title, why)
+            local row = ItemRow(i)
             row:SetWidth(ItemWidth())
             row.itemID, row.waiting = nil, nil
             UpdateStar(row)
             ns.StyleText(row.name, "label", style, colors, style.fontSize + 1)
             row.name:SetHeight(line + 1)
-            row.name:SetText(L.LOOT_PENDING)
+            row.name:SetText(title)
             ns.StyleText(row.slot, "label", style, colors, style.fontSize - 1)
             row.slot:SetHeight(line - 1)
-            row.slot:SetText(L.LOOT_PENDING_WHY)
+            row.slot:SetText(why)
             row.icon:SetTexture(FALLBACK_ICON)
             row.applyIcon(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
             row:EnableMouse(false)
             row:SetAlpha(1)
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, 0)
+            row:SetPoint("TOPLEFT", 0, -top)
             row:Show()
+        end
+        local pending = selected ~= WISH and ns.LootPending(selected, instance)
+        if boss and #loot == 0 and pending then
+            NoteRow(1, 0, L.LOOT_PENDING, L.LOOT_PENDING_WHY)
+        elseif boss and #loot > 0 and query == "" and selected ~= WISH and instance.lootPartial then
+            -- Some loot known, more to come (a new raid): the same row after
+            -- the items, a group's space apart.
+            y = y + GROUP_GAP
+            NoteRow(#loot + 1, y, L.LOOT_MORE, L.LOOT_MORE_WHY)
+            y = y + ITEM_ROW_H
         end
         noLoot:SetText(L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)

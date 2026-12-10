@@ -141,6 +141,8 @@ L.CLICK_SHOW_MORE = "Click to show more" -- an item that leads to more items (a 
 -- Loot not known yet (Forever remade the instance, or nothing's listed yet).
 L.LOOT_PENDING = "Loot unknown"
 L.LOOT_PENDING_WHY = "Not known for Forever yet"
+L.LOOT_MORE = "More loot unknown"
+L.LOOT_MORE_WHY = "Not all known for Forever yet"
 L.NO_RESULTS = "Nothing matches"
 L.NO_RESULTS_FOR = "No results for \"%s\"" -- the search, as typed
 L.NO_RESULTS_HINT = "Try a boss, an item, or a slot like \"gloves\"."

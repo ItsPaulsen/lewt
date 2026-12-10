@@ -604,22 +604,15 @@ local function LayoutStrip()
             end
         end
     end
-    -- No loot listed: one "?", whose tooltip says why, as the loot window
-    -- does (Onyxia's on Forever isn't known yet).
-    if used == 0 then
-        used = 1
-        local b = StripIcon(1)
-        local instance = ns.InstanceData(p.run)
-        local anyLoot = false -- as the loot window decides it
-        for index in ipairs(instance and instance.bosses or {}) do
-            anyLoot = anyLoot or #(ns.GetLoot(ns.DataID(p.run), index) or {}) > 0
-        end
-        local pending = instance and (instance.lootPending or (instance.forever and not anyLoot))
+    -- A "?" whose tooltip says what isn't known, as the loot window's note
+    -- row: the boss's whole loot, or (a new raid) the rest of it.
+    local function NoteIcon(heading, why)
+        used = used + 1
+        local b = StripIcon(used)
         b.itemID = nil
         b.wish:Hide()
         b.wishBack:Hide()
-        b.noteTitle = pending and L.LOOT_PENDING or L.NO_LOOT
-        b.noteWhy = pending and L.LOOT_PENDING_WHY or nil
+        b.noteTitle, b.noteWhy = heading, why
         b.icon:SetTexture(ns.QUESTION_ICON)
         local px = ns.Pixel(b)
         b.icon:ClearAllPoints()
@@ -627,9 +620,17 @@ local function LayoutStrip()
         b.icon:SetPoint("BOTTOMRIGHT", -px, px)
         b.applyBorder(style, { 0, 0, 0, 1 }, { 0, 0, 0, 0 })
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", STRIP_PAD, -(STRIP_PAD + y))
+        b:SetPoint("TOPLEFT", STRIP_PAD + x, -(STRIP_PAD + y))
         b:Show()
-        width = math.max(width, STRIP_ICON)
+        width = math.max(width, x + STRIP_ICON)
+    end
+    local instance = ns.InstanceData(p.run)
+    if used == 0 then
+        local pending = ns.LootPending(ns.DataID(p.run), instance)
+        NoteIcon(pending and L.LOOT_PENDING or L.NO_LOOT, pending and L.LOOT_PENDING_WHY or nil)
+    elseif instance and instance.lootPartial then
+        x, y = 0, y + STRIP_ICON + STRIP_GAP + STRIP_PAD -- a group of its own, as in the loot window
+        NoteIcon(L.LOOT_MORE, L.LOOT_MORE_WHY)
     end
     for i = used + 1, #stripIcons do stripIcons[i]:Hide() end
     width = math.max(width, math.ceil(strip.heading:GetStringWidth() or 0))

@@ -88,6 +88,20 @@ function ns.KillKey(dataID, index)
     return dataID .. ":" .. (boss and boss.name or index)
 end
 
+-- Whether a boss with no loot listed has loot nobody knows yet, shown as
+-- "Loot unknown" rather than "No loot listed": an instance Forever remade
+-- (Onyxia's Lair before its loot came out), one whose loot is still filling
+-- in (a new raid), or a Forever instance with no loot listed at all.
+function ns.LootPending(instanceID, instance)
+    if not instance then return false end
+    if instance.lootPending or instance.lootPartial then return true end
+    if not instance.forever then return false end
+    for index in ipairs(instance.bosses or {}) do
+        if #(ns.GetLoot(instanceID, index) or {}) > 0 then return false end
+    end
+    return true
+end
+
 -- Item IDs for one boss (Data/Loot.lua).
 -- A boss's loot as Lewt shows it: shirts left out (a cosmetic slot, never
 -- worth listing). Worked out once per boss; the slot is known at once, even
