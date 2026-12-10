@@ -1,3 +1,10 @@
+**0.13.1**
+- Loot is listed by slot: weapons, trinkets, rings, neck and cloaks, then armour from cloth to plate, head to feet.
+- Tier tokens, like Onyxia's Corrupted Helms, sit just under the gear. Bags lead the items below them.
+- Every open boss in Hyjal Summit and The Barrow Deeps has loot now, Barrow's Corrupted Shards included.
+- Onyxia's Lair no longer lists Sack of Gems, which comes from Blackrock Depths.
+- Portraits for Nythus, Council of Thorns and Amethrax.
+
 **0.13.0**
 - Hyjal Summit and The Barrow Deeps are in, their bosses in the order you meet them. The game sends no kill for them yet, so each ticks off when you see it die.
 - Onyxia's Lair lists her loot.
