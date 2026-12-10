@@ -562,9 +562,11 @@ local function LayoutStrip()
     -- In groups, each starting a row; within a group, AtlasLoot's order.
     local byGroup = {}
     for _, itemID in ipairs(loot) do
-        local g = ns.ItemGroup(itemID)
-        byGroup[g] = byGroup[g] or {}
-        table.insert(byGroup[g], itemID)
+        if not ns.IsAbsent(itemID) then -- as the browser: one the server doesn't have is left out
+            local g = ns.ItemGroup(itemID)
+            byGroup[g] = byGroup[g] or {}
+            table.insert(byGroup[g], itemID)
+        end
     end
     local x, y, width, used = 0, LINE + STRIP_GAP, 0, 0
     for g = 1, 5 do
@@ -649,6 +651,7 @@ end
 -- While the strip is open, item data arriving redraws it.
 local stripEvents = CreateFrame("Frame")
 stripEvents:SetScript("OnEvent", function() if strip:IsShown() then LayoutStrip() end end)
+ns.Listen("ITEM_ABSENT", function() if strip:IsShown() then LayoutStrip() end end) -- it drops out
 
 -- It closes by itself once the mouse has been away from both the widget and
 -- the strip for a moment; coming back in time keeps it open.

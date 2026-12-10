@@ -738,11 +738,6 @@ local function Build()
     noLoot:SetJustifyH("LEFT")
     noLoot:SetWordWrap(true)
     noLoot:SetText(L.NO_LOOT)
-    -- Items the server says it doesn't have (AtlasLoot lists some that
-    -- Forever's version of a boss doesn't drop): left out, not "Loading…"
-    -- for ever.
-    local absent = {}
-
     -- Data -----------------------------------------------------------------------------
 
     local DUNGEON_ORDER = {
@@ -1928,7 +1923,7 @@ local function Build()
         local otherClass = instance and instance.class and instance.class ~= myClass
         local allLit = query == "" or NameMatches(instance) or (boss and not otherClass and Matches(boss.name))
         local function Listed(itemID)
-            return not absent[itemID] and (allLit or ItemMatches(itemID, selected))
+            return not ns.IsAbsent(itemID) and (allLit or ItemMatches(itemID, selected))
         end
         local groups = { {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
@@ -2196,11 +2191,10 @@ local function Build()
         ScheduleRefilter()
     end)
 
-    -- Item data arriving: icons, quality borders and search results fill in.
+    -- Item data arriving: icons, quality borders and search results fill in
+    -- (an item the server doesn't have drops out: ns.IsAbsent).
     local itemEvents = CreateFrame("Frame")
-    itemEvents:SetScript("OnEvent", function(_, _, itemID, success)
-        itemID, success = ns.Plain(itemID), ns.Plain(success)
-        if itemID and success == false then absent[itemID] = true end
+    itemEvents:SetScript("OnEvent", function()
         ScheduleRefilter(0.05) -- soon: rows are waiting to fade in
     end)
 

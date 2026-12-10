@@ -560,6 +560,13 @@ Check((sourceLines[1] or ""):find("^Edwin VanCleef|c%x+ · Deadmines|r$") ~= nil
     "an item's tooltip names its boss: " .. tostring(sourceLines[1]))
 local also = ns.SourceLines(vanCleefItem, { 36, 8 })
 Check(also == nil or not table.concat(also, " "):find("VanCleef", 1, true), "beside VanCleef, his own item doesn't name him")
+-- An item the server says it doesn't have: left out (browser and strip).
+local heardAbsent
+ns.Listen("ITEM_ABSENT", function(itemID) heardAbsent = itemID end)
+Fire("GET_ITEM_INFO_RECEIVED", 12780, false)
+Check(ns.IsAbsent(12780) and heardAbsent == 12780, "an item the server doesn't have is marked absent")
+Fire("GET_ITEM_INFO_RECEIVED", 13143, true)
+Check(not ns.IsAbsent(13143), "an item that loads isn't absent")
 -- A drop many bosses share (Scholomance's set pieces): no boss's star,
 -- and the tooltip counts the bosses instead of naming them.
 local scholo

@@ -193,6 +193,21 @@ function ns.ItemSearchText(itemID)
     return text
 end
 
+-- Items the server says it doesn't have (AtlasLoot lists some that
+-- Forever's version of a boss doesn't drop): left out of the browser and
+-- the loot strip, not "Loading…" or an empty icon for ever.
+local absent = {}
+function ns.IsAbsent(itemID)
+    return absent[itemID] == true
+end
+ns.On("GET_ITEM_INFO_RECEIVED", function(itemID, success)
+    itemID, success = ns.Plain(itemID), ns.Plain(success)
+    if itemID and success == false and not absent[itemID] then
+        absent[itemID] = true
+        ns.Fire("ITEM_ABSENT", itemID)
+    end
+end)
+
 -- Which group an item goes in, top to bottom, each a gap apart:
 --   1 epic drops (or not loaded yet: it moves down once it is)
 --   2 rare drops
