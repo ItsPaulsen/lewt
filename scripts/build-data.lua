@@ -664,6 +664,12 @@ local ALIASES = {
     -- run 2026-12-02: it fired when the second of the two died).
     ["Ravasaur Hunters"] = { "Izha'Rel and Tor'Rel" },
 }
+-- Bosses with no kill event of their own, dead by the time their partner's
+-- event comes: that event ticks them too. Their death by name may never
+-- reach Lewt at 60 (no XP line, and the combat log is closed).
+local FOUGHT_WITH = {
+    ["Gyth"] = "Warchief Rend Blackhand", -- Upper Blackrock Spire: Rend rides Gyth; Gyth dies first
+}
 for pair, parts in pairs(PAIRS) do
     for _, part in ipairs(parts) do ALIASES[part] = { pair } end
     -- The client also has one event for both ("Dreamscythe and Weaver"):
@@ -785,6 +791,16 @@ for id, instance in pairs(instances) do
                 if not added then
                     table.insert(instance.bosses, { name = encounter.name, encounters = { encounter.id }, loot = {}, clientOnly = true })
                     table.insert(report.unmatched, ("%s: %s (%d)"):format(instance.name, encounter.name, encounter.id))
+                end
+            end
+        end
+    end
+    for _, boss in ipairs(instance.bosses) do
+        local partner = FOUGHT_WITH[boss.name]
+        if partner and #boss.encounters == 0 then
+            for _, other in ipairs(instance.bosses) do
+                if Key(other.name) == Key(partner) then
+                    for _, id in ipairs(other.encounters) do table.insert(boss.encounters, id) end
                 end
             end
         end

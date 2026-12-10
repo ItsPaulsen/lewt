@@ -495,7 +495,7 @@ ns.INSTANCES = {
             { name = "Solakar Flamewreath", display = 9581, optional = true },
             { name = "Jed Runewatcher", display = 9686, rare = true },
             { name = "Goraluk Anvilcrack", display = 10222 },
-            { name = "Gyth", display = 9806 },
+            { name = "Gyth", encounters = { 3063 }, display = 9806 },
             { name = "Warchief Rend Blackhand", encounters = { 3063 }, display = 9778 },
             { name = "The Beast", encounters = { 3068 }, display = 10193 },
             { name = "General Drakkisath", encounters = { 3069 }, display = 10115 },

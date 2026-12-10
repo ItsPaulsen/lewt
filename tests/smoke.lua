@@ -471,6 +471,22 @@ do -- a boss of another wing, after this one's kills: a new run for that wing
     local northRun = ns.CurrentRun()
     Check(northRun ~= eastRun and northRun.wing == north, "a North boss after East's starts a North run")
 end
+-- Rend rides Gyth: Rend's kill event ticks Gyth too (no event of his own,
+-- and no death line reaches you at 60).
+ns.charDB.run = nil
+instance.inside, instance.id, instance.name = true, 229, "Blackrock Spire"
+Fire("PLAYER_ENTERING_WORLD")
+do
+    local gyth, rend
+    for index, boss in ipairs(ns.INSTANCES[229002].bosses) do
+        if boss.name == "Gyth" then gyth = ns.KillKey(229002, index) end
+        if boss.name == "Warchief Rend Blackhand" then rend = ns.KillKey(229002, index) end
+    end
+    Fire("ENCOUNTER_END", 3063, "Warchief Rend Blackhand", 1, 5, 1)
+    local run = ns.CurrentRun()
+    Check(rend and run.kills[rend] ~= nil, "Rend's kill event ticks Rend")
+    Check(gyth and run.kills[gyth] ~= nil, "Rend's kill event ticks Gyth too")
+end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"
 
