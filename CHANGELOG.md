@@ -1,3 +1,9 @@
+**0.12.3**
+- Upper Blackrock Spire: Gyth ticks off with Warchief Rend Blackhand.
+- Bosses the game sends no kill for, like Goraluk Anvilcrack, tick off when you see them die.
+- A drop several bosses share reads "Any of 6 bosses" on its tooltip.
+- A boss's loot beside the tracker leaves out items the server doesn't have, as the loot browser does.
+
 **0.12.2**
 - Dire Maul North: Cho'Rush the Observer is optional. He turns friendly when King Gordok dies first (a tribute run), so the run can finish without him; kill him and he shows, with his loot.
 - Upper Blackrock Spire: Solakar Flamewreath, from the Rookery's egg event, is optional and only shows when you kill him.
