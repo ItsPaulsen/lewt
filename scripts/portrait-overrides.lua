@@ -157,11 +157,22 @@ return {
         ["Nythus the Dreambound"] = { display = 137726, npc = 250078, source = "wowhead.com/forever/npc=250078" },
         -- The council as one: Elder Sendariel's portrait.
         ["Council of Thorns"] = { display = 136168, npc = 250082, source = "wowhead.com/forever/npc=250082" },
+        -- That evening, once Wowhead had their pages.
+        ["Ancient of Decay"] = { display = 137771, npc = 250076, source = "wowhead.com/forever/npc=250076" },
+        ["Kathris the Haunted"] = { display = 136184, npc = 250077, source = "wowhead.com/forever/npc=250077" },
+        ["Anara Chillwind"] = { display = 136065, npc = 249787, source = "wowhead.com/forever/npc=249787" },
+        ["Tracker Stillwind"] = { display = 136167, npc = 250074, source = "wowhead.com/forever/npc=250074" },
+        -- The Wild King's page is under his name, Valdrus Blackthorne.
+        ["The Wild King"] = { display = 136172, npc = 250079, source = "wowhead.com/forever/npc=250079" },
     },
-    -- 2026-12-10: the only Barrow boss Wowhead had a page for (the others'
-    -- NPC IDs, from their items' "Dropped by": Chillhowl 259867, Khalith
-    -- 259902, Elder Tangleclaw 259904, Well of Sorrow 259866).
+    -- 2026-12-10: Amethrax first, the rest that evening. Sonya Darkhallow
+    -- has a page though nobody has reached her yet.
     ["The Barrow Deeps"] = {
         ["Amethrax"] = { display = 144670, npc = 259907, source = "wowhead.com/forever/npc=259907" },
+        ["Chillhowl"] = { display = 141938, npc = 259867, source = "wowhead.com/forever/npc=259867" },
+        ["Khalith the Dreadspinner"] = { display = 144154, npc = 259902, source = "wowhead.com/forever/npc=259902" },
+        ["Elder Tangleclaw"] = { display = 145087, npc = 259904, source = "wowhead.com/forever/npc=259904" },
+        ["Well of Sorrow"] = { display = 144287, npc = 259866, source = "wowhead.com/forever/npc=259866" },
+        ["Sonya Darkhallow"] = { display = 142071, npc = 259912, source = "wowhead.com/forever/npc=259912" },
     },
 }

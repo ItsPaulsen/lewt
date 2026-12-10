@@ -640,30 +640,35 @@ local EXTRA_LOOT = {
     -- AtlasLoot doesn't have yet, from each boss's Wowhead page. Checked
     -- 2026-12-10, a day after it opened; Battalion's is its Controller NPC's.
     [2981] = {
-        ["Bandalar"] = { 278213, 278214, 278215, 278513 },
+        ["Bandalar"] = { 278213, 278214, 278215, 278513, 18202, 278496 },
         ["Time-Lost Battalion"] = { 278254, 278266, 278520 },
         ["Old Gloomlurker"] = { 278503, 278508, 278510 },
-        ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541 },
-        ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546 },
+        ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541, 278318, 278320, 278542 },
+        ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546, 18203, 278272, 278273, 278277, 278278, 278294, 278295, 278296, 278547 },
         -- Checked again later that day: Wowhead's Hyjal loot guide, each
         -- item's "Dropped by", and the boss pages that had come up by then.
-        ["Ancient of Decay"] = { 278271, 279486 },
-        ["Kathris the Haunted"] = { 278229 },
-        ["Anara Chillwind"] = { 278221 },
-        ["Tracker Stillwind"] = { 278412, 278390 },
+        ["Ancient of Decay"] = { 278271, 279486, 272403, 278216, 278217, 278236, 278237, 278238, 278239, 278240, 278247, 278248, 278250, 278251, 278253, 278270, 278511, 279484, 279485 },
+        ["Kathris the Haunted"] = { 278229, 278445, 278453, 278474 },
+        ["Anara Chillwind"] = { 278221, 278300, 278301, 278307, 278310, 278311, 278524 },
+        ["Tracker Stillwind"] = { 278412, 278390, 16665, 278389 },
         ["Nythus the Dreambound"] = { 278394, 278405, 278429, 278464, 278473, 278475 },
         ["The Wild King"] = { 278477, 280213 },
         ["Council of Thorns"] = { 278443, 278456 }, -- Elder Sendariel's, one of the council
+        -- Topped up that evening from every boss page (the drops above
+        -- each boss's own line too).
+        ["Gharalis the Abyssal"] = { 278545, 279492 },
     },
     -- The Barrow Deeps, 2026-12-10: Wowhead's Barrow loot guide, each item's
     -- "Dropped by", and Amethrax's page. Each of the first bosses also drops
-    -- its Corrupted Shard, a piece of the Brooch of the Wardens.
+    -- its Corrupted Shard, a piece of the Brooch of the Wardens (Well of
+    -- Sorrow's too: its Corrupted Sorrowful Shard). Topped up that evening
+    -- from the boss pages; Chillhowl's skinned leather left out.
     [3052] = {
-        ["Chillhowl"] = { 278666, 18204, 278616, 278656, 277172 },
-        ["Khalith the Dreadspinner"] = { 279496, 277174 },
-        ["Amethrax"] = { 278614, 278658, 278662, 278919, 277179 },
-        ["Elder Tangleclaw"] = { 278947, 278961, 277175 },
-        ["Well of Sorrow"] = { 278931 },
+        ["Chillhowl"] = { 278666, 18204, 278616, 278656, 277172, 278607, 278615 },
+        ["Khalith the Dreadspinner"] = { 279496, 277174, 278659, 278660, 278935 },
+        ["Amethrax"] = { 278614, 278658, 278662, 278919, 277179, 278663, 279494 },
+        ["Elder Tangleclaw"] = { 278947, 278961, 277175, 279497 },
+        ["Well of Sorrow"] = { 278931, 278661, 278927, 278933, 277178 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
