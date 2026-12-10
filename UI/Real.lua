@@ -11,6 +11,9 @@ local L = ns.L
 local CURRENCY = 3469 -- Tarnished Undermine Real
 local CAP = 165
 local SHOWN_FOR = 10 -- seconds
+-- No raids: a raid's bosses drop no Real while it's the current phase's.
+-- When a new phase comes, the older phase's raids start to (add them here
+-- then; Hyjal Summit, The Barrow Deeps and Onyxia's Lair are this phase's).
 local DUNGEONS = {
     [329] = true, -- Stratholme
     [289] = true, -- Scholomance
