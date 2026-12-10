@@ -212,18 +212,23 @@ end)
 --   1 epic drops (or not loaded yet: it moves down once it is)
 --   2 rare drops
 --   3 green and lower drops
---   4 profession recipes (books go with the extras)
---   5 extras: bags, consumables, reagents, quest items, keys,
+--   4 tier tokens: an epic miscellaneous item (Onyxia's Corrupted Helms),
+--     traded for a set piece; under the gear, apart from the extras
+--   5 profession recipes (books go with the extras)
+--   6 extras: bags, consumables, reagents, quest items, keys,
 --     miscellaneous, and items that lead to more (book halves)
 -- Gear always stays with the drops.
 function ns.ItemGroup(itemID)
     local _, _, _, classID, subclassID = Instant(itemID)
     local gear = classID == WEAPON or classID == ARMOR
-    if classID == RECIPE and subclassID ~= 0 then return 4 end
+    if classID == RECIPE and subclassID ~= 0 then return 5 end
+    if classID == MISC and not (ns.TOKENS and ns.TOKENS[itemID]) and select(3, GetItemInfo(itemID)) == 4 then
+        return 4
+    end
     if not gear and (classID == CONTAINER or classID == CONSUMABLE or classID == REAGENT or classID == TRADE_GOODS
         or classID == RECIPE or classID == QUEST or classID == KEY or classID == MISC
         or IsCraftingReagent(itemID) or (ns.TOKENS and ns.TOKENS[itemID])) then
-        return 5
+        return 6
     end
     local quality = select(3, GetItemInfo(itemID))
     if quality and quality <= 2 then return 3 end
@@ -234,8 +239,7 @@ end
 -- The order within a group. Gear: weapons (two-hand, main hand, one-hand,
 -- off hand, shield, held in off hand, ranged, relic), then trinkets, rings,
 -- neck and cloaks, then armour by type (cloth, leather, mail, plate), each
--- head to feet. Extras: bags, then tier tokens (an epic miscellaneous item:
--- Onyxia's Corrupted Helms), then the rest. Ties keep AtlasLoot's order.
+-- head to feet. Extras: bags first. Ties keep AtlasLoot's order.
 local WEAPON_SLOT = {
     INVTYPE_2HWEAPON = 1, INVTYPE_WEAPONMAINHAND = 2, INVTYPE_WEAPON = 3, INVTYPE_WEAPONOFFHAND = 4,
     INVTYPE_SHIELD = 5, INVTYPE_HOLDABLE = 6, INVTYPE_RANGED = 7, INVTYPE_RANGEDRIGHT = 7,
@@ -248,11 +252,7 @@ local ARMOUR_SLOT = {
 }
 local function Rank(itemID, group)
     local _, _, equipLoc, classID, subclassID = Instant(itemID)
-    if group == 5 then
-        if classID == CONTAINER then return 1 end
-        if classID == MISC and select(3, GetItemInfo(itemID)) == 4 then return 2 end
-        return 3
-    end
+    if group == 6 then return classID == CONTAINER and 1 or 2 end
     if group > 3 then return 0 end
     if WEAPON_SLOT[equipLoc] then return WEAPON_SLOT[equipLoc] end
     if ARMOUR_SLOT[equipLoc] then

@@ -71,7 +71,8 @@ C_Item = {
     GetItemInfo = function(id)
         id = tonumber(tostring(id):match("(%d+)"))
         if not itemCache[id] then return nil end
-        return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h", 3, 20, 20, "Armor", "Cloth", 1, "", 134400, 1234
+        local quality = id == 279031 and 4 or 3 -- a Corrupted Helm: epic
+        return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h", quality, 20, 20, "Armor", "Cloth", 1, "", 134400, 1234
     end,
     GetItemNameByID = function(id) return itemCache[id] and ("Item " .. id) or nil end,
     GetItemIconByID = function() return 134400 end,
@@ -85,6 +86,7 @@ C_Item = {
             [13502] = { "Weapon", "Staves", "INVTYPE_2HWEAPON", 2, 10 },
             [7724] = { "Armor", "Shields", "INVTYPE_SHIELD", 4, 6 },
             [17966] = { "Container", "Bag", "INVTYPE_BAG", 1, 0 },  -- Onyxia Hide Backpack
+            [279031] = { "Miscellaneous", "Junk", "", 15, 0 },      -- Corrupted Helm of the Warden
             [18813] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 }, -- Ring of Binding
             [16921] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },
             [16939] = { "Armor", "Leather", "INVTYPE_HEAD", 4, 2 },
@@ -756,13 +758,15 @@ end
 -- Items are described and grouped as AtlasLoot does (Core/Items.lua).
 Check(ns.ItemLine(13502) == "Staff", "a staff is just \"Staff\"")
 Check(ns.ItemLine(7724) == "Off Hand, Shield", "a shield is \"Off Hand, Shield\"")
-Check(ns.ItemGroup(11602) == 5 and ns.ItemGroup(13502) ~= 5, "keys go with the extras, weapons with the drops")
-Check(ns.ItemGroup(17966) == 5, "bags go with the extras")
+Check(ns.ItemGroup(11602) == 6 and ns.ItemGroup(13502) ~= 6, "keys go with the extras, weapons with the drops")
+Check(ns.ItemGroup(17966) == 6, "bags go with the extras")
+C_Item.RequestLoadItemDataByID(279031)
+Check(ns.ItemGroup(279031) == 4, "tier tokens get a group of their own, under the gear")
 local gear = { 16939, 7724, 18813, 16921, 13502 }
 ns.SortGroup(gear, 1, { [16939] = 1, [7724] = 2, [18813] = 3, [16921] = 4, [13502] = 5 })
 Check(table.concat(gear, ",") == "13502,7724,18813,16921,16939", "gear sorts weapons, shields, rings, then cloth before leather: " .. table.concat(gear, ","))
 local extras = { 19258, 11602, 17966 }
-ns.SortGroup(extras, 5, { [19258] = 1, [11602] = 2, [17966] = 3 })
+ns.SortGroup(extras, 6, { [19258] = 1, [11602] = 2, [17966] = 3 })
 Check(table.concat(extras, ",") == "17966,19258,11602", "a bag leads the extras, the rest keep their order")
 local deck = ns.ItemMore(19258)
 Check(deck and deck[1] == 19257, "Ace of Warlords opens the Warlords Deck")

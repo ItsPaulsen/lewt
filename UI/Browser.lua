@@ -1922,7 +1922,8 @@ local function Build()
         -- more (book halves). Gear (class 2, 4) always stays with the drops.
         -- Groups, half a row's space between each, as AtlasLoot lays them out:
         -- epic drops, then rare ones, then green and lower ones (Guard
-        -- Mol'dar: five blues, then greens), then profession recipes when there are
+        -- Mol'dar: five blues, then greens), then tier tokens (Onyxia's
+        -- Corrupted Helms), then profession recipes when there are
         -- several, then the other extras above, books among them (Knot
         -- Thimblejack's Cache: the patterns, then Gordok Ogre Suit and Ogre
         -- Tannin; The Beast: its book with the quest items).
@@ -1933,7 +1934,7 @@ local function Build()
         local function Listed(itemID)
             return not ns.IsAbsent(itemID) and (allLit or ItemMatches(itemID, selected))
         end
-        local groups = { {}, {}, {}, {}, {} } -- see ns.ItemGroup
+        local groups = { {}, {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
         for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             order[itemID] = position
@@ -1968,15 +1969,15 @@ local function Build()
         end
         -- A lone recipe isn't a group of its own: it joins the other extras,
         -- in AtlasLoot's order (Zigris: Plans: Annihilator by his footlocker).
-        if not from and #groups[4] == 1 then
-            table.insert(groups[5], groups[4][1])
-            table.sort(groups[5], function(a, b) return order[a] < order[b] end)
-            groups[4] = {}
+        if not from and #groups[5] == 1 then
+            table.insert(groups[6], groups[5][1])
+            table.sort(groups[6], function(a, b) return order[a] < order[b] end)
+            groups[5] = {}
         end
-        -- Each group in Lewt's order: gear by slot, extras bags and tokens
-        -- first (ns.SortGroup).
+        -- Each group in Lewt's order: gear by slot, extras bags first
+        -- (ns.SortGroup).
         if not from then
-            for g = 1, 5 do ns.SortGroup(groups[g], g, order) end
+            for g = 1, 6 do ns.SortGroup(groups[g], g, order) end
         end
         -- In the wishlist, gear you have goes last, a group of its own (so
         -- half a row apart from the rest, when there is a rest).
