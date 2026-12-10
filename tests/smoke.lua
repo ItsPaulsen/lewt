@@ -696,7 +696,14 @@ ns.Browser.Search("")
 -- Only raids that are out on Forever; the list keeps to your level.
 Check(ns.INSTANCES[409] == nil, "Molten Core isn't listed until it's out on Forever")
 Check(ns.INSTANCES[249] ~= nil, "Onyxia's Lair is listed")
-Check(ns.INSTANCES[249].lootPending and #ns.GetLoot(249, 1) == 0, "Onyxia's remade loot shows as not known yet")
+Check(not ns.INSTANCES[249].lootPending and #ns.GetLoot(249, 1) > 0, "Onyxia's remade loot is listed")
+Check(ns.INSTANCES[2981] ~= nil and #ns.INSTANCES[2981].bosses == 13, "Hyjal Summit is listed with its 13 bosses")
+Check(ns.INSTANCES[2981].bosses[1].name == "Bandalar" and ns.INSTANCES[2981].bosses[13].name == "The Wild King", "Hyjal Summit runs from Bandalar to The Wild King")
+Check(ns.INSTANCES[3052] ~= nil and #ns.INSTANCES[3052].bosses == 8, "The Barrow Deeps is listed with its 8 bosses")
+for id in pairs({ [2981] = true, [3052] = true }) do
+    local okRaid, errRaid = pcall(ns.OpenBrowser, id, 1)
+    Check(okRaid, "Lewt on " .. ns.INSTANCES[id].name .. ": " .. tostring(errRaid))
+end
 local okOny, errOny = pcall(ns.OpenBrowser, 249, 1)
 Check(okOny, "Lewt on Onyxia's Lair: " .. tostring(errOny))
 ns.OpenBrowser(230) -- back to Blackrock Depths for the checks below

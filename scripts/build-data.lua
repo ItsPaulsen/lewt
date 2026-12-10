@@ -626,6 +626,16 @@ local EXTRA_LOOT = {
         ["Mopes"] = { 280081, 280082 },
         ["Sabella No-Eyes"] = { 280083, 280084 },
     },
+    -- Hyjal Summit: drops Wowhead has seen (or lists) for these bosses that
+    -- AtlasLoot doesn't have yet, from each boss's Wowhead page. Checked
+    -- 2026-12-10, a day after it opened; Battalion's is its Controller NPC's.
+    [2981] = {
+        ["Bandalar"] = { 278213, 278214, 278215, 278513 },
+        ["Time-Lost Battalion"] = { 278254, 278266, 278520 },
+        ["Old Gloomlurker"] = { 278503, 278508, 278510 },
+        ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541 },
+        ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546 },
+    },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
         ["Slavecrusher Grox"] = { 273101 }, -- Blueprint: Expert Campfire
@@ -1133,6 +1143,12 @@ local ROUTE = {
     ["Dire Maul: North"] = { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok", "Gordok Tribute Chest", "Knot Thimblejack's Cache" },
     ["Shadowfang Keep"] = { "Rethilgore", "Fel Steed / Shadow Charger", "Razorclaw the Butcher", "Baron Silverlaine", "Commander Springvale", "Odo the Blindwatcher", "Deathsworn Captain", "Arugal's Voidwalker", "Fenrus the Devourer", "Wolf Master Nandos", "Archmage Arugal" },
     ["Dire Maul: West"] = { "Tendris Warpwood", "Tsu'zee", "Magister Kalendris", "Illyanna Ravenoak", "Immol'thar", "Prince Tortheldrin", "Lord Hel'nurath" },
+    -- The raids, in the order the game's journal lists them. Hyjal: Bandalar
+    -- opens and The Wild King ends it (world-first clear, 2026-12-10); the
+    -- middle can be done in other orders. Barrow Deeps: the first five are
+    -- open, the last three sit behind the Brooch of the Wardens door.
+    ["Hyjal Summit"] = { "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "The Wild King" },
+    ["The Barrow Deeps"] = { "Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax", "Del'lynar Songwood", "Ravus and Darlissa", "Sonya Darkhallow" },
     ["Gnomeregan"] = { "Grubbis", "Viscous Fallout", "Electrocutioner 6000", "Crowd Pummeler 9-60", "Mekgineer Thermaplugg", "Dark Iron Ambassador" },
     ["Krol'dok Stronghold"] = { "Slavecrusher Grox", "Twilight Commander Zarmok", "War Handler Ashka", "Nar'gurk", "Bossman Toof", "Kroog", "Overlord Mugg" },
     ["Lower Blackrock Spire"] = { "Spirestone Butcher", "Spirestone Battle Lord", "Spirestone Lord Magus", "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb", "Crystal Fang", "Urok Doomhowl", "Bannok Grimaxe", "Burning Felguard", "Quartermaster Zigris", "Halycon", "Gizrul the Slavener", "Ghok Bashguud", "Overlord Wyrmthalak" },

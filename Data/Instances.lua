@@ -3,7 +3,7 @@
 --
 -- Sources: the WoW Forever client's DungeonEncounter and Map tables (via
 -- wago.tools) and AtlasLoot Forever's loot tables (GPL-2.0).
--- Client build: 1.60.1.71139
+-- Client build: 1.60.1.71346
 -- AtlasLoot: Forever 1.60.1
 
 local _, ns = ...
@@ -193,7 +193,7 @@ ns.INSTANCES = {
             { name = "Unstable Sentinel", encounters = { 3302 }, display = 129954 },
             { name = "Mana Devourer", encounters = { 3300 }, display = 129895 },
             { name = "Arcanic Enigma", display = 129900 },
-            { name = "Lyn the Ignored", encounters = { 3310 }, display = 130235, optional = true },
+            { name = "Lyn the Ignored", encounters = { 3310 }, display = 130235, rare = true, optional = true },
             { name = "Shade of the Archmage", encounters = { 3303 }, display = 130061 },
         },
     },
@@ -235,7 +235,7 @@ ns.INSTANCES = {
             { name = "Var'Taka", encounters = { 3475 }, display = 144487 },
             { name = "Primeval Elemental", encounters = { 3511 }, display = 143898, optional = true },
             { name = "Captain Dreadrise", encounters = { 3476 }, display = 142144 },
-            { name = "Deathless Guardians", encounters = { 3478 }, from = { [274614] = "Deathless Marrow", [274606] = "Deathless Guardians", [274607] = "Deathless Guardians" }, display = 142268 },
+            { name = "Deathless Guardians", encounters = { 3478 }, display = 142268 },
             { name = "Gill", display = 144023, rare = true },
             { name = "Umbra", display = 144022, rare = true },
             { name = "\"Pyromancer\" Braxton", display = 142457, rare = true },
@@ -267,7 +267,7 @@ ns.INSTANCES = {
             { name = "Hydrospawn", encounters = { 344 }, display = 5489 },
             { name = "Lethtendris", encounters = { 345 }, display = 14378 },
             { name = "Alzzin the Wildshaper", encounters = { 346 }, display = 14416 },
-            { name = "Isalien", display = 16000, optional = true, summon = true },
+            { name = "Isalien", encounters = { 3759 }, display = 16000, optional = true, summon = true },
         },
     },
     [429002] = {
@@ -361,7 +361,7 @@ ns.INSTANCES = {
             { name = "Cannon Master Willey", encounters = { 475 }, display = 10674 },
             { name = "Archivist Galford", encounters = { 477 }, display = 10544 },
             { name = "Balnazzar", encounters = { 478 }, display = 10691 },
-            { name = "Sothos and Jarien", display = 16003, optional = true, summon = true },
+            { name = "Sothos and Jarien", encounters = { 3760 }, display = 16003, optional = true, summon = true },
         },
     },
     [329002] = {
@@ -424,7 +424,7 @@ ns.INSTANCES = {
             { name = "Magmus", encounters = { 244 }, display = 12162 },
             { name = "Princess Moira Bronzebeard", encounters = { 2789 }, display = 8705, optional = true },
             { name = "Emperor Dagran Thaurissan", encounters = { 2790 }, display = 8807 },
-            { name = "Theldren", display = 15981, optional = true, summon = true },
+            { name = "Theldren", encounters = { 3758 }, display = 15981, optional = true, summon = true },
         },
     },
     [2994] = {
@@ -482,7 +482,7 @@ ns.INSTANCES = {
             { name = "Gizrul the Slavener", encounters = { 273 }, display = 9564 },
             { name = "Ghok Bashguud", display = 11809, rare = true },
             { name = "Overlord Wyrmthalak", encounters = { 275 }, display = 8711 },
-            { name = "Mor Grayhoof", display = 15997, optional = true, summon = true },
+            { name = "Mor Grayhoof", encounters = { 3761 }, display = 15997, optional = true, summon = true },
         },
     },
     [229002] = {
@@ -539,14 +539,50 @@ ns.INSTANCES = {
             { name = "King Op", encounters = { 3504 }, display = 143129, rare = true },
         },
     },
+    [2981] = {
+        name = "Hyjal Summit",
+        raid = true,
+        forever = true,
+        level = { 60, 60, 60 },
+        bosses = {
+            { name = "Bandalar" },
+            { name = "Ancient of Decay" },
+            { name = "Time-Lost Battalion" },
+            { name = "Sylvestris Dusksong" },
+            { name = "Old Gloomlurker" },
+            { name = "Gharalis the Abyssal" },
+            { name = "Kathris the Haunted" },
+            { name = "Anara Chillwind" },
+            { name = "Elder Minderel" },
+            { name = "Tracker Stillwind" },
+            { name = "Council of Thorns" },
+            { name = "Nythus the Dreambound" },
+            { name = "The Wild King" },
+        },
+    },
     [249] = {
         name = "Onyxia's Lair",
         raid = true,
         forever = true,
-        lootPending = true, -- Forever's loot not known yet
         level = { 60, 60, 60 },
         bosses = {
             { name = "Onyxia", encounters = { 1084 }, display = 8570 },
+        },
+    },
+    [3052] = {
+        name = "The Barrow Deeps",
+        raid = true,
+        forever = true,
+        level = { 60, 60, 60 },
+        bosses = {
+            { name = "Chillhowl" },
+            { name = "Elder Tangleclaw" },
+            { name = "Khalith the Dreadspinner" },
+            { name = "Well of Sorrow" },
+            { name = "Amethrax" },
+            { name = "Del'lynar Songwood" },
+            { name = "Ravus and Darlissa" },
+            { name = "Sonya Darkhallow" },
         },
     },
 }
