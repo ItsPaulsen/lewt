@@ -1,3 +1,12 @@
+**0.14.0**
+- A class filter in the loot browser, beside the settings: your class icon. Turn it on to see only loot your class would use. Its tooltip says what it hides.
+- Tier tokens say what they're for: "Set token: Head · Druid, Hunter, Mage". Searching a class finds them.
+- More loot for the Hyjal Summit and The Barrow Deeps bosses, and The Wild King's tier tokens.
+- Time-Lost Battalion has Vaelorian's portrait and ticks off when he dies. Council of Thorns ticks off with Elder Sendariel.
+- Portraits for Onyxia again, and for Del'lynar Songwood.
+- Onyxia's Lair lists her backpack, Scale, Sinew, Grimoire and coloured sacks again.
+- The compact list shortens the new raids to Barrow and Hyjal.
+
 **0.13.2**
 - Portraits for nearly every boss in Hyjal Summit and The Barrow Deeps.
 - More loot for the bosses in both raids, Well of Sorrow's Corrupted Sorrowful Shard included.
