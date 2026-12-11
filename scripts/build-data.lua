@@ -641,7 +641,7 @@ local EXTRA_LOOT = {
     -- 2026-12-10, a day after it opened; Battalion's is its Controller NPC's.
     [2981] = {
         ["Bandalar"] = { 278213, 278214, 278215, 278513, 18202, 278496 },
-        ["Time-Lost Battalion"] = { 278254, 278266, 278520 },
+        ["Time-Lost Battalion"] = { 278254, 278266, 278520, 278539 }, -- 278539: Vaelorian's page
         ["Old Gloomlurker"] = { 278503, 278508, 278510 },
         ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541, 278318, 278320, 278542 },
         ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546, 18203, 278272, 278273, 278277, 278278, 278294, 278295, 278296, 278547 },
@@ -663,6 +663,11 @@ local EXTRA_LOOT = {
     -- its Corrupted Shard, a piece of the Brooch of the Wardens (Well of
     -- Sorrow's too: its Corrupted Sorrowful Shard). Topped up that evening
     -- from the boss pages; Chillhowl's skinned leather left out.
+    -- Onyxia: AtlasLoot 1.6.6 left these out, but Wowhead saw each drop in
+    -- 56 Forever kills (2026-12-11; the backpack 37 times).
+    [249] = {
+        ["Onyxia"] = { 17067, 17966, 15410, 18705, 17962, 17963, 17964, 17965, 17969 },
+    },
     [3052] = {
         ["Chillhowl"] = { 278666, 18204, 278616, 278656, 277172, 278607, 278615 },
         ["Khalith the Dreadspinner"] = { 279496, 277174, 278659, 278660, 278935 },
@@ -709,6 +714,17 @@ local ALIASES = {
     ["Ravasaur Hunters"] = { "Izha'Rel and Tor'Rel" },
     ["Jarien and Sothos"] = { "Sothos and Jarien" }, -- Stratholme: the client names them the other way round
 }
+-- Fights with no kill event whose name is no creature's: the creature whose
+-- death (its corpse, as you see it fall) ticks the fight off. The one you
+-- loot when it's over.
+local DIES_AS = {
+    -- Hyjal Summit: Vaelorian, Basaltus and Astraea; Vaelorian holds the
+    -- loot (the user's run, 2026-12-11; his Wowhead page has the drops).
+    ["Time-Lost Battalion"] = { "Vaelorian" },
+    -- Hyjal Summit: Elder Sendariel's Wowhead page holds the council's loot.
+    ["Council of Thorns"] = { "Elder Sendariel" },
+}
+
 -- Bosses with no kill event of their own, dead by the time their partner's
 -- event comes: that event ticks them too. Their death by name may never
 -- reach Lewt at 60 (no XP line, and the combat log is closed).
@@ -1030,6 +1046,9 @@ local HIDDEN = {
     -- Listed under Onyxia, but it's Blackrock Depths' Relic Coffers' (Wowhead:
     -- no drop, only that coffer). Onyxia drops the coloured sacks.
     [11938] = true,  -- Sack of Gems
+    -- AtlasLoot 1.6.6 lists it under Onyxia; in 56 Forever kills Wowhead
+    -- saw it drop none (2026-12-11).
+    [5396] = true,   -- Key to Searing Gorge
 }
 for _, instance in pairs(instances) do
     for _, boss in ipairs(instance.bosses) do
@@ -1261,6 +1280,11 @@ for _, inst in ipairs(entries) do
             table.insert(fields, "parts = { " .. table.concat(parts, ", ") .. " }")
         end
         -- (npc IDs aren't written: nothing in game reads them.)
+        if DIES_AS[boss.name] then
+            local quoted = {}
+            for _, name in ipairs(DIES_AS[boss.name]) do table.insert(quoted, (Quote(name))) end
+            table.insert(fields, "diesAs = { " .. table.concat(quoted, ", ") .. " }")
+        end
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
         local kind = SUMMON_KIND[boss.name]

@@ -90,6 +90,8 @@ C_Item = {
             [18813] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 }, -- Ring of Binding
             [16921] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },
             [16939] = { "Armor", "Leather", "INVTYPE_HEAD", 4, 2 },
+            [90001] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a plain mace
+            [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
         }
         local k = known[id]
         if not k then return id end
@@ -511,6 +513,25 @@ do
     Check(solakar and run.kills[solakar] ~= nil, "your target dying ticks it")
     units.nameplate4, units.target, dead.nameplate4, dead.target = nil, nil, nil, nil
 end
+-- Time-Lost Battalion is three bosses with no kill event: Vaelorian's corpse
+-- (the one you loot) ticks it.
+ns.charDB.run = nil
+instance.inside, instance.id, instance.name = true, 2981, "Hyjal Summit"
+Fire("PLAYER_ENTERING_WORLD")
+do
+    local battalion
+    for index, boss in ipairs(ns.INSTANCES[2981].bosses) do
+        if boss.name == "Time-Lost Battalion" then battalion = ns.KillKey(2981, index) end
+    end
+    local run = ns.CurrentRun()
+    units.nameplate4, dead.nameplate4 = "Basaltus", true
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+    Check(run and battalion and run.kills[battalion] == nil, "Basaltus dying doesn't tick the Battalion")
+    units.nameplate4 = "Vaelorian"
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+    Check(run and battalion and run.kills[battalion] ~= nil, "Vaelorian dying ticks Time-Lost Battalion")
+    units.nameplate4, dead.nameplate4 = nil, nil
+end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"
 
@@ -541,6 +562,16 @@ Check(sampleOk, "the browser's sample run: " .. tostring(sampleErr))
 local ok, err = pcall(ns.OpenBrowser, 36)
 Check(ok, "opening the browser: " .. tostring(err))
 Check(ns.Browser ~= nil, "the browser is built on first open")
+do
+    local usable = ns.Browser and ns.Browser.usable
+    Check(usable ~= nil, "the browser has the usable-by-class toggle")
+    if usable then
+        usable:GetScript("OnClick")(usable)
+        Check(ns.charDB.usableOnly == true, "the toggle turns the class filter on")
+        usable:GetScript("OnClick")(usable)
+        Check(ns.charDB.usableOnly == nil, "and off again")
+    end
+end
 local focusOk, focusErr = pcall(ns.OpenBrowser, 36, 3)
 Check(focusOk, "opening the browser on a boss: " .. tostring(focusErr))
 local searchOk, searchErr = pcall(function()
@@ -762,6 +793,43 @@ Check(ns.ItemGroup(11602) == 6 and ns.ItemGroup(13502) ~= 6, "keys go with the e
 Check(ns.ItemGroup(17966) == 6, "bags go with the extras")
 C_Item.RequestLoadItemDataByID(279031)
 Check(ns.ItemGroup(279031) == 4, "tier tokens get a group of their own, under the gear")
+Check(ns.ItemLine(279031):find("Set token:", 1, true) and ns.ItemLine(279031):find("Druid, Hunter, Mage", 1, true),
+    "a tier token's line says it's a set token, and for whom: " .. ns.ItemLine(279031))
+Check((ns.ItemSearchText(279031) or ""):find("druid", 1, true) ~= nil, "searching a class finds its tier tokens")
+Check(ns.FilterHides("HUNTER") == "Hides cloth, plate, shields, spell gear, Defense gear and weapons you can't use",
+    "the filter's hint says what it hides: " .. tostring(ns.FilterHides("HUNTER")))
+Check(ns.FilterHides("MAGE") == "Hides leather, mail, plate, shields and weapons you can't use",
+    "a mage's hint: " .. tostring(ns.FilterHides("MAGE")))
+-- Usable by a class: what it can wear or wield, less cloth for non-casters.
+Check(ns.UsableBy(16921, "MAGE") and not ns.UsableBy(16939, "MAGE"), "a mage can use cloth, not leather")
+Check(ns.UsableBy(16939, "HUNTER") and not ns.UsableBy(16921, "HUNTER"), "a hunter sees leather, not cloth")
+Check(ns.UsableBy(16921, "DRUID"), "a druid still sees cloth")
+C_TooltipInfo = { GetItemByID = function(id)
+    if id == 16939 then
+        return { lines = { { leftText = "Equip: Increases healing done by spells and effects by up to 22." } } }
+    end
+    if id == 7724 then return { lines = { { leftText = "Equip: Increased Defense +7." } } } end
+    return { lines = { { leftText = "Item " .. id } } }
+end }
+C_Item.RequestLoadItemDataByID(16939); C_Item.RequestLoadItemDataByID(13502) -- the game has sent them
+Check(not ns.UsableBy(16939, "ROGUE") and ns.UsableBy(16939, "DRUID"), "healing leather: a druid's, not a rogue's")
+Check(ns.UsableBy(13502, "WARRIOR"), "a plain staff is still a warrior's")
+C_Item.RequestLoadItemDataByID(16921)
+Check(ns.UsableBy(16921, "DRUID"), "gear with no spell or Defense lines stays")
+local tooltipWas = C_TooltipInfo.GetItemByID
+C_TooltipInfo.GetItemByID = function(id)
+    if id == 90002 then return { lines = { { leftText = "Equip: Increases healing done by spells and effects by up to 40." } } } end
+    return tooltipWas(id)
+end
+C_Item.RequestLoadItemDataByID(90001); C_Item.RequestLoadItemDataByID(90002)
+Check(not ns.UsableBy(90001, "SHAMAN") and ns.UsableBy(90002, "SHAMAN"),
+    "a shaman's one-hander is a caster's: a plain mace goes, a healing one stays")
+Check(ns.UsableBy(90001, "PALADIN"), "a plain one-hand mace is still a paladin's")
+C_TooltipInfo = nil
+Check(ns.UsableBy(13502, "MAGE") and not ns.UsableBy(13502, "ROGUE"), "staves: a mage's, not a rogue's")
+Check(ns.UsableBy(7724, "WARRIOR") and not ns.UsableBy(7724, "MAGE"), "shields: a warrior's, not a mage's")
+Check(ns.UsableBy(18813, "MAGE") and ns.UsableBy(17966, "ROGUE"), "rings and bags are anyone's")
+Check(ns.UsableBy(279031, "MAGE") and not ns.UsableBy(279031, "ROGUE"), "a tier token only for its classes")
 local gear = { 16939, 7724, 18813, 16921, 13502 }
 ns.SortGroup(gear, 1, { [16939] = 1, [7724] = 2, [18813] = 3, [16921] = 4, [13502] = 5 })
 Check(table.concat(gear, ",") == "13502,7724,18813,16921,16939", "gear sorts weapons, shields, rings, then cloth before leather: " .. table.concat(gear, ","))

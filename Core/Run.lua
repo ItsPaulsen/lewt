@@ -452,10 +452,12 @@ function ns.IsShown(boss)
 end
 
 -- The names a death can come under: "Fel Steed / Shadow Charger" and
--- "Izha'Rel and Tor'Rel" are either.
+-- "Izha'Rel and Tor'Rel" are either; a fight named for no creature dies as
+-- the one the data names (Time-Lost Battalion: Vaelorian).
 local function DeathNames(boss)
     local names = {}
     for name in (boss.name:gsub(" and ", " / ") .. " / "):gmatch("(.-) / ") do names[#names + 1] = name end
+    for _, name in ipairs(boss.diesAs or {}) do names[#names + 1] = name end
     return names
 end
 

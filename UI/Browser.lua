@@ -36,10 +36,19 @@ local SHORT = {
     -- Forever's own, as Warcraft Tavern's Forever dungeon guide writes them.
     [2999] = "RoL", [3065] = "HoT", [2998] = "ESW", [2959] = "CoD", [2970] = "DC",
     [3039] = "KDS", [2994] = "Alcaz", [2974] = "BMH", [3001] = "Terrace",
+    -- Forever's raids: no short form had settled yet (2026-12-11), so the
+    -- one word of the name; swap in what players write once there is one.
+    [3052] = "Barrow", [2981] = "Hyjal",
 }
+-- Else the name's first word, past a leading "The".
 local function ShortName(id, instance)
-    return SHORT[id] or (instance.name:match("^[^%s:]+") or instance.name)
+    local name = instance.name:gsub("^The ", "")
+    return SHORT[id] or (name:match("^[^%s:]+") or name)
 end
+
+-- The player's class: its file name ("HUNTER") and its name ("Hunter").
+local myClassName, myClassFile
+if UnitClass then myClassName, myClassFile = UnitClass("player") end
 
 local function Build()
 
@@ -710,6 +719,46 @@ local function Build()
         -- The settings live in the panel from the start (hidden with it).
         for _, row in ipairs(checkboxes) do
             if row ~= levelToggle then row:SetParent(settings) end
+        end
+    end
+    -- Usable by your class: your class's icon in a box beside the ⚙, boxed
+    -- the same. Off, it's dimmed and grey like the other controls' icons;
+    -- on, in colour with the accent border, as the ★ when open. Hides the
+    -- loot your class can't use (ns.UsableBy). Per character. Its click is
+    -- set up with the list.
+    frame.usable = CreateFrame("Button", nil, frame)
+    do
+        local usable = frame.usable
+        usable:SetSize(CONTROL_H, CONTROL_H)
+        usable.icon = usable:CreateTexture(nil, "ARTWORK")
+        usable.icon:SetSize(14, 14)
+        usable.icon:SetPoint("CENTER")
+        local applyBox = ns.CreateChrome(usable, nil, 3)
+        function usable.On() return ns.charDB.usableOnly == true end
+        function usable.Tint()
+            local tc = myClassFile and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[myClassFile]
+            if tc then
+                local inset = 0.02 -- inside the icon's own ring
+                usable.icon:SetTexture("Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES")
+                usable.icon:SetTexCoord(tc[1] + inset, tc[2] - inset, tc[3] + inset, tc[4] - inset)
+            end
+            local on, hover = usable.On(), usable:IsMouseOver()
+            usable.icon:SetDesaturated(not on)
+            usable.icon:SetAlpha(on and 1 or hover and 0.9 or 0.55)
+            applyBox(style, (on and colors.title) or (hover and BORDER_HOVER) or BORDER_REST, SEARCH_BG)
+        end
+        usable:SetScript("OnEnter", function(self)
+            usable.Tint()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            local plural = L.CLASS_PLURAL:format(myClassName or "")
+            ns.TooltipTitle((usable.On() and L.FILTERED_FOR or L.FILTER_FOR):format(plural))
+            local hides = ns.FilterHides(myClassFile)
+            if hides then ns.TooltipHint(hides) end
+            GameTooltip:Show()
+        end)
+        usable:SetScript("OnLeave", function() usable.Tint() GameTooltip:Hide() end)
+        usable.onClick = function(self) -- the tooltip follows: "Filter" becomes "Filtered"
+            if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
         end
     end
     -- The line over the settings row: a plain 1px light line, edge to edge
@@ -1931,8 +1980,15 @@ local function Build()
         -- instance or boss itself is what matched (then all its loot).
         local otherClass = instance and instance.class and instance.class ~= myClass
         local allLit = query == "" or NameMatches(instance) or (boss and not otherClass and Matches(boss.name))
+        local usableOnly = frame.usable.On()
+        local hiddenByClass = 0
         local function Listed(itemID)
-            return not ns.IsAbsent(itemID) and (allLit or ItemMatches(itemID, selected))
+            if ns.IsAbsent(itemID) or not (allLit or ItemMatches(itemID, selected)) then return false end
+            if usableOnly and not ns.UsableBy(itemID, myClassFile) then
+                hiddenByClass = hiddenByClass + 1
+                return false
+            end
+            return true
         end
         local groups = { {}, {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
@@ -2118,7 +2174,8 @@ local function Build()
             NoteRow(#loot + 1, y, L.LOOT_MORE, L.LOOT_MORE_WHY)
             y = y + ITEM_ROW_H
         end
-        noLoot:SetText(L.NO_LOOT)
+        -- Everything hidden by the class toggle: say so, not "No loot listed".
+        noLoot:SetText(hiddenByClass > 0 and L.NOTHING_USABLE:format(L.CLASS_PLURAL:format(myClassName or "")) or L.NO_LOOT)
         noLoot:SetShown(boss ~= nil and #loot == 0 and not pending)
         itemList:SetHeight(math.max(1, y))
         C_Timer.After(0, function() UpdateThumb(); itemFades.Update() end) -- once the new height has settled
@@ -2189,6 +2246,12 @@ local function Build()
         pending = nil
         if frame:IsShown() then Render() end
     end
+    frame.usable:SetScript("OnClick", function(self)
+        ns.charDB.usableOnly = not self.On() or nil
+        self.Tint()
+        self.onClick(self)
+        Refilter()
+    end)
     local function ScheduleRefilter(delay)
         if not pending then
             pending = true
@@ -2262,6 +2325,9 @@ local function Build()
         frame.gear:SetShown(not compact)
         frame.gear:ClearAllPoints()
         frame.gear:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", itemX + ItemWidth(), PAD)
+        frame.usable:SetShown(not compact and myClassFile ~= nil)
+        frame.usable:ClearAllPoints()
+        frame.usable:SetPoint("RIGHT", frame.gear, "LEFT", -GAP, 0)
         if compact then frame.settings:Hide() end
         if frame.settings:IsShown() then frame.settings.Open() end
         -- "All levels" filters the dungeon list only: it sits at the foot of
@@ -2377,6 +2443,7 @@ local function Build()
         TintCollapse(false)
         TintWish(false)
         frame.gear.Tint()
+        frame.usable.Tint()
         local widest = 0
         ns.StyleText(measure, "value", style, colors)
         for id, instance in pairs(ns.INSTANCES) do
@@ -2434,6 +2501,7 @@ local function Build()
             end
             return ids
         end,
+        usable = frame.usable, -- the class toggle (used by the tests)
         -- Switch category, as the menu does (used by the tests).
         SwitchCategory = function(key) SwitchCategory(key) end,
         -- Fill the search box (used by the tests).

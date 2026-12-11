@@ -147,6 +147,10 @@ return {
     -- Read 2026-12-10, the day after it opened: the bosses Wowhead had a page
     -- for (its boss links are in achievement=64019, Conqueror of the Wilds).
     -- The rest, and all of The Barrow Deeps, had none yet.
+    -- AtlasLoot 1.6.6 no longer gives her display; it's her Classic one.
+    ["Onyxia's Lair"] = {
+        ["Onyxia"] = { display = 8570, npc = 10184, source = "wowhead.com/forever/npc=10184" },
+    },
     ["Hyjal Summit"] = {
         ["Bandalar"] = { display = 136071, npc = 249790, source = "wowhead.com/forever/npc=249790" },
         ["Old Gloomlurker"] = { display = 140148, npc = 250070, source = "wowhead.com/forever/npc=250070" },
@@ -162,6 +166,8 @@ return {
         ["Kathris the Haunted"] = { display = 136184, npc = 250077, source = "wowhead.com/forever/npc=250077" },
         ["Anara Chillwind"] = { display = 136065, npc = 249787, source = "wowhead.com/forever/npc=249787" },
         ["Tracker Stillwind"] = { display = 136167, npc = 250074, source = "wowhead.com/forever/npc=250074" },
+        -- The three as one: Vaelorian's portrait, the one you loot.
+        ["Time-Lost Battalion"] = { display = 136165, npc = 250081, source = "wowhead.com/forever/npc=250081" },
         -- The Wild King's page is under his name, Valdrus Blackthorne.
         ["The Wild King"] = { display = 136172, npc = 250079, source = "wowhead.com/forever/npc=250079" },
     },
@@ -174,5 +180,6 @@ return {
         ["Elder Tangleclaw"] = { display = 145087, npc = 259904, source = "wowhead.com/forever/npc=259904" },
         ["Well of Sorrow"] = { display = 144287, npc = 259866, source = "wowhead.com/forever/npc=259866" },
         ["Sonya Darkhallow"] = { display = 142071, npc = 259912, source = "wowhead.com/forever/npc=259912" },
+        ["Del'lynar Songwood"] = { display = 142070, npc = 259911, source = "wowhead.com/forever/npc=259911" }, -- 2026-12-11
     },
 }
