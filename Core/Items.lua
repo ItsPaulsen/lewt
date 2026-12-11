@@ -132,8 +132,9 @@ end
 -- What an item's equip lines are for: spell damage, healing, spell hit or
 -- crit ("Increases damage and healing done by magical spells and
 -- effects", "Improves your chance to hit with spells"); or Defense
--- ("Increased Defense +7"). Read from the game's tooltip data once it has
--- the item; nil until then.
+-- ("Increased Defense +7"). Read from the game's item stats (any
+-- language) and its tooltip text (English) once it has the item; nil
+-- until then.
 local NO_SPELLS = { HUNTER = true, ROGUE = true, WARRIOR = true } -- never pick spell gear
 local NO_DEFENSE = { HUNTER = true, ROGUE = true } -- nor tanking gear
 -- Shamans fight with two-handers: a one-hander is a caster's or a healer's,
@@ -148,10 +149,29 @@ local gearLines = {}
 local function GearLines(itemID)
     if gearLines[itemID] then return gearLines[itemID] end
     if not GetItemInfo(itemID) then return nil end -- its lines aren't in yet
+    local found = {}
+    -- The game's own stats first: fixed keys, the same in every language
+    -- ("ITEM_MOD_SPELL_DAMAGE_DONE_SHORT", "ITEM_MOD_DEFENSE_SKILL_RATING").
+    local Stats = (C_Item and C_Item.GetItemStats) or GetItemStats
+    local okStats, stats = pcall(Stats or error, "item:" .. itemID)
+    if okStats and type(stats) == "table" then
+        for stat in pairs(stats) do
+            local key = tostring(stat)
+            if key:find("SPELL", 1, true) or key:find("HEALING", 1, true) or key:find("_DAMAGE_DONE", 1, true) then
+                found.spell = true
+            end
+            if key:find("DEFENSE", 1, true) then found.defense = true end
+        end
+    end
+    -- Then the equip lines, in English: where the game doesn't count a
+    -- bonus as a stat ("Increases damage and healing done by magical
+    -- spells and effects").
     local Get = C_TooltipInfo and C_TooltipInfo.GetItemByID
     local ok, data = pcall(Get or error, itemID)
-    if not ok or not data or not data.lines or #data.lines == 0 then return nil end
-    local found = {}
+    if not ok or not data or not data.lines or #data.lines == 0 then
+        if okStats and type(stats) == "table" then gearLines[itemID] = found return found end
+        return nil
+    end
     for _, line in ipairs(data.lines) do
         local text = ns.Plain(line.leftText)
         text = type(text) == "string" and text:lower()

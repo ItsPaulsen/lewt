@@ -92,6 +92,7 @@ C_Item = {
             [16939] = { "Armor", "Leather", "INVTYPE_HEAD", 4, 2 },
             [90001] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a plain mace
             [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
+            [90003] = { "Armor", "Leather", "INVTYPE_CHEST", 4, 2 }, -- healing leather, stats only
         }
         local k = known[id]
         if not k then return id end
@@ -825,6 +826,15 @@ C_Item.RequestLoadItemDataByID(90001); C_Item.RequestLoadItemDataByID(90002)
 Check(not ns.UsableBy(90001, "SHAMAN") and ns.UsableBy(90002, "SHAMAN"),
     "a shaman's one-hander is a caster's: a plain mace goes, a healing one stays")
 Check(ns.UsableBy(90001, "PALADIN"), "a plain one-hand mace is still a paladin's")
+-- Another language: no English lines, but the game's stats name the bonus.
+C_TooltipInfo = nil
+C_Item.GetItemStats = function(link)
+    if link == "item:90003" then return { ITEM_MOD_SPELL_HEALING_DONE_SHORT = 40 } end
+    return {}
+end
+C_Item.RequestLoadItemDataByID(90003)
+Check(not ns.UsableBy(90003, "ROGUE"), "spell gear is known by its stats, in any language")
+C_Item.GetItemStats = nil
 C_TooltipInfo = nil
 Check(ns.UsableBy(13502, "MAGE") and not ns.UsableBy(13502, "ROGUE"), "staves: a mage's, not a rogue's")
 Check(ns.UsableBy(7724, "WARRIOR") and not ns.UsableBy(7724, "MAGE"), "shields: a warrior's, not a mage's")

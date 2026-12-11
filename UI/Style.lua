@@ -392,8 +392,8 @@ end
 -- font size for this tooltip only: each is put back when the tooltip is
 -- cleared, so other tooltips are untouched.
 local resized = {}
-local function AddResized(text, size, r, g, b)
-    GameTooltip:AddLine(text, r, g, b)
+local function AddResized(text, size, r, g, b, wrap)
+    GameTooltip:AddLine(text, r, g, b, wrap)
     local line = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
     if not line then return end
     local font, was, flags = line:GetFont()
@@ -414,10 +414,12 @@ end
 function ns.TooltipGap(height)
     AddResized(" ", function() return height end)
 end
--- A click hint at the foot: muted, one size under the body text, so it reads
--- as help, not content.
+-- A hint at the foot: muted, one size under the body text, so it reads as
+-- help, not content. A long one wraps at the tooltip's usual width instead
+-- of stretching it ("Hides cloth, mail, plate, ...").
 function ns.TooltipHint(text)
-    AddResized(text, function(size) return size - 1 end, unpack(ns.TIP_MUTED))
+    local r, g, b = unpack(ns.TIP_MUTED)
+    AddResized(text, function(size) return size - 1 end, r, g, b, true)
 end
 
 -- The wishlist mark: a small star in the accent in a frame's top right

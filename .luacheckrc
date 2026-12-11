@@ -15,7 +15,7 @@ globals = {
 
 -- WoW API Lewt reads.
 read_globals = {
-    "C_Item", "C_AddOns", "GetAddOnMetadata", "C_Timer", "CopyTable", "CreateFrame", "GameTooltip", "ItemRefTooltip", "TooltipDataProcessor", "C_TooltipInfo", "Enum", "ShoppingTooltip1", "ShoppingTooltip2", "hooksecurefunc", "UIFrameFadeIn", "UnitIsDead", "UnitFactionGroup", "IsModifiedClick", "CLASS_ICON_TCOORDS", "C_ToyBox", "GetCursorPosition", "UNITDIESOTHER", "SELFKILLOTHER", "COMBATLOG_XPGAIN_FIRSTPERSON", "COMBATLOG_XPGAIN_FIRSTPERSON_UNNAMED", "GetNumLootItems", "GetLootSlotLink", "GetLootRollItemLink",
+    "C_Item", "C_AddOns", "GetAddOnMetadata", "C_Timer", "CopyTable", "CreateFrame", "GameTooltip", "ItemRefTooltip", "TooltipDataProcessor", "C_TooltipInfo", "GetItemStats", "Enum", "ShoppingTooltip1", "ShoppingTooltip2", "hooksecurefunc", "UIFrameFadeIn", "UnitIsDead", "UnitFactionGroup", "IsModifiedClick", "CLASS_ICON_TCOORDS", "C_ToyBox", "GetCursorPosition", "UNITDIESOTHER", "SELFKILLOTHER", "COMBATLOG_XPGAIN_FIRSTPERSON", "COMBATLOG_XPGAIN_FIRSTPERSON_UNNAMED", "GetNumLootItems", "GetLootSlotLink", "GetLootRollItemLink",
     "C_CurrencyInfo", "GetCoinTextureString", "GetInstanceInfo", "GetItemInfo", "GetMoney",
     "GetServerTime", "GetTime", "GetLocale", "GetPhysicalScreenSize", "IsInInstance", "Item", "issecretvalue",
     "SetPortraitTextureFromCreatureDisplayID", "strtrim", "UIParent",
