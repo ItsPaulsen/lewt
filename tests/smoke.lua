@@ -351,6 +351,30 @@ do
     end
     Check(mine.completedAt ~= nil, "a joined run completes once every boss is dead")
     Check(ns.db.best[36] == bestBefore, "a joined run sets no best time")
+    -- A finished run (likely an earlier copy's) isn't told to the next one in.
+    sent = {}
+    Fire("CHAT_MSG_ADDON", "Lewt", "ask:36", "PARTY", "Healer-Realm")
+    Check(#sent == 0, "a finished run isn't sent to someone coming in")
+
+    -- Stratholme: a friend's Lewt answers with its Living run, then you see
+    -- the Undead wing's mobs. Undead is a run of its own, not finished.
+    ns.charDB.run = nil
+    instance.inside, instance.id, instance.name = true, 329, "Stratholme"
+    Fire("PLAYER_ENTERING_WORLD")
+    local strat = ns.CurrentRun()
+    Fire("CHAT_MSG_ADDON", "Lewt", ("run:329:329001:%d"):format(now - 2000), "WHISPER", "Tank-Realm")
+    for index in ipairs(ns.INSTANCES[329001].bosses) do
+        Fire("CHAT_MSG_ADDON", "Lewt", ("kill:329:%d:%s"):format(now - 300, ns.KillKey(329001, index)), "WHISPER", "Tank-Realm")
+    end
+    Fire("CHAT_MSG_ADDON", "Lewt", ("kill:329:%d:%s"):format(now - 300, ns.KillKey(329002, 2)), "WHISPER", "Tank-Realm")
+    Check(strat.kills[ns.KillKey(329002, 2)] == nil, "the group's kills in another wing aren't this run's")
+    units.target = "Thuzadin Shadowcaster"
+    Fire("PLAYER_TARGET_CHANGED")
+    local undead = ns.CurrentRun()
+    Check(undead ~= strat and undead.wing == 329002, "Undead mobs after Living kills start an Undead run")
+    Check(undead.completedAt == nil and next(undead.kills) == nil and undead.startedAt == nil,
+        "the Undead run starts clean: nothing finished, no kills, its clock waits for a fight")
+    units.target = nil
     IsInGroup, IsInRaid = nil, nil
 end
 

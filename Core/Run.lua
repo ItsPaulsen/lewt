@@ -634,7 +634,8 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     end
     -- A boss of another wing than the one this run's kills settled (Undead
     -- done, back in for Living): that wing is a run of its own.
-    if hitData and hitData.parent and run.wingBy == "kill" and run.wing ~= hit[1] then
+    if hitData and hitData.parent and run.wing and run.wing ~= hit[1]
+        and (run.wingBy == "kill" or next(run.kills) or run.completedAt) then
         run = ns.NewWingRun(run, hit[1])
     end
     StartClock(run) -- a kill is a fight, should the combat event have been missed
@@ -719,7 +720,14 @@ local function SignWing(run, name)
         for _, sign in ipairs(WING_SIGNS[ns.INSTANCES[dataID].name] or {}) do
             if name:sub(1, #sign) == sign then
                 if run.wing ~= dataID then
-                    run.wing, run.wingBy = dataID, "sign"
+                    if run.wing and (next(run.kills) or run.completedAt) then
+                        -- The other wing has kills (the group's, say): this
+                        -- wing is a run of its own, its clock not started.
+                        local fresh = ns.NewWingRun(run, dataID)
+                        fresh.wingBy, fresh.startedAt = "sign", nil
+                    else
+                        run.wing, run.wingBy = dataID, "sign"
+                    end
                     ns.Fire("RUN_UPDATED")
                 end
                 return
@@ -807,6 +815,12 @@ local function Merge(run, wing, startedAt, key, at)
         run.startedAt, changed = startedAt, true
         if run.enteredAt and startedAt < run.enteredAt - JOIN_GRACE then run.joined = true end
     end
+    -- A kill in another wing than this run's isn't this run's.
+    local keyWing = key and tonumber(key:match("^(%d+):"))
+    if key and run.wing and keyWing and keyWing ~= run.wing and ns.INSTANCES[keyWing]
+        and ns.INSTANCES[keyWing].parent then
+        key = nil
+    end
     if key and at and not run.kills[key] then
         run.kills[key], changed = { at = at }, true
         if run.enteredAt and at < run.enteredAt then run.joined = true end
@@ -830,6 +844,10 @@ ns.On("CHAT_MSG_ADDON", function(prefix, message, _, sender)
     local asked = tonumber(message:match("^ask:(%d+)$"))
     if asked then
         if asked ~= run.instanceID or not (run.startedAt or next(run.kills)) then return end
+        -- A finished run is most likely an earlier copy's (several runs in a
+        -- row: a new run starts only at the next kill), or the other wing's:
+        -- nothing to tell someone coming in.
+        if run.completedAt then return end
         Send(("run:%d:%s:%d"):format(run.instanceID, run.wing or 0, run.startedAt or 0), "WHISPER", sender)
         for key, kill in pairs(run.kills) do
             Send(("kill:%d:%d:%s"):format(run.instanceID, kill.at or 0, key), "WHISPER", sender)
