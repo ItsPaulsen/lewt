@@ -1,3 +1,8 @@
+**0.14.2**
+- Joining a group whose Lewt had finished an earlier run no longer marks your run as finished.
+- In Stratholme, Dire Maul, Scarlet Monastery and Blackrock Spire, the group's kills only count in the wing you're in, and moving to the other wing starts a fresh run.
+- More loot in Hyjal Summit, The Wild King's included, and two more drops for Well of Sorrow.
+
 **0.14.1**
 - The class filter spots spell and Defense gear in every game language.
 - Long tooltip hints wrap onto a second line instead of stretching the tooltip.
