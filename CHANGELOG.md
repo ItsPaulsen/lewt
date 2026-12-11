@@ -1,3 +1,7 @@
+**0.14.1**
+- The class filter spots spell and Defense gear in every game language.
+- Long tooltip hints wrap onto a second line instead of stretching the tooltip.
+
 **0.14.0**
 - A class filter in the loot browser, beside the settings: your class icon. Turn it on to see only loot your class would use. Its tooltip says what it hides.
 - Tier tokens say what they're for: "Set token: Head · Druid, Hunter, Mage". Searching a class finds them.
