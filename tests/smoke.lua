@@ -557,6 +557,31 @@ do
     Check(run and battalion and run.kills[battalion] ~= nil, "Vaelorian dying ticks Time-Lost Battalion")
     units.nameplate4, dead.nameplate4 = nil, nil
 end
+-- The Barrow Deeps' kill events have no ID in the data yet: they tick the
+-- boss they name, not an extra.
+ns.charDB.run = nil
+instance.inside, instance.id, instance.name = true, 3052, "The Barrow Deeps"
+Fire("PLAYER_ENTERING_WORLD")
+do
+    local run = ns.CurrentRun()
+    -- (3501 is another dungeon's ID: a name here wins over it.)
+    Fire("ENCOUNTER_END", 3501, "Chillhowl", 1, 16, 1)
+    Fire("ENCOUNTER_END", 93502, "Khalith", 1, 16, 1)
+    Check(run.kills[ns.KillKey(3052, 1)] ~= nil and #run.extra == 0, "an unknown kill event ticks the boss it names")
+    Check(run.kills[ns.KillKey(3052, 3)] ~= nil, "\"Khalith\" ticks Khalith the Dreadspinner")
+    -- Corpse first, then the event: one kill, not a new run.
+    units.nameplate4, dead.nameplate4 = "Amethrax", true
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+    units.nameplate4, dead.nameplate4 = nil, nil
+    Fire("ENCOUNTER_END", 93503, "Amethrax", 1, 16, 1)
+    Check(ns.CurrentRun() == run and run.kills[ns.KillKey(3052, 5)] ~= nil, "a kill event after the corpse confirms it")
+    Fire("ENCOUNTER_END", 93509, "Someone Else", 1, 16, 1)
+    Check(#run.extra == 1, "a name no boss has stays an extra")
+    -- A run that logged them as extras before this: moved onto their bosses.
+    table.insert(run.extra, { id = 93504, at = 1, name = "Elder Tangleclaw" })
+    Fire("PLAYER_ENTERING_WORLD")
+    Check(run.kills[ns.KillKey(3052, 2)] ~= nil and #run.extra == 1, "logged extras move onto their bosses")
+end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"
 

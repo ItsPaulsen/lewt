@@ -559,7 +559,7 @@ ns.INSTANCES = {
             { name = "Tracker Stillwind", display = 136167 },
             { name = "Council of Thorns", diesAs = { "Elder Sendariel" }, display = 136168 },
             { name = "Nythus the Dreambound", display = 137726 },
-            { name = "The Wild King", display = 136172 },
+            { name = "The Wild King", diesAs = { "Valdrus Blackthorne" }, display = 136172 },
         },
     },
     [249] = {

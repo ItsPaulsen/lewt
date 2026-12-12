@@ -510,7 +510,8 @@ local function KilledByName(run, name)
                     local key = ns.KillKey(dataID, index)
                     if not run.kills[key] then
                         if not run.startedAt then run.startedAt = Now() end
-                        run.kills[key] = { at = Now() }
+                        -- named: a kill event that comes after confirms it, not a reset
+                        run.kills[key] = { at = Now(), named = true }
                         ns.Fire("RUN_UPDATED")
                     end
                     return
@@ -593,6 +594,52 @@ function CheckComplete(run)
     end
 end
 
+-- A kill event the data has no ID for yet (a raid newer than the client's
+-- files: The Barrow Deeps): the boss of this run's instance it names, if
+-- one without a kill event of its own has that name. "Khalith" finds
+-- "Khalith the Dreadspinner", and the other way round.
+local function Folded(name)
+    return (name:lower():gsub("^the ", ""))
+end
+local function SameBoss(a, b)
+    a, b = Folded(a), Folded(b)
+    if #a > #b then a, b = b, a end
+    return a == b or (#a >= 4 and b:sub(1, #a + 1) == a .. " ")
+end
+local function HitByName(run, encounterName)
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
+    if not data or not encounterName then return end
+    for index, boss in ipairs(data.bosses) do
+        if not ns.IsTracked(boss) and not boss.parts then
+            local names = DeathNames(boss)
+            table.insert(names, 1, boss.name)
+            for _, name in ipairs(names) do
+                if SameBoss(name, encounterName) then return { dataID, { index } } end
+            end
+        end
+    end
+end
+
+-- Extras a run logged before Lewt knew them by name: onto their bosses.
+local function AdoptExtras(run)
+    if not run or not run.extra or #run.extra == 0 then return end
+    local kept = {}
+    for _, kill in ipairs(run.extra) do
+        local hit = HitByName(run, kill.name)
+        local key = hit and ns.KillKey(hit[1], hit[2][1])
+        if key then
+            run.kills[key] = run.kills[key] or { at = kill.at, name = kill.name }
+        else
+            table.insert(kept, kill)
+        end
+    end
+    if #kept < #run.extra then
+        run.extra = kept
+        CheckComplete(run)
+    end
+end
+ns.On("PLAYER_ENTERING_WORLD", function() AdoptExtras(ns.charDB and ns.charDB.run) end)
+
 ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     encounterID, encounterName, success = Plain(encounterID), Plain(encounterName), Plain(success)
     local run = ns.CurrentRun()
@@ -600,7 +647,13 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
     -- Not a boss on Forever (an event left over from another version)
     if ns.IGNORED_ENCOUNTERS and ns.IGNORED_ENCOUNTERS[encounterID] then return end
 
+    -- An ID the data knows for another instance than this one, or none: the
+    -- boss it names here, if any.
     local hit = ns.ENCOUNTER_INDEX[encounterID]
+    local known = hit and ns.INSTANCES[hit[1]]
+    if not (known and (known.parent or hit[1]) == run.instanceID) then
+        hit = HitByName(run, encounterName) or hit
+    end
     local hitData = hit and ns.INSTANCES[hit[1]]
 
     -- A boss this run already has dead can only die again in a fresh copy of
@@ -621,7 +674,10 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
                     if named and named[part] then named[part] = nil else again = true end
                 end
             else
-                again = again or run.kills[key] ~= nil
+                -- Ticked from its corpse or death line first: this event
+                -- confirms it.
+                local kill = run.kills[key]
+                if kill and kill.named then kill.named = nil else again = again or kill ~= nil end
             end
         end
     else

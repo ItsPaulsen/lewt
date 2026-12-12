@@ -369,8 +369,10 @@ local function IsBoss(entry)
     if IsSummon(entry) then return true end
     if entry.ExtraList or entry.IgnoreAsSource then return false end
     local key = Key(entry.name)
-    -- Trash lists and AtlasLoot's "loot coming soon" placeholders aren't bosses.
-    return not key:find("trash") and not key:find("lootwillbeupdated")
+    -- Trash lists, AtlasLoot's "loot coming soon" placeholders and its list
+    -- of drops not yet placed on a boss ("UNCONFIRMED WICH BOSS DROPS THIS",
+    -- 1.6.7) aren't bosses.
+    return not key:find("trash") and not key:find("lootwillbeupdated") and not key:find("unconfirmed")
 end
 
 -- Several AtlasLoot entries can be one game instance: Scarlet Monastery's
@@ -649,11 +651,14 @@ local EXTRA_LOOT = {
         -- item's "Dropped by", and the boss pages that had come up by then.
         ["Ancient of Decay"] = { 278271, 279486, 272403, 278216, 278217, 278236, 278237, 278238, 278239, 278240, 278247, 278248, 278250, 278251, 278253, 278270, 278511, 279484, 279485, 278497 },
         ["Kathris the Haunted"] = { 278229, 278445, 278453, 278474, 278505 },
-        ["Anara Chillwind"] = { 278221, 278300, 278301, 278307, 278310, 278311, 278524, 278538 },
+        ["Anara Chillwind"] = { 278221, 278300, 278301, 278307, 278310, 278311, 278524, 278538, 279487 },
         ["Tracker Stillwind"] = { 278412, 278390, 16665, 278389, 278410 },
         ["Nythus the Dreambound"] = { 278394, 278405, 278429, 278464, 278473, 278475 },
         ["The Wild King"] = { 278477, 280213, 278427, 278481, 279482, 280207, 291869 },
-        ["Council of Thorns"] = { 278443, 278456 }, -- Elder Sendariel's, one of the council
+        -- Council of Thorns: Elder Sendariel, Lady Starsong (250083) and Mave
+        -- Whisperwind (250085); 2026-12-12 their pages placed four of
+        -- AtlasLoot 1.6.7's unplaced drops on them, and one on Anara.
+        ["Council of Thorns"] = { 278443, 278456, 278407, 278409, 278447, 278457 }, -- Elder Sendariel's, one of the council
         -- Topped up that evening from every boss page (the drops above
         -- each boss's own line too).
         ["Gharalis the Abyssal"] = { 278545, 279492 },
@@ -725,6 +730,8 @@ local DIES_AS = {
     -- Hyjal Summit: Vaelorian, Basaltus and Astraea; Vaelorian holds the
     -- loot (the user's run, 2026-12-11; his Wowhead page has the drops).
     ["Time-Lost Battalion"] = { "Vaelorian" },
+    -- Hyjal Summit: The Wild King is Valdrus Blackthorne (his Wowhead page).
+    ["The Wild King"] = { "Valdrus Blackthorne" },
     -- Hyjal Summit: Elder Sendariel's Wowhead page holds the council's loot.
     ["Council of Thorns"] = { "Elder Sendariel" },
 }
