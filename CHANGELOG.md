@@ -1,3 +1,8 @@
+**0.14.3**
+- Boss kills in The Barrow Deeps tick off the right boss, instead of showing as extra letters. Ones already logged move onto their bosses after /rl.
+- The Wild King ticks off when Valdrus Blackthorne dies.
+- More loot in Hyjal Summit: Council of Thorns, Tracker Stillwind, Time-Lost Battalion and Anara Chillwind.
+
 **0.14.2**
 - Joining a group whose Lewt had finished an earlier run no longer marks your run as finished.
 - In Stratholme, Dire Maul, Scarlet Monastery and Blackrock Spire, the group's kills only count in the wing you're in, and moving to the other wing starts a fresh run.
