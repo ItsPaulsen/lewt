@@ -1060,6 +1060,11 @@ local HIDDEN = {
     -- AtlasLoot 1.6.6 lists it under Onyxia; in 56 Forever kills Wowhead
     -- saw it drop none (2026-12-11).
     [5396] = true,   -- Key to Searing Gorge
+    -- Season of Discovery's Onyxia weapons: AtlasLoot 1.6.8 added them to
+    -- Forever's Onyxia too, but they aren't Forever loot.
+    [228166] = true, -- Key to the Kingdom
+    [228162] = true, -- Deceit
+    [228165] = true, -- Dragonslayer's Javelin
 }
 for _, instance in pairs(instances) do
     for _, boss in ipairs(instance.bosses) do
