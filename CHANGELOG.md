@@ -1,3 +1,8 @@
+**0.14.4**
+- Onyxia's Lair lists Head of Onyxia, your faction's. Click it to see the rewards it leads to.
+- Onyxia's Lair lists Key to the Kingdom, Deceit and Dragonslayer's Javelin.
+- More loot in Hyjal Summit: Elder Minderel and Council of Thorns.
+
 **0.14.3**
 - Boss kills in The Barrow Deeps tick off the right boss, instead of showing as extra letters. Ones already logged move onto their bosses after /rl.
 - The Wild King ticks off when Valdrus Blackthorne dies.
