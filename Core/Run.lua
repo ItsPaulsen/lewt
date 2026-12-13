@@ -107,6 +107,10 @@ end
 -- worth listing). Worked out once per boss; the slot is known at once, even
 -- for items the game hasn't sent yet.
 local shownLoot = {}
+-- Items each faction has its own copy of: the other faction's is left out.
+local FACTION_ITEMS = {
+    [18422] = "Horde", [18423] = "Alliance", -- Head of Onyxia
+}
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 function ns.GetLoot(instanceID, bossIndex)
     -- A PvP or Real class's kinds of items carry their items themselves.
@@ -118,12 +122,16 @@ function ns.GetLoot(instanceID, bossIndex)
     shownLoot[instanceID] = shownLoot[instanceID] or {}
     local list = shownLoot[instanceID][bossIndex]
     if not list then
+        local ok, faction = pcall(UnitFactionGroup, "player")
+        faction = ok and ns.Plain(faction) or nil
         list = {}
         for _, itemID in ipairs(raw) do
             local equipLoc = GetItemInfoInstant and select(4, GetItemInfoInstant(itemID))
-            if equipLoc ~= "INVTYPE_BODY" then table.insert(list, itemID) end
+            local other = faction and FACTION_ITEMS[itemID] and FACTION_ITEMS[itemID] ~= faction
+            if equipLoc ~= "INVTYPE_BODY" and not other then table.insert(list, itemID) end
         end
-        shownLoot[instanceID][bossIndex] = list
+        -- Kept once the faction is known (both heads show until then).
+        if faction then shownLoot[instanceID][bossIndex] = list end
     end
     return list
 end

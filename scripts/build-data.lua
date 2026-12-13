@@ -645,7 +645,7 @@ local EXTRA_LOOT = {
         ["Bandalar"] = { 278213, 278214, 278215, 278513, 18202, 278496 },
         ["Time-Lost Battalion"] = { 278254, 278266, 278520, 278539 }, -- 278539: Vaelorian's page
         ["Old Gloomlurker"] = { 278503, 278508, 278510 },
-        ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541, 278318, 278320, 278542, 278222, 278322, 278501 },
+        ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541, 278318, 278320, 278542, 278222, 278322, 278501, 278321, 278544 }, -- 2026-12-13: Snowdrift Bindings, Wildfang Chainmail
         ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546, 18203, 278272, 278273, 278277, 278278, 278294, 278295, 278296, 278547, 278298, 278537 },
         -- Checked again later that day: Wowhead's Hyjal loot guide, each
         -- item's "Dropped by", and the boss pages that had come up by then.
@@ -658,13 +658,15 @@ local EXTRA_LOOT = {
         -- Council of Thorns: Elder Sendariel, Lady Starsong (250083) and Mave
         -- Whisperwind (250085); 2026-12-12 their pages placed four of
         -- AtlasLoot 1.6.7's unplaced drops on them, and one on Anara.
-        ["Council of Thorns"] = { 278443, 278456, 278407, 278409, 278447, 278457 }, -- Elder Sendariel's, one of the council
+        ["Council of Thorns"] = { 278443, 278456, 278407, 278409, 278447, 278457, 278454 }, -- Elder Sendariel's, one of the council
         -- Topped up that evening from every boss page (the drops above
         -- each boss's own line too).
         ["Gharalis the Abyssal"] = { 278545, 279492 },
         -- 2026-12-11: each boss page again added an item or more to Ancient
         -- of Decay, Sylvestris, Kathris, Anara, Minderel, Stillwind and The
         -- Wild King (his after 2 kills).
+        -- 2026-12-13: every boss page again (Lady Starsong's Astralthorn Dagger
+        -- on Council of Thorns); nothing new on the others.
     },
     -- The Barrow Deeps, 2026-12-10: Wowhead's Barrow loot guide, each item's
     -- "Dropped by", and Amethrax's page. Each of the first bosses also drops
@@ -674,7 +676,10 @@ local EXTRA_LOOT = {
     -- Onyxia: AtlasLoot 1.6.6 left these out, but Wowhead saw each drop in
     -- 56 Forever kills (2026-12-11; the backpack 37 times).
     [249] = {
-        ["Onyxia"] = { 17067, 17966, 15410, 18705, 17962, 17963, 17964, 17965, 17969 },
+        ["Onyxia"] = { 17067, 17966, 15410, 18705, 17962, 17963, 17964, 17965, 17969,
+            -- Head of Onyxia, Horde's and Alliance's (Core/Run.lua shows
+            -- each faction its own): 84 each in 217 kills (2026-12-13).
+            18422, 18423 },
     },
     [3052] = {
         ["Chillhowl"] = { 278666, 18204, 278616, 278656, 277172, 278607, 278615 },
@@ -1060,11 +1065,6 @@ local HIDDEN = {
     -- AtlasLoot 1.6.6 lists it under Onyxia; in 56 Forever kills Wowhead
     -- saw it drop none (2026-12-11).
     [5396] = true,   -- Key to Searing Gorge
-    -- Season of Discovery's Onyxia weapons: AtlasLoot 1.6.8 added them to
-    -- Forever's Onyxia too, but they aren't Forever loot.
-    [228166] = true, -- Key to the Kingdom
-    [228162] = true, -- Deceit
-    [228165] = true, -- Dragonslayer's Javelin
 }
 for _, instance in pairs(instances) do
     for _, boss in ipairs(instance.bosses) do
