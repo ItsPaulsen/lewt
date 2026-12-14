@@ -1,4 +1,4 @@
-**Unreleased**
+**0.14.6**
 - Three Hyjal Summit bosses go by the game's names: Sylvestris and Stormwraith, Priestess of the Eclipse and The Restoration of Ala'ro.
 
 **0.14.5**
