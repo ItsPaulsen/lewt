@@ -628,12 +628,21 @@ local function HitByName(run, encounterName)
     end
 end
 
--- Extras a run logged before Lewt knew them by name: onto their bosses.
+-- A logged kill's boss in this run's instance by its event ID, now that the
+-- data knows it (Hyjal Summit's, added after the raid opened).
+local function HitByID(run, encounterID)
+    local hit = encounterID and ns.ENCOUNTER_INDEX[encounterID]
+    local data = hit and ns.INSTANCES[hit[1]]
+    if data and (data.parent or hit[1]) == run.instanceID then return hit end
+end
+
+-- Extras a run logged before Lewt knew them (by ID or by name): onto their
+-- bosses.
 local function AdoptExtras(run)
     if not run or not run.extra or #run.extra == 0 then return end
     local kept = {}
     for _, kill in ipairs(run.extra) do
-        local hit = HitByName(run, kill.name)
+        local hit = HitByID(run, kill.id) or HitByName(run, kill.name)
         local key = hit and ns.KillKey(hit[1], hit[2][1])
         if key then
             run.kills[key] = run.kills[key] or { at = kill.at, name = kill.name }

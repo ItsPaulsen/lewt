@@ -179,6 +179,41 @@ for _, row in ipairs(ReadCsv(encounterCsv)) do
         })
     end
 end
+-- Kill events the game fires that the client's tables don't list yet
+-- (raids newer than the build wago.tools has), by our boss names. The game
+-- names some differently ("Bandalar, Summit Guardian", "Sylvestris and
+-- Stormwraith"), so name matching alone missed them. IDs from BigWigs
+-- Forever's boss modules (v12.1.4, 2026-12-14). Once the client's tables
+-- list an ID, its row is kept and only renamed to ours.
+local KNOWN_ENCOUNTERS = {
+    [2981] = { -- Hyjal Summit
+        { 3337, "Bandalar" }, { 3344, "Ancient of Decay" }, { 3339, "Time-Lost Battalion" },
+        { 3340, "Sylvestris Dusksong" }, { 3338, "Old Gloomlurker" }, { 3345, "Gharalis the Abyssal" },
+        { 3346, "Kathris the Haunted" }, { 3341, "Anara Chillwind" }, -- "Priestess of the Eclipse"
+        { 3342, "Elder Minderel" }, -- "The Restoration of Ala'ro"
+        { 3343, "Tracker Stillwind" }, { 3347, "Council of Thorns" }, { 3348, "Nythus the Dreambound" },
+        { 3349, "The Wild King" },
+    },
+    [3052] = { -- The Barrow Deeps
+        { 3491, "Chillhowl" }, { 3489, "Khalith the Dreadspinner" }, { 3484, "Amethrax" },
+        { 3486, "Elder Tangleclaw" }, { 3483, "Well of Sorrow" }, { 3487, "Del'lynar Songwood" },
+        { 3485, "Ravus and Darlissa" }, { 3490, "Sonya Darkhallow" },
+    },
+}
+for mapID, list in pairs(KNOWN_ENCOUNTERS) do
+    encountersByMap[mapID] = encountersByMap[mapID] or {}
+    for order, known in ipairs(list) do
+        local row
+        for _, encounter in ipairs(encountersByMap[mapID]) do
+            if encounter.id == known[1] then row = encounter end
+        end
+        if row then
+            row.name = known[2]
+        else
+            table.insert(encountersByMap[mapID], { id = known[1], name = known[2], order = order })
+        end
+    end
+end
 for _, list in pairs(encountersByMap) do
     table.sort(list, function(a, b) return a.order < b.order or (a.order == b.order and a.id < b.id) end)
 end

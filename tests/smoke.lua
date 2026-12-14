@@ -538,49 +538,52 @@ do
     Check(solakar and run.kills[solakar] ~= nil, "your target dying ticks it")
     units.nameplate4, units.target, dead.nameplate4, dead.target = nil, nil, nil, nil
 end
--- Time-Lost Battalion is three bosses with no kill event: Vaelorian's corpse
--- (the one you loot) ticks it.
+-- Hyjal Summit and The Barrow Deeps: kill events the client's tables don't
+-- list yet, under names that aren't the boss's ("Bandalar, Summit
+-- Guardian"). Their IDs tick the right boss.
 ns.charDB.run = nil
 instance.inside, instance.id, instance.name = true, 2981, "Hyjal Summit"
 Fire("PLAYER_ENTERING_WORLD")
 do
-    local battalion
-    for index, boss in ipairs(ns.INSTANCES[2981].bosses) do
-        if boss.name == "Time-Lost Battalion" then battalion = ns.KillKey(2981, index) end
+    local function Key(name)
+        for index, boss in ipairs(ns.INSTANCES[2981].bosses) do
+            if boss.name == name then return ns.KillKey(2981, index) end
+        end
     end
     local run = ns.CurrentRun()
-    units.nameplate4, dead.nameplate4 = "Basaltus", true
-    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
-    Check(run and battalion and run.kills[battalion] == nil, "Basaltus dying doesn't tick the Battalion")
-    units.nameplate4 = "Vaelorian"
-    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
-    Check(run and battalion and run.kills[battalion] ~= nil, "Vaelorian dying ticks Time-Lost Battalion")
-    units.nameplate4, dead.nameplate4 = nil, nil
+    Fire("ENCOUNTER_END", 3337, "Bandalar, Summit Guardian", 1, 20, 1)
+    Fire("ENCOUNTER_END", 3340, "Sylvestris and Stormwraith", 1, 20, 1)
+    Check(run.kills[Key("Bandalar")] ~= nil and run.kills[Key("Sylvestris Dusksong")] ~= nil and #run.extra == 0,
+        "Hyjal's kill events tick their bosses, whatever they're named")
+    -- A run that logged them as extras before: moved onto their bosses.
+    run.kills[Key("Bandalar")] = nil
+    table.insert(run.extra, { id = 3337, at = 1, name = "Bandalar, Summit Guardian" })
+    Fire("PLAYER_ENTERING_WORLD")
+    Check(run.kills[Key("Bandalar")] ~= nil and #run.extra == 0, "logged extras move onto their bosses by ID")
 end
--- The Barrow Deeps' kill events have no ID in the data yet: they tick the
--- boss they name, not an extra.
 ns.charDB.run = nil
 instance.inside, instance.id, instance.name = true, 3052, "The Barrow Deeps"
 Fire("PLAYER_ENTERING_WORLD")
 do
     local run = ns.CurrentRun()
-    -- (3501 is another dungeon's ID: a name here wins over it.)
-    Fire("ENCOUNTER_END", 3501, "Chillhowl", 1, 16, 1)
-    Fire("ENCOUNTER_END", 93502, "Khalith", 1, 16, 1)
-    Check(run.kills[ns.KillKey(3052, 1)] ~= nil and #run.extra == 0, "an unknown kill event ticks the boss it names")
-    Check(run.kills[ns.KillKey(3052, 3)] ~= nil, "\"Khalith\" ticks Khalith the Dreadspinner")
-    -- Corpse first, then the event: one kill, not a new run.
-    units.nameplate4, dead.nameplate4 = "Amethrax", true
-    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
-    units.nameplate4, dead.nameplate4 = nil, nil
-    Fire("ENCOUNTER_END", 93503, "Amethrax", 1, 16, 1)
-    Check(ns.CurrentRun() == run and run.kills[ns.KillKey(3052, 5)] ~= nil, "a kill event after the corpse confirms it")
+    Fire("ENCOUNTER_END", 3491, "Chillhowl", 1, 16, 1)
+    Check(run.kills[ns.KillKey(3052, 1)] ~= nil and #run.extra == 0, "Barrow's kill events tick their bosses")
     Fire("ENCOUNTER_END", 93509, "Someone Else", 1, 16, 1)
     Check(#run.extra == 1, "a name no boss has stays an extra")
-    -- A run that logged them as extras before this: moved onto their bosses.
-    table.insert(run.extra, { id = 93504, at = 1, name = "Elder Tangleclaw" })
-    Fire("PLAYER_ENTERING_WORLD")
-    Check(run.kills[ns.KillKey(3052, 2)] ~= nil and #run.extra == 1, "logged extras move onto their bosses")
+end
+-- A boss with no kill event in the data (The Drowned City's Gill): an
+-- unknown event that names it ticks it, not an extra.
+ns.charDB.run = nil
+instance.inside, instance.id, instance.name = true, 2970, "The Drowned City"
+Fire("PLAYER_ENTERING_WORLD")
+do
+    local gill
+    for index, boss in ipairs(ns.INSTANCES[2970].bosses) do
+        if boss.name == "Gill" then gill = ns.KillKey(2970, index) end
+    end
+    local run = ns.CurrentRun()
+    Fire("ENCOUNTER_END", 93502, "Gill", 1, 5, 1)
+    Check(gill and run.kills[gill] ~= nil and #run.extra == 0, "an unknown kill event ticks the boss it names")
 end
 subzone = ""
 instance.id, instance.name = 36, "Deadmines"

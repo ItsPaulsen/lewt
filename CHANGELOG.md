@@ -1,3 +1,6 @@
+**Unreleased**
+- Every boss in Hyjal Summit and The Barrow Deeps ticks off when it dies, instead of showing as an extra letter. Letters from earlier kills move onto their bosses after /rl.
+
 **0.14.4**
 - Onyxia's Lair lists Head of Onyxia, your faction's. Click it to see the rewards it leads to.
 - Onyxia's Lair lists Key to the Kingdom, Deceit and Dragonslayer's Javelin.
