@@ -817,6 +817,9 @@ local function Layout()
     TintReset(reset:IsMouseOver())
     UpdateTimer()
     lootTotal:SetText(Money(run.money + run.itemValue))
+    -- A raid has no footer: its time and gold aren't what a raid is about.
+    local showFooter = not (data and data.raid)
+    for _, region in ipairs({ divider, timer, timerHit, lootTotal, footer }) do region:SetShown(showFooter) end
 
     local used = 0
     -- Lay out a grid of portraits from top (distance down from the frame's
@@ -902,8 +905,14 @@ local function Layout()
 
     -- The hairline sits a GAP under the last row and a GAP over the footer,
     -- inset to the content's edges.
+    -- With no footer (a raid), the last row ends a PAD from the bottom, as
+    -- from the sides.
     divider:SetPoints(PAD, PAD + CONTENT_W, PAD + LINE + GAP)
-    frame:SetSize(PAD + CONTENT_W + PAD, top + 1 + GAP + LINE + PAD)
+    if showFooter then
+        frame:SetSize(PAD + CONTENT_W + PAD, top + 1 + GAP + LINE + PAD)
+    else
+        frame:SetSize(PAD + CONTENT_W + PAD, top - GAP + PAD)
+    end
     -- Appearing (or back while it fades out): it fades in, as the loot
     -- window does; a redraw while shown doesn't.
     if not frame:IsShown() or ns.Fading(frame) == "out" then
