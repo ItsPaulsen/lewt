@@ -1291,6 +1291,23 @@ for _, inst in ipairs(entries) do
     end
 end
 
+-- Bosses shown under the game's name for the fight, where it isn't the
+-- creature's (2026-12-14 hotfix). Renamed last: loot, portraits and order
+-- above still go by the creature's name.
+local GAME_NAMES = {
+    ["Hyjal Summit"] = {
+        ["Sylvestris Dusksong"] = "Sylvestris and Stormwraith",
+        ["Elder Minderel"] = "The Restoration of Ala'ro",
+        ["Anara Chillwind"] = "Priestess of the Eclipse",
+    },
+}
+for _, inst in ipairs(entries) do
+    local names = GAME_NAMES[inst.name]
+    for _, boss in ipairs(names and inst.bosses or {}) do
+        boss.name = names[boss.name] or boss.name
+    end
+end
+
 local out = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "", "ns.INSTANCES = {" }
 for _, inst in ipairs(entries) do
     table.insert(out, ("    [%d] = {"):format(inst.id))

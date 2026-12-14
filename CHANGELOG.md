@@ -1,3 +1,6 @@
+**Unreleased**
+- Three Hyjal Summit bosses go by the game's names: Sylvestris and Stormwraith, Priestess of the Eclipse and The Restoration of Ala'ro.
+
 **0.14.5**
 - Every boss in Hyjal Summit and The Barrow Deeps ticks off when it dies, instead of showing as an extra letter. Letters from earlier kills move onto their bosses after /rl.
 - In a raid, the widget leaves out the run time and gold.

@@ -3,7 +3,7 @@
 --
 -- Sources: the WoW Forever client's DungeonEncounter and Map tables (via
 -- wago.tools) and AtlasLoot Forever's loot tables (GPL-2.0).
--- Client build: 1.60.1.71346
+-- Client build: 1.60.1.71427
 -- AtlasLoot: Forever 1.60.1
 
 -- [item ID] = { item IDs; 0 starts a new line; "CLASS_<CLASS>" a class icon }

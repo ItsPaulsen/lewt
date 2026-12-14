@@ -553,7 +553,7 @@ do
     local run = ns.CurrentRun()
     Fire("ENCOUNTER_END", 3337, "Bandalar, Summit Guardian", 1, 20, 1)
     Fire("ENCOUNTER_END", 3340, "Sylvestris and Stormwraith", 1, 20, 1)
-    Check(run.kills[Key("Bandalar")] ~= nil and run.kills[Key("Sylvestris Dusksong")] ~= nil and #run.extra == 0,
+    Check(run.kills[Key("Bandalar")] ~= nil and run.kills[Key("Sylvestris and Stormwraith")] ~= nil and #run.extra == 0,
         "Hyjal's kill events tick their bosses, whatever they're named")
     -- A run that logged them as extras before: moved onto their bosses.
     run.kills[Key("Bandalar")] = nil

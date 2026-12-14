@@ -3,7 +3,7 @@
 --
 -- Sources: the WoW Forever client's DungeonEncounter and Map tables (via
 -- wago.tools) and AtlasLoot Forever's loot tables (GPL-2.0).
--- Client build: 1.60.1.71346
+-- Client build: 1.60.1.71427
 -- AtlasLoot: Forever 1.60.1
 
 local _, ns = ...
@@ -550,12 +550,12 @@ ns.INSTANCES = {
             { name = "Bandalar", encounters = { 3337 }, display = 136071 },
             { name = "Ancient of Decay", encounters = { 3344 }, display = 137771 },
             { name = "Time-Lost Battalion", encounters = { 3339 }, diesAs = { "Vaelorian" }, display = 136165 },
-            { name = "Sylvestris Dusksong", encounters = { 3340 }, display = 140306 },
+            { name = "Sylvestris and Stormwraith", encounters = { 3340 }, display = 140306 },
             { name = "Old Gloomlurker", encounters = { 3338 }, display = 140148 },
             { name = "Gharalis the Abyssal", encounters = { 3345 }, display = 138177 },
             { name = "Kathris the Haunted", encounters = { 3346 }, display = 136184 },
-            { name = "Anara Chillwind", encounters = { 3341 }, display = 136065 },
-            { name = "Elder Minderel", encounters = { 3342 }, display = 138023 },
+            { name = "Priestess of the Eclipse", encounters = { 3341 }, display = 136065 },
+            { name = "The Restoration of Ala'ro", encounters = { 3342 }, display = 138023 },
             { name = "Tracker Stillwind", encounters = { 3343 }, display = 136167 },
             { name = "Council of Thorns", encounters = { 3347 }, diesAs = { "Elder Sendariel" }, display = 136168 },
             { name = "Nythus the Dreambound", encounters = { 3348 }, display = 137726 },
