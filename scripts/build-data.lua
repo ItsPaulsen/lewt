@@ -1101,11 +1101,22 @@ local HIDDEN = {
     -- saw it drop none (2026-12-11).
     [5396] = true,   -- Key to Searing Gorge
 }
+-- Items AtlasLoot lists under a boss that doesn't drop them, by instance and
+-- boss: left off that boss only (the boss that does drop them keeps them).
+local NOT_FROM = {
+    ["Hyjal Summit"] = {
+        -- AtlasLoot 1.7.0 moved them here; Wowhead saw both drop from The
+        -- Wild King (Valdrus Blackthorne) only (2026-12-15).
+        ["Council of Thorns"] = { [278481] = true, [291869] = true }, -- Final Bloom Spaulders, Wild God's Blessing
+    },
+}
 for _, instance in pairs(instances) do
+    local notFrom = NOT_FROM[instance.name] or {}
     for _, boss in ipairs(instance.bosses) do
+        local wrong = notFrom[boss.name] or {}
         local kept = {}
         for _, itemID in ipairs(boss.loot) do
-            if not HIDDEN[itemID] then table.insert(kept, itemID) end
+            if not HIDDEN[itemID] and not wrong[itemID] then table.insert(kept, itemID) end
         end
         boss.loot = kept
     end

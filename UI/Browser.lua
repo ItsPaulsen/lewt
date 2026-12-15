@@ -800,22 +800,24 @@ local function Build()
         "Scholomance", "Stratholme: Living", "Stratholme: Undead", "The Shaper's Terrace",
     }
     -- The categories the list switches between (its top header): Dungeons
-    -- (and raids), PvP, Undermine Reals. Each: its names, where its last pick
-    -- is kept, and (PvP, Reals) its list.
+    -- (and raids), Sets, PvP, Undermine Reals. Each: its names, where its
+    -- last pick is kept, and (Sets, PvP, Reals) its list.
     local CATEGORIES = {
         dungeons = { key = "dungeons", name = L.CAT_PVE, short = L.CAT_PVE_SHORT, last = "browserInstance" },
+        sets = { key = "sets", name = L.CAT_SETS, short = L.CAT_SETS, last = "browserSets", list = function() return ns.SetsOrder() end },
         pvp = { key = "pvp", name = L.PVP, short = L.PVP, last = "browserPvP", list = function() return ns.PvPOrder() end },
         reals = { key = "reals", name = L.CAT_REALS, short = L.CAT_REALS_SHORT, last = "browserReals",
             list = function() return ns.RealsOrder() end },
     }
-    CATEGORIES[1], CATEGORIES[2], CATEGORIES[3] = CATEGORIES.dungeons, CATEGORIES.pvp, CATEGORIES.reals -- menu order
+    CATEGORIES[1], CATEGORIES[2], CATEGORIES[3], CATEGORIES[4] = -- menu order
+        CATEGORIES.dungeons, CATEGORIES.sets, CATEGORIES.pvp, CATEGORIES.reals
     local function Category()
         return CATEGORIES[ns.db.category or ""] and ns.db.category or "dungeons"
     end
     -- An entry's category, by its ID.
     local function CategoryOfID(id)
         local prefix = type(id) == "string" and id:match("^(%a+):")
-        return prefix == "pvp" and "pvp" or prefix == "real" and "reals" or "dungeons"
+        return prefix == "pvp" and "pvp" or prefix == "real" and "reals" or prefix == "set" and "sets" or "dungeons"
     end
 
     local sections -- { { title, { instanceIDs } } }, dungeons in DUNGEON_ORDER, raids by level and size
@@ -883,7 +885,7 @@ local function Build()
                 end)
                 searchSections = {
                     { L.RAIDS, dungeons[2][2] }, { L.CAT_REALS, ns.RealsOrder() },
-                    { L.PVP, ns.PvPOrder() }, { L.DUNGEONS, nearest },
+                    { L.CAT_SETS, ns.SetsOrder() }, { L.PVP, ns.PvPOrder() }, { L.DUNGEONS, nearest },
                     level = level,
                 }
             end
@@ -908,15 +910,17 @@ local function Build()
         for _, section in ipairs(DungeonSections()) do
             for _, id in ipairs(section[2]) do table.insert(order, id) end
         end
+        for _, id in ipairs(ns.SetsOrder()) do table.insert(order, id) end
         for _, id in ipairs(ns.PvPOrder()) do table.insert(order, id) end
         for _, id in ipairs(ns.RealsOrder()) do table.insert(order, id) end
         local bosses = {}
         local mine = select(2, UnitClass("player"))
-        -- Under each boss, where it's from: the dungeon, the Reals' price, or
-        -- "PvP" ("PvP · Mage" for another class's).
+        -- Under each boss, where it's from: the dungeon, the Reals' price,
+        -- "PvP" ("PvP · Mage" for another class's) or "Sets" (the same).
         local function From(entry)
             if not entry.class then return entry.name end
-            return entry.class == mine and L.PVP or (L.PVP .. " · " .. entry.name)
+            local kind = entry.sets and L.CAT_SETS or L.PVP
+            return entry.class == mine and kind or (kind .. " · " .. entry.name)
         end
         for _, found in ipairs(ns.WishedBosses(order)) do
             table.insert(bosses, setmetatable({
@@ -983,12 +987,32 @@ local function Build()
     -- and other classes' gear only by its name ("satin cowl"), so "sword"
     -- or "mail" stays with your own.
     local myClass = UnitClass and select(2, UnitClass("player"))
+    -- A token (book half, quest item, tier token) also matches by the names
+    -- of the items it leads to, so searching a set piece finds its token
+    -- ("Grovekeeper Antlers" shows the helm token). Names only: "ring"
+    -- shouldn't bring up every quest that rewards one.
+    local function LeadsToMatch(itemID)
+        local more = ns.TOKENS and ns.TOKENS[itemID]
+        for _, entry in ipairs(more or {}) do
+            if type(entry) == "number" and entry ~= 0 and entry ~= itemID and Matches((GetItemInfo(entry))) then
+                return true
+            end
+        end
+        return false
+    end
     local ItemMatches
     do
         local firstEntry -- [itemID] = the first PvP entry that lists it, gathered once
         ItemMatches = function(itemID, instanceID)
             local entry = type(instanceID) == "string" and ns.Entry(instanceID)
-            if not (entry and entry.class) then return Matches(ns.ItemSearchText(itemID)) end
+            if not (entry and entry.class) then
+                return Matches(ns.ItemSearchText(itemID)) or LeadsToMatch(itemID)
+            end
+            -- Sets: each piece is in one set. Other classes' by name only.
+            if entry.sets then
+                if entry.class == myClass then return Matches(ns.ItemSearchText(itemID)) end
+                return Matches((GetItemInfo(itemID)))
+            end
             if not firstEntry then
                 firstEntry = {}
                 for _, id in ipairs(ns.PvPOrder()) do
@@ -1015,9 +1039,10 @@ local function Build()
     end
 
     local function BossMatches(instanceID, index, boss)
-        -- Another class's kinds of gear ("Armor") aren't matched by name.
+        -- Another class's kinds of gear ("Armor") aren't matched by name;
+        -- its sets are ("Grovekeeper").
         local entry = ns.Entry(instanceID)
-        local other = entry and entry.class and entry.class ~= myClass
+        local other = entry and entry.class and not entry.sets and entry.class ~= myClass
         if not other and Matches(boss.name) then return true end
         for _, itemID in ipairs(Loot(instanceID, index)) do
             if ItemMatches(itemID, instanceID) then return true end
@@ -1068,7 +1093,13 @@ local function Build()
                 end
             end
         end
-        for _, ids2 in ipairs({ ns.PvPOrder(), ns.RealsOrder() }) do
+        -- What tokens lead to, so search finds a token by its pieces.
+        for _, more in pairs(ns.TOKENS or {}) do
+            for _, itemID in ipairs(more) do
+                if type(itemID) == "number" and itemID ~= 0 and not GetItemInfo(itemID) then table.insert(ids, itemID) end
+            end
+        end
+        for _, ids2 in ipairs({ ns.SetsOrder(), ns.PvPOrder(), ns.RealsOrder() }) do
             for _, id in ipairs(ids2) do
                 for _, kind in ipairs(ns.Entry(id).bosses) do
                     for _, itemID in ipairs(kind.loot) do
@@ -1484,6 +1515,21 @@ local function Build()
         return row
     end
 
+    -- Headers over a class's sets in Sets ("Tier 1", "Tier 0.5"): the
+    -- sidebar's section headers, accent and a row tall, their text where
+    -- the rows' content starts (the portraits' edge).
+    local bossHeaders = {}
+    local function BossHeader(i)
+        if not bossHeaders[i] then
+            local header = bossList:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            header:SetHeight(ROW_H)
+            header:SetJustifyH("LEFT")
+            header:SetWordWrap(false)
+            bossHeaders[i] = header
+        end
+        return bossHeaders[i]
+    end
+
     local function RenderBosses()
         local instance = Inst(selected)
         heading:SetText(instance and instance.name or (selected == WISH and L.WISHLIST) or "")
@@ -1502,6 +1548,7 @@ local function Build()
         selectedBoss = nil
         if not instance then
             for _, row in ipairs(bossRows) do row:Hide() end
+            for _, header in ipairs(bossHeaders) do header:Hide() end
             bossList:SetHeight(1)
             return
         end
@@ -1544,9 +1591,25 @@ local function Build()
         shown = bosses
 
         local y, selectedY = 0, nil
+        local headerIndex, tier = 0, nil
         for i, index in ipairs(shown) do
             if i == firstSummon then y = y + GROUP_GAP end
             local boss, row = instance.bosses[index], BossRow(i)
+            -- Sets: a header where a tier starts, the sidebar's gap before
+            -- the next one.
+            if instance.sets and boss.tier ~= tier then
+                if tier then y = y + GAP end
+                tier = boss.tier
+                headerIndex = headerIndex + 1
+                local header = BossHeader(headerIndex)
+                ns.StyleText(header, "title", style, colors)
+                header:SetText(tier)
+                header:ClearAllPoints()
+                header:SetPoint("TOPLEFT", ROW_INSET, -y)
+                header:SetPoint("RIGHT", -ROW_INSET, 0)
+                header:Show()
+                y = y + ROW_H
+            end
             row.index = index
             ns.StyleText(row.name, "value", style, colors)
             if row.tagIsText then ns.StyleText(row.tag, "label", style, colors) end
@@ -1610,6 +1673,7 @@ local function Build()
             y = y + rowH
         end
         for i = #shown + 1, #bossRows do bossRows[i]:Hide() end
+        for i = headerIndex + 1, #bossHeaders do bossHeaders[i]:Hide() end
         bossList:SetHeight(math.max(1, y))
         C_Timer.After(0, bossFades.Update) -- once the new height has settled
 
@@ -1676,6 +1740,9 @@ local function Build()
         drawer.row, drawer.itemID = row, row.itemID
         drawer.applyChrome(style, nil, style.windowBg) -- the panels' black border
         local x, y, width, used = 0, 0, 0, 0
+        -- Searching for what the token leads to: the items that match stay
+        -- bright, the rest fade back, as the filter's off icon does.
+        local leadsTo = query ~= "" and LeadsToMatch(row.itemID)
         for _, entry in ipairs(DrawerEntries(row.itemID) or {}) do
             if entry == 0 then
                 if x > 0 then x, y = 0, y + DRAWER_ICON + DRAWER_GAP end
@@ -1706,6 +1773,8 @@ local function Build()
                 b.icon:SetPoint("BOTTOMRIGHT", -px, px)
                 b:ClearAllPoints()
                 b:SetPoint("TOPLEFT", DRAWER_PAD + x, -(DRAWER_PAD + y))
+                local lit = not leadsTo or class or (b.itemID and Matches((GetItemInfo(b.itemID)))) -- class icons are labels
+                b:SetAlpha(lit and 1 or 0.55)
                 b:Show()
                 x = x + DRAWER_ICON + DRAWER_GAP
                 width = math.max(width, x - DRAWER_GAP)
@@ -1978,7 +2047,7 @@ local function Build()
         -- Tannin; The Beast: its book with the quest items).
         -- While searching, only the items that match show, unless the
         -- instance or boss itself is what matched (then all its loot).
-        local otherClass = instance and instance.class and instance.class ~= myClass
+        local otherClass = instance and instance.class and not instance.sets and instance.class ~= myClass
         local allLit = query == "" or NameMatches(instance) or (boss and not otherClass and Matches(boss.name))
         local usableOnly = frame.usable.On()
         local hiddenByClass = 0
@@ -2111,7 +2180,8 @@ local function Build()
                 row.name:SetText("")
             end
             row:EnableMouse(name ~= nil)
-            row.slot:SetText(SlotText(itemID))
+            -- A set piece: its slot and the boss that drops what makes it.
+            row.slot:SetText(boss and boss.madeFrom and ns.SetPieceLine(boss, itemID) or SlotText(itemID))
 
             -- The border shows the item's quality, grey and white included. White
             -- (common) is at 60%, so the plainest items don't outshine the rest.
@@ -2450,7 +2520,7 @@ local function Build()
             measure:SetText(ShortName(id, instance))
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end
-        for _, id in ipairs(ns.PvPOrder()) do
+        for _, id in ipairs(ns.PvPOrder()) do -- Sets lists the same classes
             measure:SetText(ShortName(id, ns.Entry(id)))
             widest = math.max(widest, measure:GetStringWidth() or 0)
         end

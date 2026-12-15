@@ -21,12 +21,14 @@ Data\PvP.lua
 Data\PvPRanks.lua
 Data\PvPBattlegrounds.lua
 Data\Reals.lua
+Data\Sets.lua
 Core\Run.lua
 Core\Items.lua
 Core\Wishlist.lua
 Core\Sources.lua
 Core\PvP.lua
 Core\Reals.lua
+Core\Sets.lua
 Core\Portraits.lua
 Core\Sample.lua
 UI\Style.lua

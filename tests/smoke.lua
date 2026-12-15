@@ -93,6 +93,7 @@ C_Item = {
             [90001] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a plain mace
             [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
             [90003] = { "Armor", "Leather", "INVTYPE_CHEST", 4, 2 }, -- healing leather, stats only
+            [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
         }
         local k = known[id]
         if not k then return id end
@@ -1004,6 +1005,12 @@ do -- the PvP category lists the classes, then back to the dungeons
     for _, id in ipairs(ns.Browser.Listed()) do found = found or id == 36 end
     Check(found, "searching from PvP finds Deadmines' Rhahk'Zor")
     ns.Browser.Search("")
+    local okSets, errSets = pcall(ns.Browser.SwitchCategory, "sets")
+    Check(okSets, "switching to Sets draws the window: " .. tostring(errSets))
+    local sets = ns.Browser.Listed()
+    Check(#sets == 9 and tostring(sets[1]):sub(1, 4) == "set:", "the Sets category lists the classes")
+    local okDruid, errDruid = pcall(ns.Browser.Toggle, "set:DRUID")
+    Check(okDruid, "a class's sets draw, tier headers and all: " .. tostring(errDruid))
     local okReals, errReals = pcall(ns.Browser.SwitchCategory, "reals")
     Check(okReals and #ns.Browser.Listed() >= 4, "the Reals category lists the prices: " .. tostring(errReals))
     local dearest = ns.Entry(ns.RealsOrder()[1])
@@ -1163,6 +1170,39 @@ Fire("ENCOUNTER_END", 2798, "Postmaster Malown", 1, 5, 1)
 Check(ns.RealPending() ~= nil, "Postmaster Malown, optional, still drops a Real")
 instance.inside = false
 Fire("PLAYER_ENTERING_WORLD")
+
+-- Sets: one entry per class, yours first, newest tier first; a piece's
+-- line names its slot and the boss; starring it stars the token's boss.
+INVTYPE_HEAD = "Head"
+do
+    local order = ns.SetsOrder()
+    Check(#order == 9 and order[1] == "set:MAGE", "Sets lists the classes, yours first: " .. tostring(order[1]))
+    local druid = ns.Entry("set:DRUID")
+    Check(druid and #druid.bosses == 8, "a druid has four Tier 1 and four Tier 0.5 sets")
+    Check(druid and druid.bosses[1].tier == "Tier 1" and druid.bosses[5].tier == "Tier 0.5", "the newest tier first")
+    Check(druid and druid.bosses[1].sub == "Balance", "a set says its role")
+    local mage = ns.Entry("set:MAGE")
+    local crown = mage and mage.bosses[1]
+    Check(crown and crown.sub == nil, "a class with one set a tier has no role line")
+    Check(crown and ns.SetPieceLine(crown, 280455) == "Head · Onyxia", "a piece names its slot and boss: "
+        .. tostring(crown and ns.SetPieceLine(crown, 280455)))
+    local ony, onyIndex
+    for id, inst in pairs(ns.INSTANCES) do
+        if inst.name == "Onyxia's Lair" then ony = id end
+    end
+    for i, boss in ipairs(ony and ns.INSTANCES[ony].bosses or {}) do
+        if boss.name == "Onyxia" then onyIndex = i end
+    end
+    Check(not ns.BossMarked(ony, onyIndex), "Onyxia has no star before")
+    ns.ToggleWish(280455)
+    Check(ns.IsNeededWish(279031), "a starred piece counts its token")
+    Check(ns.BossMarked(ony, onyIndex), "a starred piece stars its token's boss")
+    ns.ToggleWish(279031)
+    Check(ns.BossMarked(ony, onyIndex), "piece and token both starred: still one star")
+    ns.ToggleWish(279031)
+    ns.ToggleWish(280455)
+    Check(not ns.IsNeededWish(279031), "unstarring the piece stops counting the token")
+end
 
 -- Preview: with the browser open outside an instance, the widget shows a
 -- sample run; closing the browser ends it.

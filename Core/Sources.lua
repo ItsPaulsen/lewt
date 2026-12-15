@@ -38,6 +38,12 @@ local function BossName(dataID, bossIndex, itemID)
     return boss.from and boss.from[itemID] or boss.name
 end
 
+-- The boss that drops an item, by name (its first, where several do).
+function ns.DropBoss(itemID)
+    local source = Index()[itemID]
+    return source and BossName(source[1][1], source[1][2], itemID)
+end
+
 -- Whether the tooltip already names one of the item's bosses (another
 -- addon's source line), below the item's own name.
 local function AlreadyNamed(tooltip, itemID)

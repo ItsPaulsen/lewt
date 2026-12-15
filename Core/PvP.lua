@@ -247,9 +247,11 @@ function ns.PvPOrder()
     return sorted
 end
 
--- A loot window entry: a dungeon or raid (ns.INSTANCES), or a PvP class.
+-- A loot window entry: a dungeon or raid (ns.INSTANCES), a PvP or Sets
+-- class, or a Reals price.
 function ns.Entry(id)
     if type(id) == "string" and id:sub(1, 5) == "real:" then return ns.RealEntry and ns.RealEntry(id) end
+    if type(id) == "string" and id:sub(1, 4) == "set:" then return ns.SetEntry and ns.SetEntry(id) end
     if type(id) == "string" and id:sub(1, 4) == "pvp:" then
         if not entries then Build() end
         return entries[id]

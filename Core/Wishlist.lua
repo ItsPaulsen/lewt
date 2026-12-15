@@ -32,9 +32,17 @@ function ns.HasItem(itemID)
     return (Count and Count(itemID, true) or 0) > 0
 end
 
--- Starred and not had yet: what still counts (the widget's markers).
+-- Starred and not had yet: what still counts (the widget's markers). What
+-- drops to make a starred set piece counts too (its token, its Tier 0
+-- piece), while you don't have the piece: its boss gets the star, its drop
+-- the usual notice.
 function ns.IsNeededWish(itemID)
-    return ns.IsWished(itemID) and not ns.HasItem(itemID)
+    if not itemID or ns.HasItem(itemID) then return false end
+    if ns.IsWished(itemID) then return true end
+    for _, piece in ipairs(ns.PiecesMadeFrom and ns.PiecesMadeFrom(itemID) or {}) do
+        if ns.IsWished(piece) and not ns.HasItem(piece) then return true end
+    end
+    return false
 end
 
 -- Getting or losing gear redraws the ticks and markers.
