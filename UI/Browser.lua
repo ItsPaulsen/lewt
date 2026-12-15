@@ -941,7 +941,7 @@ local function Build()
             local boss = wish and wish.bosses[index]
             local items = {}
             for _, itemID in ipairs(boss and boss.items or {}) do
-                if ns.IsWished(itemID) then table.insert(items, itemID) end
+                if ns.IsStarred(itemID) then table.insert(items, itemID) end -- a token for a starred piece too
             end
             return items
         end
@@ -1066,6 +1066,9 @@ local function Build()
     local function InstanceMatches(id)
         local instance = Inst(id)
         if not instance then return false end
+        -- The class filter on: Sets and PvP list your class only (another's
+        -- sets would all be "Nothing for", its PvP only what yours has).
+        if instance.class and instance.class ~= myClass and frame.usable.On() then return false end
         if query == "" then
             if instance.pvp then return true end
             -- Without a search, the list keeps to your level unless "All
@@ -1829,7 +1832,7 @@ local function Build()
     -- still be taken off the list by clicking it).
     local STAR_SIZE = 14
     local function UpdateStar(row)
-        local wished = ns.IsWished(row.itemID)
+        local wished = ns.IsStarred(row.itemID)
         local hovered = row:IsMouseOver()
         local had = ns.HasItem(row.itemID)
         row.star:EnableMouse(not had or wished)
@@ -1899,7 +1902,7 @@ local function Build()
             UpdateStar(parent)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if ns.HasItem(parent.itemID) then ns.TooltipTitle(L.HAVE_IT) end
-            ns.TooltipHint(ns.IsWished(parent.itemID) and L.WISH_REMOVE or L.WISH_ADD)
+            ns.TooltipHint(ns.IsStarred(parent.itemID) and L.WISH_REMOVE or L.WISH_ADD)
             GameTooltip:Show()
         end)
         row.star:SetScript("OnLeave", function(self)
@@ -2064,7 +2067,9 @@ local function Build()
         for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             order[itemID] = position
             if Listed(itemID) then
-                local group = ns.ItemGroup(itemID)
+                -- A set (Sets): one list head to feet, as the data has it;
+                -- blue and epic pieces mixed, no gaps.
+                local group = boss.madeFrom and 1 or ns.ItemGroup(itemID)
                 table.insert(groups[group], itemID)
             end
         end
@@ -2101,7 +2106,7 @@ local function Build()
         end
         -- Each group in Lewt's order: gear by slot, extras bags first
         -- (ns.SortGroup).
-        if not from then
+        if not from and not (boss and boss.madeFrom) then
             for g = 1, 6 do ns.SortGroup(groups[g], g, order) end
         end
         -- In the wishlist, gear you have goes last, a group of its own (so

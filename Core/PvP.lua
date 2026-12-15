@@ -13,15 +13,9 @@ local ARMOR_OF = {
 }
 local ARMOR_SUBCLASS = { Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
 
--- Each kind's round avatar: a set, its spec's icon (a class with one set a
--- tier: the class's icon); armour, a chest piece; weapons, an axe or sword;
--- a battleground, its Mark of Honor; mounts, your faction's war mount.
-local SPEC_ICON = {
-    Sanctuary = "Ability_Racial_BearForm", Wildhide = "Spell_Nature_StarFall", Refuge = "Spell_Nature_HealingTouch",
-    Earthshaker = "Spell_Nature_Lightning", Thunderfist = "Spell_Nature_LightningShield", Wartide = "Spell_Nature_MagicImmunity",
-    Aegis = "Spell_Holy_HolyBolt", Vindication = "Spell_Holy_AuraOfLight",
-    Raiment = "Spell_Holy_Renew", Investiture = "Spell_Shadow_ShadowWordPain",
-}
+-- Each kind's round avatar: a set, its helm (its own look, as in Sets);
+-- weapons, an axe or sword; a battleground, its Mark of Honor; mounts,
+-- your faction's war mount.
 local MARK = { ["Warsong Gulch"] = 20558, ["Arathi Basin"] = 20559, ["Alterac Valley"] = 20560 }
 local MOUNT = { Alliance = 18242, Horde = 18246 } -- Reins of the Black War Tiger, Whistle of the Black War Raptor
 
@@ -158,7 +152,7 @@ local function Build()
         end
         -- One row per set (its two tiers together): the epic pieces by the
         -- rank their seal needs, highest first, then the rare ones. A class
-        -- with several sets a tier gets one per spec, with the spec's icon.
+        -- with several sets a tier gets one per spec.
         local ids = pvp.sets[class] and pvp.sets[class][side] or {}
         local words, items = {}, {}
         for _, setID in ipairs(ids) do
@@ -178,11 +172,10 @@ local function Build()
         local several = #words > 1
         for _, word in ipairs(words) do
             local spec = several and SPEC[word]
-            local art = several and SPEC_ICON[word] and { texture = "Interface\\Icons\\" .. SPEC_ICON[word] }
-                or { class = class }
             local list, from = ByRank(items[word])
             LabelTheRest(list, from)
-            Add(spec and L.PVP_SPEC_SET:format(L[spec]) or L.PVP_CLASS_SET, list, nil, nil, from, art)
+            local helm = Pick(list, function(equipLoc) return equipLoc == "INVTYPE_HEAD" end)
+            Add(spec and L.PVP_SPEC_SET:format(L[spec]) or L.PVP_CLASS_SET, list, helm, nil, from)
         end
         -- Weapons: the Swords skill's icon.
         -- Every one needs the top rank.

@@ -6,26 +6,14 @@
 local _, ns = ...
 local L = ns.L
 
--- A set's round avatar: its role's icon, as PvP's sets; a class with one
--- set a tier, the class's icon.
-local ROLE_ICON = {
-    DRUID = { SPEC_BALANCE = "Spell_Nature_StarFall", SPEC_FERAL = "Ability_Druid_CatForm",
-        SPEC_FERAL_TANK = "Ability_Racial_BearForm", SPEC_RESTORATION = "Spell_Nature_HealingTouch" },
-    PALADIN = { SPEC_HOLY = "Spell_Holy_HolyBolt", SPEC_PROTECTION = "Spell_Holy_DevotionAura",
-        SPEC_RETRIBUTION = "Spell_Holy_AuraOfLight" },
-    PRIEST = { SPEC_HEALING = "Spell_Holy_Renew", SPEC_SHADOW = "Spell_Shadow_ShadowWordPain" },
-    SHAMAN = { SPEC_ELEMENTAL = "Spell_Nature_Lightning", SPEC_ENHANCEMENT = "Spell_Nature_LightningShield",
-        SPEC_RESTORATION = "Spell_Nature_MagicImmunity" },
-    WARRIOR = { SPEC_ARMS_FURY = "Ability_Warrior_InnerRage", SPEC_PROTECTION = "Ability_Warrior_DefensiveStance" },
-}
-
 local CLASS_ORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
 
 local entries, order
 local madeFrom -- [what drops] = { pieces made from it }
+local sourceOf -- [piece] = what drops to make it
 
 local function Build()
-    entries, order, madeFrom = {}, {}, {}
+    entries, order, madeFrom, sourceOf = {}, {}, {}, {}
     local names = LOCALIZED_CLASS_NAMES_MALE
     for _, class in ipairs(CLASS_ORDER) do
         local sets = ns.SETS and ns.SETS[class]
@@ -37,16 +25,16 @@ local function Build()
                     local itemID, source = piece[1], piece[2]
                     table.insert(loot, itemID)
                     if source then
-                        from[itemID] = source
+                        from[itemID], sourceOf[itemID] = source, source
                         madeFrom[source] = madeFrom[source] or {}
                         table.insert(madeFrom[source], itemID)
                     end
                 end
-                local icon = set.role and ROLE_ICON[class] and ROLE_ICON[class][set.role]
+                -- Its round avatar: the set's helm (its first piece), so each
+                -- set shows its own look, not its role's or class's icon.
                 table.insert(kinds, {
                     name = set.name, sub = set.role and L[set.role], tier = L.SET_TIER:format(set.tier),
-                    loot = loot, madeFrom = from,
-                    texture = icon and ("Interface\\Icons\\" .. icon), classIcon = not icon and class or nil,
+                    loot = loot, madeFrom = from, icon = loot[1],
                 })
             end
             local id = "set:" .. class
@@ -79,6 +67,12 @@ end
 function ns.PiecesMadeFrom(itemID)
     if not madeFrom then Build() end
     return madeFrom[itemID]
+end
+
+-- What drops to make a set piece (its token, its Tier 0 piece), or nil.
+function ns.PieceSource(itemID)
+    if not sourceOf then Build() end
+    return sourceOf[itemID]
 end
 
 -- A piece's line: its slot, and who drops what makes it ("Head · Onyxia");

@@ -94,6 +94,7 @@ C_Item = {
             [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
             [90003] = { "Armor", "Leather", "INVTYPE_CHEST", 4, 2 }, -- healing leather, stats only
             [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
+            [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands (no source yet)
         }
         local k = known[id]
         if not k then return id end
@@ -1011,6 +1012,10 @@ do -- the PvP category lists the classes, then back to the dungeons
     Check(#sets == 9 and tostring(sets[1]):sub(1, 4) == "set:", "the Sets category lists the classes")
     local okDruid, errDruid = pcall(ns.Browser.Toggle, "set:DRUID")
     Check(okDruid, "a class's sets draw, tier headers and all: " .. tostring(errDruid))
+    ns.charDB.usableOnly = true
+    local mine = ns.Browser.Listed()
+    Check(#mine == 1 and mine[1] == "set:MAGE", "the class filter on: Sets lists your class only")
+    ns.charDB.usableOnly = nil
     local okReals, errReals = pcall(ns.Browser.SwitchCategory, "reals")
     Check(okReals and #ns.Browser.Listed() >= 4, "the Reals category lists the prices: " .. tostring(errReals))
     local dearest = ns.Entry(ns.RealsOrder()[1])
@@ -1197,11 +1202,22 @@ do
     ns.ToggleWish(280455)
     Check(ns.IsNeededWish(279031), "a starred piece counts its token")
     Check(ns.BossMarked(ony, onyIndex), "a starred piece stars its token's boss")
+    Check(ns.IsStarred(279031) and not ns.IsWished(279031), "the token's star shows, one wish")
+    local found = ns.WishedBosses({ ony, "set:MAGE" })
+    Check(#found == 1 and found[1].dataID == ony and found[1].items[1] == 279031 and #found[1].items == 1,
+        "the wishlist lists the token under its boss, once")
+    ns.charDB.wish[279031] = true -- starred as well, from Onyxia's loot
+    Check(ns.NeededWishCount() == 1, "piece and token starred count once: " .. ns.NeededWishCount())
+    ns.charDB.wish[279031] = nil
     ns.ToggleWish(279031)
-    Check(ns.BossMarked(ony, onyIndex), "piece and token both starred: still one star")
-    ns.ToggleWish(279031)
+    Check(not ns.IsWished(280455) and not ns.IsStarred(279031), "the token's filled star unstars the piece")
+    ns.ToggleWish(280455)
     ns.ToggleWish(280455)
     Check(not ns.IsNeededWish(279031), "unstarring the piece stops counting the token")
+    ns.ToggleWish(280451) -- Manaflare hands: no known source
+    local inSet = ns.WishedBosses({ ony, "set:MAGE" })
+    Check(#inSet == 1 and inSet[1].dataID == "set:MAGE", "a piece with no source stays under its set")
+    ns.ToggleWish(280451)
 end
 
 -- Preview: with the browser open outside an instance, the widget shows a

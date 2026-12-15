@@ -13,10 +13,32 @@ function ns.IsWished(itemID)
     return itemID ~= nil and Items()[itemID] == true
 end
 
+-- Starred set pieces made from an item (a Tier 1 token, a Tier 0 piece).
+local function StarredPieces(itemID)
+    local starred = {}
+    for _, piece in ipairs(ns.PiecesMadeFrom and ns.PiecesMadeFrom(itemID) or {}) do
+        if ns.IsWished(piece) then table.insert(starred, piece) end
+    end
+    return starred
+end
+
+-- Its star shows filled: starred itself, or what makes a starred set piece
+-- (one wish, two places).
+function ns.IsStarred(itemID)
+    return ns.IsWished(itemID) or (itemID ~= nil and #StarredPieces(itemID) > 0)
+end
+
+-- Star it, or take the star off: off the item and any set pieces it makes,
+-- so a token's filled star unstars the piece behind it.
 function ns.ToggleWish(itemID)
     if not itemID then return end
     local items = Items()
-    items[itemID] = not items[itemID] or nil
+    if ns.IsStarred(itemID) then
+        items[itemID] = nil
+        for _, piece in ipairs(StarredPieces(itemID)) do items[piece] = nil end
+    else
+        items[itemID] = true
+    end
     ns.Fire("WISHLIST_CHANGED")
     ns.Fire("RUN_UPDATED") -- the widget's markers
 end
@@ -39,11 +61,12 @@ end
 function ns.IsNeededWish(itemID)
     if not itemID or ns.HasItem(itemID) then return false end
     if ns.IsWished(itemID) then return true end
-    for _, piece in ipairs(ns.PiecesMadeFrom and ns.PiecesMadeFrom(itemID) or {}) do
-        if ns.IsWished(piece) and not ns.HasItem(piece) then return true end
+    for _, piece in ipairs(StarredPieces(itemID)) do
+        if not ns.HasItem(piece) then return true end
     end
     return false
 end
+
 
 -- Getting or losing gear redraws the ticks and markers.
 local function GearChanged() ns.Fire("WISHLIST_CHANGED") ns.Fire("RUN_UPDATED") end
@@ -66,12 +89,19 @@ function ns.WishDropped(itemID)
     ns.ShowNotice(color and color.hex and (color.hex .. name .. "|r") or name)
 end
 
--- How many starred items you don't have yet (the loot window's ★).
+-- How many starred items you don't have yet (the loot window's ★), as
+-- the wishlist lists them: a set piece as its token, where one drops, so
+-- piece and token starred count once.
 function ns.NeededWishCount()
-    local count = 0
+    local counted = {}
     for itemID in pairs(Items()) do
-        if not ns.HasItem(itemID) then count = count + 1 end
+        if not ns.HasItem(itemID) then
+            local source = ns.PieceSource and ns.PieceSource(itemID)
+            counted[(source and ns.DropBoss(source)) and source or itemID] = true
+        end
     end
+    local count = 0
+    for _ in pairs(counted) do count = count + 1 end
     return count
 end
 
@@ -79,11 +109,11 @@ function ns.HasWishes()
     return next(Items()) ~= nil
 end
 
--- A boss's starred items, in its loot's order; only those not had yet
--- with neededOnly.
+-- A boss's starred items (and what makes a starred set piece), in its
+-- loot's order; only those not had yet with neededOnly.
 function ns.WishedLoot(dataID, bossIndex, neededOnly)
     local wished = {}
-    local test = neededOnly and ns.IsNeededWish or ns.IsWished
+    local test = neededOnly and ns.IsNeededWish or ns.IsStarred
     for _, itemID in ipairs(ns.GetLoot(dataID, bossIndex) or {}) do
         if test(itemID) then table.insert(wished, itemID) end
     end
@@ -123,7 +153,10 @@ end
 
 -- Every boss (or kind of PvP gear) with a starred item: { dataID, index,
 -- boss, items } in the given order of entries. An item listed in several
--- (PvP weapons under every class) counts at its first.
+-- (PvP weapons under every class) counts at its first. A starred set piece
+-- shows as its token, under the boss that drops it (dungeons come first):
+-- what drops, where, as when the token itself is starred. One with no
+-- known source stays in its set.
 function ns.WishedBosses(order)
     local found, seen = {}, {}
     if not ns.HasWishes() then return found end
@@ -135,6 +168,8 @@ function ns.WishedBosses(order)
                 if not seen[itemID] then
                     seen[itemID] = true
                     table.insert(items, itemID)
+                    -- its pieces are counted here, not again in Sets
+                    for _, piece in ipairs(StarredPieces(itemID)) do seen[piece] = true end
                 end
             end
             if #items > 0 then

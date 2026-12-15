@@ -1,5 +1,7 @@
 **Unreleased**
-- New Sets category: every class's Tier 1 and Tier 0.5 sets, by role, each piece with the boss it comes from. Starring a piece stars that boss, and you hear when its token drops.
+- New Sets category: every class's Tier 1 and Tier 0.5 sets, by role, each with its helm, each piece with the boss it comes from. Starring a piece stars its token and the boss that drops it, the token goes in your wishlist, and you hear when it drops.
+- With the class filter on, Sets and PvP list only your class.
+- PvP sets show their helm instead of a spec or class icon.
 - Searching finds tokens and quest items by what they lead to: search a set piece to find its token. Opening it, the matching pieces stand out.
 - Nythus the Dreambound lists Twisted Bough of the World Tree.
 

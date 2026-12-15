@@ -201,7 +201,7 @@ local function Portrait_OnEnter(self)
                 local color = ITEM_QUALITY_COLORS[quality] or HIGHLIGHT_FONT_COLOR
                 -- A starred item that dropped: the star after its name.
                 local star = ""
-                if ns.IsWished(itemID) then
+                if ns.IsStarred(itemID) then
                     local r, g, b = unpack(ns.ACCENT)
                     star = ("  |T%s:0:0:0:0:32:32:0:32:0:32:%d:%d:%d|t"):format(ns.STAR_FILLED, r * 255, g * 255, b * 255)
                 end
@@ -525,7 +525,7 @@ local function StripIcon(i)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.itemID then
             GameTooltip:SetItemByID(self.itemID)
-            if ns.IsWished(self.itemID) then
+            if ns.IsStarred(self.itemID) then
                 ns.TooltipHint(L.WISH_ALT_CLICK_REMOVE)
             elseif not ns.HasItem(self.itemID) then
                 ns.TooltipHint(L.WISH_ALT_CLICK)
@@ -540,7 +540,7 @@ local function StripIcon(i)
     b:SetScript("OnClick", function(self)
         if not self.itemID then return end
         if IsAltKeyDown() then
-            if ns.HasItem(self.itemID) and not ns.IsWished(self.itemID) then return end -- you have it
+            if ns.HasItem(self.itemID) and not ns.IsStarred(self.itemID) then return end -- you have it
             ns.ToggleWish(self.itemID)
             self:GetScript("OnEnter")(self) -- the hint follows
             return
@@ -584,7 +584,7 @@ local function LayoutStrip()
                 b.itemID = itemID
                 b.lewtSource = { ns.DataID(p.run), p.index } -- its tooltip names only the other bosses
                 -- Gear you have: the tick; starred: the star.
-                local had, wished = ns.HasItem(itemID), ns.IsWished(itemID)
+                local had, wished = ns.HasItem(itemID), ns.IsStarred(itemID)
                 b.wish:SetShown(had or wished)
                 b.wishBack:SetShown(wished and not had)
                 b.wish:SetTexture(had and ns.CHECK or ns.STAR_FILLED)
