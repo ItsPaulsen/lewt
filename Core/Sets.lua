@@ -61,7 +61,7 @@ function ns.SetEntry(id)
     return entries[id]
 end
 
--- The set pieces made from what drops (a Tier 1 token, a Tier 0 piece),
+-- The set pieces made from what drops (a Tier 1 token),
 -- or nil: a starred piece counts its token, so its boss gets the star and
 -- the drop is called out.
 function ns.PiecesMadeFrom(itemID)
@@ -69,15 +69,15 @@ function ns.PiecesMadeFrom(itemID)
     return madeFrom[itemID]
 end
 
--- What drops to make a set piece (its token, its Tier 0 piece), or nil.
+-- What drops to make a set piece (its token), or nil.
 function ns.PieceSource(itemID)
     if not sourceOf then Build() end
     return sourceOf[itemID]
 end
 
 -- A piece's line: its slot, and who drops what makes it ("Head · Onyxia");
--- just the slot where nothing does (the Tier 0 wrists and belts are world
--- drops, Tier 1 hands and legs have no source yet).
+-- just the slot where nothing does (Tier 0.5: upgraded at a vendor; Tier 1
+-- hands and legs: no source yet).
 function ns.SetPieceLine(boss, itemID)
     local Instant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
     local equipLoc = Instant and select(4, Instant(itemID))

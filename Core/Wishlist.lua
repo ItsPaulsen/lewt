@@ -13,7 +13,7 @@ function ns.IsWished(itemID)
     return itemID ~= nil and Items()[itemID] == true
 end
 
--- Starred set pieces made from an item (a Tier 1 token, a Tier 0 piece).
+-- Starred set pieces made from an item (a Tier 1 token).
 local function StarredPieces(itemID)
     local starred = {}
     for _, piece in ipairs(ns.PiecesMadeFrom and ns.PiecesMadeFrom(itemID) or {}) do
@@ -55,8 +55,7 @@ function ns.HasItem(itemID)
 end
 
 -- Starred and not had yet: what still counts (the widget's markers). What
--- drops to make a starred set piece counts too (its token, its Tier 0
--- piece), while you don't have the piece: its boss gets the star, its drop
+-- drops to make a starred set piece counts too (its token), while you don't have the piece: its boss gets the star, its drop
 -- the usual notice.
 function ns.IsNeededWish(itemID)
     if not itemID or ns.HasItem(itemID) then return false end
