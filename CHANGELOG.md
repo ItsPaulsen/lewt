@@ -1,4 +1,4 @@
-**Unreleased**
+**0.15.2**
 - Ravus and Darlissa drop the Tier 1 glove tokens. Tier 1 hands in Sets show their boss, and starring them stars the token.
 
 **0.15.1**
