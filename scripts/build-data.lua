@@ -735,6 +735,8 @@ local EXTRA_LOOT = {
         ["Elder Tangleclaw"] = { 278947, 278961, 277175, 279497 },
         ["Well of Sorrow"] = { 278931, 278661, 278927, 278933, 277178,
             278667, 279495 }, -- 2026-12-11: Sorrow's Reflection, Leggings of Overwhelming Power
+        -- 2026-12-16: the Tier 1 glove tokens, each class group's (boss page).
+        ["Ravus and Darlissa"] = { 279034, 279035, 279036 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood

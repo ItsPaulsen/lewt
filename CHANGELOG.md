@@ -1,3 +1,6 @@
+**Unreleased**
+- Ravus and Darlissa drop the Tier 1 glove tokens. Tier 1 hands in Sets show their boss, and starring them stars the token.
+
 **0.15.1**
 - The Barrow Deeps lists Umbrinoth, the hidden boss behind Sonya Darkhallow. He's optional: a clear doesn't need him.
 - Ravus and Darlissa and Umbrinoth have portraits.
