@@ -1,3 +1,8 @@
+**Unreleased**
+- The Barrow Deeps lists Umbrinoth, the hidden boss behind Sonya Darkhallow. He's optional: a clear doesn't need him.
+- Ravus and Darlissa and Umbrinoth have portraits.
+- More Hyjal Summit loot: Sylvestris and Stormwraith, Priestess of the Eclipse, The Restoration of Ala'ro, Tracker Stillwind and The Wild King.
+
 **0.15.0**
 - New Sets category: every class's Tier 1 and Tier 0.5 sets, by role, each with its helm, Tier 1 pieces with the boss they come from. Starring a Tier 1 piece stars its token and the boss that drops it, the token goes in your wishlist, and you hear when it drops.
 - With the class filter on, Sets and PvP list only your class.

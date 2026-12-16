@@ -586,8 +586,9 @@ ns.INSTANCES = {
             { name = "Well of Sorrow", encounters = { 3483 }, display = 144287 },
             { name = "Amethrax", encounters = { 3484 }, display = 144670 },
             { name = "Del'lynar Songwood", encounters = { 3487 }, display = 142070 },
-            { name = "Ravus and Darlissa", encounters = { 3485 } },
+            { name = "Ravus and Darlissa", encounters = { 3485 }, display = 105317 },
             { name = "Sonya Darkhallow", encounters = { 3490 }, display = 142071 },
+            { name = "Umbrinoth", encounters = { 3488 }, display = 144614, optional = true },
         },
     },
 }

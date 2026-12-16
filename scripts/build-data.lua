@@ -198,6 +198,9 @@ local KNOWN_ENCOUNTERS = {
         { 3491, "Chillhowl" }, { 3489, "Khalith the Dreadspinner" }, { 3484, "Amethrax" },
         { 3486, "Elder Tangleclaw" }, { 3483, "Well of Sorrow" }, { 3487, "Del'lynar Songwood" },
         { 3485, "Ravus and Darlissa" }, { 3490, "Sonya Darkhallow" },
+        -- 2026-12-16: the hidden ninth, behind Sonya (resurrect her after
+        -- the kill); BigWigs_Forever 12.1.10's Umbrinoth module.
+        { 3488, "Umbrinoth" },
     },
 }
 for mapID, list in pairs(KNOWN_ENCOUNTERS) do
@@ -680,16 +683,23 @@ local EXTRA_LOOT = {
         ["Bandalar"] = { 278213, 278214, 278215, 278513, 18202, 278496 },
         ["Time-Lost Battalion"] = { 278254, 278266, 278520, 278539 }, -- 278539: Vaelorian's page
         ["Old Gloomlurker"] = { 278503, 278508, 278510 },
-        ["Elder Minderel"] = { 278312, 278313, 278317, 278319, 278480, 278541, 278318, 278320, 278542, 278222, 278322, 278501, 278321, 278544 }, -- 2026-12-13: Snowdrift Bindings, Wildfang Chainmail
-        ["Sylvestris Dusksong"] = { 278219, 278220, 278275, 278280, 278546, 18203, 278272, 278273, 278277, 278278, 278294, 278295, 278296, 278547, 278298, 278537 },
+        ["Elder Minderel"] = { 278323, 278223, -- 2026-12-16: Great Bear's Mark, Fang of the Forlorn
+            278312, 278313, 278317, 278319, 278480, 278541, 278318, 278320, 278542, 278222, 278322, 278501, 278321, 278544 }, -- 2026-12-13: Snowdrift Bindings, Wildfang Chainmail
+        ["Sylvestris Dusksong"] = { 278499, -- 2026-12-16: Kindred Bands
+            278219, 278220, 278275, 278280, 278546, 18203, 278272, 278273, 278277, 278278, 278294, 278295, 278296, 278547, 278298, 278537 },
         -- Checked again later that day: Wowhead's Hyjal loot guide, each
         -- item's "Dropped by", and the boss pages that had come up by then.
         ["Ancient of Decay"] = { 278271, 279486, 272403, 278216, 278217, 278236, 278237, 278238, 278239, 278240, 278247, 278248, 278250, 278251, 278253, 278270, 278511, 279484, 279485, 278497 },
         ["Kathris the Haunted"] = { 278229, 278445, 278453, 278474, 278505 },
-        ["Anara Chillwind"] = { 278221, 278300, 278301, 278307, 278310, 278311, 278524, 278538, 279487 },
-        ["Tracker Stillwind"] = { 278412, 278390, 16665, 278389, 278410 },
+        ["Anara Chillwind"] = { 278540, -- 2026-12-16: Starlight Throwing Knives
+            278221, 278300, 278301, 278307, 278310, 278311, 278524, 278538, 279487 },
+        ["Tracker Stillwind"] = { 278412, 278390, 16665, 278389, 278410,
+            278393 }, -- 2026-12-16: Primeval Beast Girdle
         ["Nythus the Dreambound"] = { 278394, 278405, 278429, 278464, 278473, 278475 },
-        ["The Wild King"] = { 278477, 280213, 278427, 278481, 279482, 280207, 291869 },
+        ["The Wild King"] = { 278477, 280213, 278427, 278481, 279482, 280207, 291869,
+            -- 2026-12-16, after 12 kills: Temerabor, Wild God's Favor, King's
+            -- Covenant, Bracers of the Unmade King, Ritualforged Breastplate
+            278478, 278487, 278495, 280208, 280210 },
         -- Council of Thorns: Elder Sendariel, Lady Starsong (250083) and Mave
         -- Whisperwind (250085); 2026-12-12 their pages placed four of
         -- AtlasLoot 1.6.7's unplaced drops on them, and one on Anara.
@@ -702,6 +712,8 @@ local EXTRA_LOOT = {
         -- Wild King (his after 2 kills).
         -- 2026-12-13: every boss page again (Lady Starsong's Astralthorn Dagger
         -- on Council of Thorns); nothing new on the others.
+        -- 2026-12-16: every boss page but Council of Thorns and Nythus
+        -- (Wowhead's human check): new drops on five, above.
     },
     -- The Barrow Deeps, 2026-12-10: Wowhead's Barrow loot guide, each item's
     -- "Dropped by", and Amethrax's page. Each of the first bosses also drops
@@ -810,6 +822,7 @@ local OPTIONAL = {
     ["Lyn the Ignored"] = true,
     ["Arugal's Voidwalker"] = true,      -- Shadowfang Keep: not a boss of its own
     ["Primeval Elemental"] = true,       -- The Drowned City: hidden underwater off the main path, between Var'Taka and Captain Dreadrise
+    ["Umbrinoth"] = true,                -- The Barrow Deeps: behind Sonya, raised after her kill; not in the raid's count
     ["Cho'Rush the Observer"] = true,    -- Dire Maul North: turns friendly when King Gordok dies first (a tribute run)
     ["Gordok Tribute Chest"] = true,     -- Dire Maul: a chest          -- City of Dalaran: summoned with the Tome of Dalaran
 }
@@ -1272,9 +1285,10 @@ local ROUTE = {
     -- The raids, in the order the game's journal lists them. Hyjal: Bandalar
     -- opens and The Wild King ends it (world-first clear, 2026-12-10); the
     -- middle can be done in other orders. Barrow Deeps: the first five are
-    -- open, the last three sit behind the Brooch of the Wardens door.
+    -- open, the last three sit behind the Brooch of the Wardens door, and
+    -- Umbrinoth (optional) behind Sonya.
     ["Hyjal Summit"] = { "Bandalar", "Ancient of Decay", "Time-Lost Battalion", "Sylvestris Dusksong", "Old Gloomlurker", "Gharalis the Abyssal", "Kathris the Haunted", "Anara Chillwind", "Elder Minderel", "Tracker Stillwind", "Council of Thorns", "Nythus the Dreambound", "The Wild King" },
-    ["The Barrow Deeps"] = { "Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax", "Del'lynar Songwood", "Ravus and Darlissa", "Sonya Darkhallow" },
+    ["The Barrow Deeps"] = { "Chillhowl", "Elder Tangleclaw", "Khalith the Dreadspinner", "Well of Sorrow", "Amethrax", "Del'lynar Songwood", "Ravus and Darlissa", "Sonya Darkhallow", "Umbrinoth" },
     ["Gnomeregan"] = { "Grubbis", "Viscous Fallout", "Electrocutioner 6000", "Crowd Pummeler 9-60", "Mekgineer Thermaplugg", "Dark Iron Ambassador" },
     ["Krol'dok Stronghold"] = { "Slavecrusher Grox", "Twilight Commander Zarmok", "War Handler Ashka", "Nar'gurk", "Bossman Toof", "Kroog", "Overlord Mugg" },
     ["Lower Blackrock Spire"] = { "Spirestone Butcher", "Spirestone Battle Lord", "Spirestone Lord Magus", "Highlord Omokk", "Shadow Hunter Vosh'gajin", "War Master Voone", "Mother Smolderweb", "Crystal Fang", "Urok Doomhowl", "Bannok Grimaxe", "Burning Felguard", "Quartermaster Zigris", "Halycon", "Gizrul the Slavener", "Ghok Bashguud", "Overlord Wyrmthalak" },

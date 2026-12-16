@@ -181,5 +181,9 @@ return {
         ["Well of Sorrow"] = { display = 144287, npc = 259866, source = "wowhead.com/forever/npc=259866" },
         ["Sonya Darkhallow"] = { display = 142071, npc = 259912, source = "wowhead.com/forever/npc=259912" },
         ["Del'lynar Songwood"] = { display = 142070, npc = 259911, source = "wowhead.com/forever/npc=259911" }, -- 2026-12-11
+        -- 2026-12-16. Two bosses in one fight: Ravus's look (Darlissa, npc
+        -- 259906, is display 2834).
+        ["Ravus and Darlissa"] = { display = 105317, npc = 259905, source = "wowhead.com/forever/npc=259905" },
+        ["Umbrinoth"] = { display = 144614, npc = 259913, source = "wowhead.com/forever/npc=259913" }, -- 2026-12-16
     },
 }
