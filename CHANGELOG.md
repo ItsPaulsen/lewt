@@ -1,4 +1,4 @@
-**Unreleased**
+**0.15.1**
 - The Barrow Deeps lists Umbrinoth, the hidden boss behind Sonya Darkhallow. He's optional: a clear doesn't need him.
 - Ravus and Darlissa and Umbrinoth have portraits.
 - More Hyjal Summit loot: Sylvestris and Stormwraith, Priestess of the Eclipse, The Restoration of Ala'ro, Tracker Stillwind and The Wild King.
