@@ -328,6 +328,9 @@ end
 
 -- Bosses AtlasLoot marks rare that are regular bosses (each with its own
 -- kill event).
+-- Bosses AtlasLoot calls "(Bonus Boss)", filled in as its tables are read.
+local BONUS = {}
+
 local NOT_RARE = {
     ["Pyromancer Loregrain"] = true, -- Blackrock Depths
     ["Targorr the Dread"] = true, ["Hamhock"] = true, ["Bazil Thredd"] = true, -- Stormwind Stockade (Bruegal is the rare)
@@ -502,6 +505,15 @@ for _, item in ipairs(entries) do
         -- source: for a boss folded into another (MERGE), its own name, kept
         -- per item so the loot window can show who drops what.
         local function AddBoss(bossEntry, name, loot, merged, source)
+            -- AtlasLoot 1.7.2's "Umbrinoth (Bonus Boss)": a hidden, optional
+            -- boss. Listed by his own name with a "Bonus boss" line, not as a
+            -- rare.
+            local bonus
+            name, bonus = name:gsub(" %(Bonus Boss%)$", "")
+            if bonus > 0 then
+                BONUS[name] = true
+                bossEntry = setmetatable({ specialType = false }, { __index = bossEntry })
+            end
             local function Note(boss)
                 if not source then return end
                 boss.sources = boss.sources or {}
@@ -1383,7 +1395,8 @@ for _, inst in ipairs(entries) do
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
         local kind = SUMMON_KIND[boss.name]
-        if OPTIONAL[boss.name] or boss.summon or kind then table.insert(fields, "optional = true") end
+        if OPTIONAL[boss.name] or BONUS[boss.name] or boss.summon or kind then table.insert(fields, "optional = true") end
+        if BONUS[boss.name] then table.insert(fields, "bonus = true") end
         if boss.summon or kind then table.insert(fields, "summon = true") end
         if kind then table.insert(fields, ("summonKind = %q"):format(kind)) end
         if ERRAND[boss.name] then table.insert(fields, "errand = true") end

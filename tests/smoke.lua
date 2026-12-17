@@ -94,7 +94,7 @@ C_Item = {
             [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
             [90003] = { "Armor", "Leather", "INVTYPE_CHEST", 4, 2 }, -- healing leather, stats only
             [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
-            [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands (no source yet)
+            [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands
         }
         local k = known[id]
         if not k then return id end
@@ -793,8 +793,9 @@ Check(ns.INSTANCES[2981] ~= nil and #ns.INSTANCES[2981].bosses == 13, "Hyjal Sum
 Check(ns.INSTANCES[2981].bosses[1].name == "Bandalar" and ns.INSTANCES[2981].bosses[13].name == "The Wild King", "Hyjal Summit runs from Bandalar to The Wild King")
 Check(ns.INSTANCES[3052] ~= nil and #ns.INSTANCES[3052].bosses == 9, "The Barrow Deeps is listed with its 8 bosses and Umbrinoth")
 Check(ns.INSTANCES[3052].bosses[9].optional and not ns.IsNeeded(ns.INSTANCES[3052].bosses[9]), "Umbrinoth doesn't hold a clear open")
+Check(ns.INSTANCES[3052].bosses[9].bonus and not ns.INSTANCES[3052].bosses[9].rare, "Umbrinoth is a bonus boss, not a rare")
 Check(ns.INSTANCES[3052].size == 10 and ns.INSTANCES[2981].size == 20 and ns.INSTANCES[249].size == 40, "Raids know their size, for the list's 10, 20, 40 order")
-Check(#ns.GetLoot(3052, 6) == 0 and ns.LootPending(3052, ns.INSTANCES[3052]), "A new raid's boss with no loot yet (Del'lynar) shows it as unknown")
+Check(ns.LootPending(999999, { forever = true, bosses = { { name = "New" } } }), "A new raid with no loot yet shows it as unknown")
 Check(not ns.LootPending(230, ns.INSTANCES[230]), "A Classic dungeon boss with no loot shows none")
 Check(ns.INSTANCES[2981].lootPartial and ns.INSTANCES[3052].lootPartial and not ns.INSTANCES[249].lootPartial, "The new raids say more loot is to come; Onyxia doesn't")
 ns.OpenBrowser(2981, 1)
@@ -1215,9 +1216,9 @@ do
     ns.ToggleWish(280455)
     ns.ToggleWish(280455)
     Check(not ns.IsNeededWish(279031), "unstarring the piece stops counting the token")
-    ns.ToggleWish(280451) -- Manaflare hands: no known source
+    ns.ToggleWish(280451) -- Manaflare hands: its token's boss (Ravus and Darlissa) isn't in this list
     local inSet = ns.WishedBosses({ ony, "set:MAGE" })
-    Check(#inSet == 1 and inSet[1].dataID == "set:MAGE", "a piece with no source stays under its set")
+    Check(#inSet == 1 and inSet[1].dataID == "set:MAGE", "a piece whose token's boss isn't listed stays under its set")
     ns.ToggleWish(280451)
 end
 

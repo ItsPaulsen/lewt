@@ -163,6 +163,7 @@ L.LOOT_MORE_WHY = "New raid, still being found"
 L.NO_RESULTS = "Nothing matches"
 L.NO_RESULTS_FOR = "No results for \"%s\"" -- the search, as typed
 L.NO_RESULTS_HINT = "Try a boss, an item, or a slot like \"gloves\"."
+L.BONUS_BOSS = "Bonus boss" -- under a hidden, optional raid boss's name (Umbrinoth)
 L.SUMMON = "Tier 0.5 summon" -- under a summoned boss's name in the boss list
 L.SUMMON_PALADIN = "Paladin mount quest" -- Death Knight Darkreaver
 L.SUMMON_WARLOCK = "Warlock mount quest" -- Lord Hel'nurath

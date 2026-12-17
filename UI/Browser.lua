@@ -1627,16 +1627,18 @@ local function Build()
             -- A summon's name sits over a muted "Tier 0.5 summon" line, the
             -- pair centred on the portrait, as an item's name over its slot.
             -- Compact rows are one line.
-            local sub = (boss.summon or boss.dungeon or boss.sub) and not compact
+            local sub = (boss.summon or boss.bonus or boss.dungeon or boss.sub) and not compact
             row.sub:SetShown(sub and true or false)
             if sub then
                 ns.StyleText(row.sub, "label", style, colors, style.fontSize - 1)
-                -- In the wishlist, the boss's dungeon. Otherwise "Tier 0.5
-                -- summon", or its own kind ("Paladin mount quest").
+                -- In the wishlist, the boss's dungeon. Otherwise "Bonus boss",
+                -- "Tier 0.5 summon", or its own kind ("Paladin mount quest").
                 if boss.dungeon then
                     row.sub:SetText(boss.dungeon)
                 elseif boss.sub then
                     row.sub:SetText(boss.sub) -- a PvP set: "Rare set", "Epic set"
+                elseif boss.bonus then
+                    row.sub:SetText(L.BONUS_BOSS) -- Umbrinoth: hidden, not needed for a clear
                 else
                     row.sub:SetText(boss.summonKind and L["SUMMON_" .. boss.summonKind:upper()] or L.SUMMON)
                 end

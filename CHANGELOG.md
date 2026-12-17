@@ -1,3 +1,9 @@
+**Unreleased**
+- The Barrow Deeps' last bosses have loot: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow and Umbrinoth.
+- Umbrinoth says "Bonus boss" under his name.
+- Sonya Darkhallow drops the Tier 1 leg tokens, so every Tier 1 piece in Sets now shows its boss.
+- More Hyjal Summit loot: Council of Thorns, Nythus the Dreambound and The Wild King.
+
 **0.15.2**
 - Ravus and Darlissa drop the Tier 1 glove tokens. Tier 1 hands in Sets show their boss, and starring them stars the token.
 
