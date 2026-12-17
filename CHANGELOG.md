@@ -1,4 +1,4 @@
-**Unreleased**
+**0.15.3**
 - The Barrow Deeps' last bosses have loot: Del'lynar Songwood, Ravus and Darlissa, Sonya Darkhallow and Umbrinoth.
 - Umbrinoth says "Bonus boss" under his name.
 - Sonya Darkhallow drops the Tier 1 leg tokens, so every Tier 1 piece in Sets now shows its boss.
