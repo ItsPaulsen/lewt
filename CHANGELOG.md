@@ -1,3 +1,6 @@
+**Unreleased**
+- The Wild King lists Band of Fallen Ambition.
+
 **0.15.4**
 - Ravus and Darlissa list Edge of Obsession and Sayaadstep Sandals.
 

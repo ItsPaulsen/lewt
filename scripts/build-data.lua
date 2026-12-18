@@ -711,7 +711,8 @@ local EXTRA_LOOT = {
         ["The Wild King"] = { 278477, 280213, 278427, 278481, 279482, 280207, 291869,
             -- 2026-12-16, after 12 kills: Temerabor, Wild God's Favor, King's
             -- Covenant, Bracers of the Unmade King, Ritualforged Breastplate
-            278478, 278487, 278495, 280208, 280210 },
+            278478, 278487, 278495, 280208, 280210,
+            280212 }, -- 2026-12-18: Band of Fallen Ambition, on his boss page
         -- Council of Thorns: Elder Sendariel, Lady Starsong (250083) and Mave
         -- Whisperwind (250085); 2026-12-12 their pages placed four of
         -- AtlasLoot 1.6.7's unplaced drops on them, and one on Anara.
