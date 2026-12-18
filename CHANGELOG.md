@@ -1,4 +1,4 @@
-**Unreleased**
+**0.15.5**
 - The Wild King lists Band of Fallen Ambition.
 
 **0.15.4**
