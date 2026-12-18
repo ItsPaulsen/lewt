@@ -748,7 +748,8 @@ local EXTRA_LOOT = {
         ["Well of Sorrow"] = { 278931, 278661, 278927, 278933, 277178,
             278667, 279495 }, -- 2026-12-11: Sorrow's Reflection, Leggings of Overwhelming Power
         -- 2026-12-16: the Tier 1 glove tokens, each class group's (boss page).
-        ["Ravus and Darlissa"] = { 279034, 279035, 279036 },
+        ["Ravus and Darlissa"] = { 279034, 279035, 279036,
+            278670 }, -- 2026-12-18: Edge of Obsession, Wowhead's "Dropped by" Darlissa
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
