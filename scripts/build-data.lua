@@ -751,6 +751,11 @@ local EXTRA_LOOT = {
         -- 2026-12-16: the Tier 1 glove tokens, each class group's (boss page).
         ["Ravus and Darlissa"] = { 279034, 279035, 279036,
             278670 }, -- 2026-12-18: Edge of Obsession, Wowhead's "Dropped by" Darlissa
+        -- 2026-12-19: his boss page (Fallen World Girdle, Darklash Girdle,
+        -- Legwraps of Gathering Flame, Warhide Vest, Defiance Waistcord).
+        -- Left and Right Tusk of Umbrinoth: placed by their name (first seen
+        -- 2026-12-17, no "Dropped by" yet); follow a source if one differs.
+        ["Umbrinoth"] = { 278926, 278951, 278970, 278973, 278986, 278990, 280573 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
