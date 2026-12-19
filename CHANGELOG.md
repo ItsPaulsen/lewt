@@ -1,4 +1,4 @@
-**Unreleased**
+**0.15.6**
 - Umbrinoth's loot: twelve more items, among them both Tusks of Umbrinoth, Felbrand and Pit Lord Pauldrons.
 
 **0.15.5**
