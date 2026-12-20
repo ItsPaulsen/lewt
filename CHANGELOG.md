@@ -1,4 +1,4 @@
-**Unreleased**
+**0.15.7**
 - The Wild King drops the Gray Druid Moose Mount.
 - Del'lynar Songwood's loot: seven more items, among them Riftbite, Parallax and Paradox Band. Bracers of Elsewhere moved to him from Sonya Darkhallow.
 - Sonya Darkhallow's loot: four more items, among them Buriza-Do Kyanon and Warden's Resolve.
