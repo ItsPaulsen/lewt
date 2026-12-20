@@ -712,7 +712,8 @@ local EXTRA_LOOT = {
             -- 2026-12-16, after 12 kills: Temerabor, Wild God's Favor, King's
             -- Covenant, Bracers of the Unmade King, Ritualforged Breastplate
             278478, 278487, 278495, 280208, 280210,
-            280212 }, -- 2026-12-18: Band of Fallen Ambition, on his boss page
+            280212, -- 2026-12-18: Band of Fallen Ambition, on his boss page
+            280603 }, -- 2026-12-20: Gray Druid Moose Mount, "Dropped by" Valdrus Blackthorne
         -- Council of Thorns: Elder Sendariel, Lady Starsong (250083) and Mave
         -- Whisperwind (250085); 2026-12-12 their pages placed four of
         -- AtlasLoot 1.6.7's unplaced drops on them, and one on Anara.
@@ -755,6 +756,11 @@ local EXTRA_LOOT = {
         -- Legwraps of Gathering Flame, Warhide Vest, Defiance Waistcord).
         -- Left and Right Tusk of Umbrinoth: placed by their name (first seen
         -- 2026-12-17, no "Dropped by" yet); follow a source if one differs.
+        -- 2026-12-20: Del'lynar and Sonya leave a chest, Del'lynar's Effects
+        -- and Cache of the Warden; Wowhead lists their loot on the chest
+        -- (object=665113, object=651023), not the boss.
+        ["Del'lynar Songwood"] = { 278943 }, -- Bracers of Elsewhere
+        ["Sonya Darkhallow"] = { 278957, 278976, 278979, 278980 },
         ["Umbrinoth"] = { 278926, 278951, 278970, 278973, 278986, 278990, 280573 },
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
@@ -1142,6 +1148,11 @@ local NOT_FROM = {
         -- AtlasLoot 1.7.0 moved them here; Wowhead saw both drop from The
         -- Wild King (Valdrus Blackthorne) only (2026-12-15).
         ["Council of Thorns"] = { [278481] = true, [291869] = true }, -- Final Bloom Spaulders, Wild God's Blessing
+    },
+    ["The Barrow Deeps"] = {
+        -- AtlasLoot 1.7.4 lists it under Sonya; Wowhead finds it in Del'lynar's
+        -- Effects, his chest, only (2026-12-20).
+        ["Sonya Darkhallow"] = { [278943] = true }, -- Bracers of Elsewhere
     },
 }
 for _, instance in pairs(instances) do
