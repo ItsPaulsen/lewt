@@ -1,4 +1,4 @@
-**Unreleased**
+**0.16.1**
 - "May be more loot" now shows only on bosses whose loot is still turning up: The Wild King and the last four bosses of the Barrow Deeps. The rest of Hyjal Summit and the Barrow Deeps show their full list.
 
 **0.16.0**
