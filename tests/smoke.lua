@@ -563,6 +563,33 @@ do
     Fire("PLAYER_ENTERING_WORLD")
     Check(run.kills[Key("Bandalar")] ~= nil and #run.extra == 0, "logged extras move onto their bosses by ID")
 end
+
+-- Back days later, saved to the raid: its lockout's dead bosses are ticked
+-- off in the new run, with no time.
+ns.charDB.run = nil
+local saved = { { "Bandalar, Summit Guardian", true }, { "Old Gloomlurker", true },
+    { "Kathris the Haunted", true }, { "The Wild King", false } }
+GetNumSavedInstances = function() return 1 end
+GetSavedInstanceInfo = function() return "Hyjal Summit", 1, 3600, 9, true, false, 0, true, 20, "20 Player", #saved, 3, true, 2981 end
+GetSavedInstanceEncounterInfo = function(_, j) return saved[j][1], nil, saved[j][2], false end
+Fire("PLAYER_ENTERING_WORLD")
+Fire("UPDATE_INSTANCE_INFO")
+do
+    local function Key(name)
+        for index, boss in ipairs(ns.INSTANCES[2981].bosses) do
+            if boss.name == name then return ns.KillKey(2981, index) end
+        end
+    end
+    local run = ns.CurrentRun()
+    local bandalar = run.kills[Key("Bandalar")]
+    Check(bandalar and bandalar.saved and not bandalar.at and run.kills[Key("Old Gloomlurker")] ~= nil
+        and run.kills[Key("Kathris the Haunted")] ~= nil and run.kills[Key("The Wild King")] == nil,
+        "a raid lockout ticks off the bosses it has dead, none it hasn't")
+    Fire("ENCOUNTER_END", 3337, "Bandalar, Summit Guardian", 1, 20, 1)
+    Check(ns.CurrentRun() == run and run.kills[Key("Bandalar")].at ~= nil,
+        "a kill event right after its lockout tick is the same kill, not a fresh copy")
+end
+GetNumSavedInstances, GetSavedInstanceInfo, GetSavedInstanceEncounterInfo = nil, nil, nil
 ns.charDB.run = nil
 instance.inside, instance.id, instance.name = true, 3052, "The Barrow Deeps"
 Fire("PLAYER_ENTERING_WORLD")

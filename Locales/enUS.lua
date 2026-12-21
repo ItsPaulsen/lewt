@@ -84,6 +84,7 @@ L.IN_MINUTES = "(%dm)"
 L.LOOTED_GOLD = "Looted"
 L.VENDOR_VALUE = "Vendor"
 L.KILLED_AT = "Killed +%s" -- time into the run, as the widget's timer
+L.KILLED_EARLIER = "Killed earlier this lockout" -- a raid boss dead before this run (the raid lockout)
 L.SPOTTED_AT = "Spotted +%s" -- a rare, first seen alive
 L.CLICK_LOOT = "Left-click: See loot"
 L.RIGHT_CLICK_OPEN = "Right-click: Open in Lewt"

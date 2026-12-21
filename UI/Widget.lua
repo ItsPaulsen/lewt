@@ -185,7 +185,9 @@ local function Portrait_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT") -- beside the portrait
     TooltipTitle((kill and kill.name) or boss.name)
     -- Killed: when. Alive needs no line: the full-colour portrait says it.
-    if kill then
+    if kill and not kill.at then
+        GameTooltip:AddLine(L.KILLED_EARLIER, unpack(ns.TIP_MUTED)) -- from the raid lockout
+    elseif kill then
         GameTooltip:AddLine(L.KILLED_AT:format(ns.FormatDuration(kill.at - (run.startedAt or kill.at))), unpack(ns.TIP_MUTED))
     elseif self.spotted then
         GameTooltip:AddLine(L.SPOTTED_AT:format(ns.FormatDuration(math.max(0, self.spotted - (run.startedAt or self.spotted)))), unpack(ns.TIP_MUTED))

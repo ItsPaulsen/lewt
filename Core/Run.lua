@@ -588,8 +588,11 @@ function CheckComplete(run)
     run.completedAt = Now()
     -- The fastest clear of this dungeon (or wing) so far.
     local took = ns.RunElapsed(run)
-    -- A run you joined partway isn't your clear: no best time from it.
-    if run.startedAt and took > 0 and not run.joined then
+    -- A run you joined partway isn't your clear, nor one with bosses killed
+    -- before it (the raid lockout's): no best time from it.
+    local earlier = false
+    for _, kill in pairs(run.kills) do earlier = earlier or kill.saved == true end
+    if run.startedAt and took > 0 and not run.joined and not earlier then
         local best = ns.db.best[dataID]
         if not best or took < best then ns.db.best[dataID] = took end
         -- Faster than the best so far (not a first clear): Lewt's notice.
@@ -694,7 +697,15 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
                 -- Ticked from its corpse or death line first: this event
                 -- confirms it.
                 local kill = run.kills[key]
-                if kill and kill.named then kill.named = nil else again = again or kill ~= nil end
+                if kill and kill.saved then
+                    -- Ticked from the raid lockout a moment ago: this kill,
+                    -- with its time (set below).
+                    run.kills[key] = nil
+                elseif kill and kill.named then
+                    kill.named = nil
+                else
+                    again = again or kill ~= nil
+                end
             end
         end
     else
@@ -726,6 +737,13 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
                 -- each boss, so the name is kept only for a single boss.
                 run.kills[key] = { at = Now(), name = #indexes == 1 and encounterName or nil }
             end
+            -- The game's name for the fight, as the raid lockout gives it:
+            -- remembered for this boss (below).
+            if #indexes == 1 and encounterName and hitData.raid then
+                ns.db.lockNames = ns.db.lockNames or {}
+                ns.db.lockNames[hit[1]] = ns.db.lockNames[hit[1]] or {}
+                ns.db.lockNames[hit[1]][Folded(encounterName)] = boss.name
+            end
         end
     else
         for _, kill in ipairs(run.extra) do
@@ -736,6 +754,90 @@ ns.On("ENCOUNTER_END", function(encounterID, encounterName, _, _, success)
 
     CheckComplete(run)
     ns.Fire("RUN_UPDATED")
+end)
+
+-- Raid lockouts --------------------------------------------------------------
+-- A raid you're saved to: the game keeps which of its bosses your raid has
+-- killed until the reset (Raid Info, and the "x of y bosses" dialog on the
+-- way in). Back days later, or after another instance in between, Lewt starts
+-- a new run: the bosses the lockout has dead are ticked off in it, with no
+-- time ("killed earlier"). A raid you join partway counts the same way.
+-- The lockout gives names, no IDs: matched to our bosses by the name each
+-- kill gave before (lockNames), or by name ("Bandalar, Summit Guardian" is
+-- Bandalar).
+
+-- [instance ID] = { names of the bosses dead, as the game gives them }
+local lockouts = {}
+
+local function ReadLockouts()
+    if not (GetNumSavedInstances and GetSavedInstanceInfo and GetSavedInstanceEncounterInfo) then return end
+    lockouts = {}
+    for i = 1, (Plain(GetNumSavedInstances()) or 0) do
+        local _, _, _, _, locked, _, _, _, _, _, numBosses, _, _, instanceID = GetSavedInstanceInfo(i)
+        locked, numBosses, instanceID = Plain(locked), Plain(numBosses), Plain(instanceID)
+        if locked and instanceID then
+            local dead = {}
+            for j = 1, (numBosses or 0) do
+                local name, _, killed = GetSavedInstanceEncounterInfo(i, j)
+                name, killed = Plain(name), Plain(killed)
+                if name and killed then table.insert(dead, name) end
+            end
+            lockouts[instanceID] = dead
+        end
+    end
+end
+
+local function LockName(a, b)
+    a, b = Folded(a), Folded(b)
+    if #a > #b then a, b = b, a end
+    local after = b:sub(#a + 1, #a + 1)
+    return a == b or (#a >= 4 and b:sub(1, #a) == a and (after == " " or after == ","))
+end
+
+-- The boss a lockout name is, in this run's instance: its index or nil.
+local function LockedBoss(data, dataID, name)
+    local learned = ns.db.lockNames and ns.db.lockNames[dataID]
+    learned = learned and learned[Folded(name)]
+    for index, boss in ipairs(data.bosses) do
+        if ns.IsTracked(boss) and not boss.parts then
+            if learned then
+                if boss.name == learned then return index end
+            elseif LockName(boss.name, name) then
+                return index
+            end
+        end
+    end
+end
+
+-- The run's bosses the lockout has dead, ticked off.
+local function ApplyLockout(run)
+    local data, dataID = ns.InstanceData(run), ns.DataID(run)
+    local dead = run and data and data.raid and lockouts[run.instanceID]
+    if not dead then return end
+    local changed = false
+    for _, name in ipairs(dead) do
+        local index = LockedBoss(data, dataID, name)
+        local key = index and ns.KillKey(dataID, index)
+        if key and not run.kills[key] then
+            run.kills[key] = { saved = true, name = name }
+            changed = true
+        end
+    end
+    if changed then
+        CheckComplete(run)
+        ns.Fire("RUN_UPDATED")
+    end
+end
+ns.ApplyLockout = ApplyLockout -- for the tests
+
+ns.On("UPDATE_INSTANCE_INFO", function()
+    ReadLockouts()
+    ApplyLockout(ns.CurrentRun())
+end)
+-- Ask on the way in (the answer comes as UPDATE_INSTANCE_INFO), and at login
+-- for a /reload inside.
+ns.On("PLAYER_ENTERING_WORLD", function()
+    if RequestRaidInfo then RequestRaidInfo() end
 end)
 
 -- Rares ---------------------------------------------------------------------
