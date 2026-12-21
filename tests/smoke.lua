@@ -93,6 +93,7 @@ C_Item = {
             [90001] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a plain mace
             [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
             [90003] = { "Armor", "Leather", "INVTYPE_CHEST", 4, 2 }, -- healing leather, stats only
+            [278477] = { "Weapon", "Staves", "INVTYPE_2HWEAPON", 2, 10 }, -- Sorlandris: Feral Combat
             [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
             [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands
         }
@@ -880,9 +881,9 @@ Check(ns.ItemGroup(279031) == 4, "tier tokens get a group of their own, under th
 Check(ns.ItemLine(279031):find("Set token:", 1, true) and ns.ItemLine(279031):find("Druid, Hunter, Mage", 1, true),
     "a tier token's line says it's a set token, and for whom: " .. ns.ItemLine(279031))
 Check((ns.ItemSearchText(279031) or ""):find("druid", 1, true) ~= nil, "searching a class finds its tier tokens")
-Check(ns.FilterHides("HUNTER") == "Hides cloth, plate, shields, spell gear, Defense gear and weapons you can't use",
+Check(ns.FilterHides("HUNTER") == "Hides cloth, plate, shields, spell gear, Defense gear, feral gear and weapons you can't use",
     "the filter's hint says what it hides: " .. tostring(ns.FilterHides("HUNTER")))
-Check(ns.FilterHides("MAGE") == "Hides leather, mail, plate, shields and weapons you can't use",
+Check(ns.FilterHides("MAGE") == "Hides leather, mail, plate, shields, feral gear and weapons you can't use",
     "a mage's hint: " .. tostring(ns.FilterHides("MAGE")))
 -- Usable by a class: what it can wear or wield, less cloth for non-casters.
 Check(ns.UsableBy(16921, "MAGE") and not ns.UsableBy(16939, "MAGE"), "a mage can use cloth, not leather")
@@ -909,6 +910,18 @@ C_Item.RequestLoadItemDataByID(90001); C_Item.RequestLoadItemDataByID(90002)
 Check(not ns.UsableBy(90001, "SHAMAN") and ns.UsableBy(90002, "SHAMAN"),
     "a shaman's one-hander is a caster's: a plain mace goes, a healing one stays")
 Check(ns.UsableBy(90001, "PALADIN"), "a plain one-hand mace is still a paladin's")
+do -- Sorlandris: "Increased Feral Combat +1" makes a staff a druid's
+    local get = C_TooltipInfo.GetItemByID
+    C_TooltipInfo.GetItemByID = function(id)
+        if id == 278477 then return { lines = { { leftText = "Equip: Increased Feral Combat +1." } } } end
+        return get(id)
+    end
+    Check(not ns.UsableBy(278477, "HUNTER") and not ns.UsableBy(278477, "WARRIOR") and ns.UsableBy(278477, "DRUID"),
+        "feral gear is a druid's only")
+    Check(ns.FilterHides("HUNTER"):find("feral gear", 1, true) and not ns.FilterHides("DRUID"):find("feral", 1, true),
+        "the filter's tooltip says it hides feral gear, not for druids")
+    C_TooltipInfo.GetItemByID = get
+end
 -- Another language: no English lines, but the game's stats name the bonus.
 C_TooltipInfo = nil
 C_Item.GetItemStats = function(link)

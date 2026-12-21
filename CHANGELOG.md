@@ -1,4 +1,5 @@
 **Unreleased**
+- The class filter hides feral gear (Feral Combat, attack power in Cat and Bear form) for every class but druids.
 - Back in a raid you're saved to, Lewt ticks off the bosses your raid already killed this lockout, even days later or after other instances in between. Their tooltip says "Killed earlier this lockout".
 - Sonya Darkhallow's loot: three more items, among them Talons of the Iron Raven.
 - Umbrinoth's loot: Skullforged Pauldrons and Drazhuul, Harvester of Empires.

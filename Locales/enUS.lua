@@ -110,10 +110,11 @@ L.CLASS_PLURAL = "%ss" -- "Hunters"
 L.FILTER_FOR = "Filter for %s" -- the class toggle's tooltip, off: "Filter for Hunters"
 L.FILTERED_FOR = "Filtered for %s" -- and on
 L.NOTHING_USABLE = "Nothing for %s" -- a boss's loot, all hidden by the class filter
-L.HIDES = "Hides %s" -- under it, muted: "Hides cloth, plate, shields, spell gear, Defense gear and weapons you can't use"
+L.HIDES = "Hides %s" -- under it, muted: "Hides cloth, plate, shields, spell gear, Defense gear, feral gear and weapons you can't use"
 L.ARMOUR_NAMES = { [1] = "cloth", [2] = "leather", [3] = "mail", [4] = "plate", [6] = "shields" }
 L.SPELL_GEAR = "spell gear"
 L.DEFENSE_GEAR = "Defense gear"
+L.FERAL_GEAR = "feral gear" -- Feral Combat, attack power in Cat and Bear form: a druid's
 L.PHYSICAL_ONE_HANDERS = "physical one-handers"
 L.OTHER_WEAPONS = "weapons you can't use"
 L.AND = "and"

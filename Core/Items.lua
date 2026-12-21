@@ -131,8 +131,8 @@ end
 
 -- What an item's equip lines are for: spell damage, healing, spell hit or
 -- crit ("Increases damage and healing done by magical spells and
--- effects", "Improves your chance to hit with spells"); or Defense
--- ("Increased Defense +7"). Read from the game's item stats (any
+-- effects", "Improves your chance to hit with spells"); Defense
+-- ("Increased Defense +7"); or a druid's forms ("Increased Feral Combat"). Read from the game's item stats (any
 -- language) and its tooltip text (English) once it has the item; nil
 -- until then.
 local NO_SPELLS = { HUNTER = true, ROGUE = true, WARRIOR = true } -- never pick spell gear
@@ -144,6 +144,9 @@ local ONE_HAND = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE
 local LINES = {
     spell = { "spells and effects", "with spells", "healing done", "spell power", "spell damage" },
     defense = { "increased defense", "defense +" },
+    -- Druid gear: "Increased Feral Combat +1", "+120 Attack Power in Cat,
+    -- Bear, and Dire Bear forms only".
+    feral = { "feral combat", "in cat, bear" },
 }
 local gearLines = {}
 local function GearLines(itemID)
@@ -161,6 +164,7 @@ local function GearLines(itemID)
                 found.spell = true
             end
             if key:find("DEFENSE", 1, true) then found.defense = true end
+            if key:find("FERAL", 1, true) then found.feral = true end
         end
     end
     -- Then the equip lines, in English: where the game doesn't count a
@@ -199,6 +203,7 @@ function ns.FilterHides(class)
     end
     if NO_SPELLS[class] then table.insert(parts, L.SPELL_GEAR) end
     if NO_DEFENSE[class] then table.insert(parts, L.DEFENSE_GEAR) end
+    if class ~= "DRUID" then table.insert(parts, L.FERAL_GEAR) end
     if SPELL_ONE_HANDERS[class] then table.insert(parts, L.PHYSICAL_ONE_HANDERS) end
     table.insert(parts, L.OTHER_WEAPONS)
     local last = table.remove(parts)
@@ -207,8 +212,8 @@ end
 
 -- Whether a class ("HUNTER") would use an item: its armour type, its kind of
 -- weapon, a tier token's or set piece's class, spell gear (not for
--- hunters, rogues, warriors), Defense (not for hunters, rogues), one-handers
--- without spell lines (not for shamans). Everything that isn't gear
+-- hunters, rogues, warriors), Defense (not for hunters, rogues), feral gear
+-- (druids only), one-handers without spell lines (not for shamans). Everything that isn't gear
 -- (bags, recipes, reagents) and what any class wears (cloaks, rings,
 -- necks, trinkets, off-hand items) is usable. Unknown until the game sends
 -- the item: then usable, so nothing vanishes while it loads.
@@ -222,8 +227,9 @@ function ns.UsableBy(itemID, class)
     end
     local only = PieceClass(itemID)
     if only then return only == class end
-    if (classID == ARMOR or classID == WEAPON) and (NO_SPELLS[class] or NO_DEFENSE[class]) then
+    if (classID == ARMOR or classID == WEAPON) and (NO_SPELLS[class] or NO_DEFENSE[class] or class ~= "DRUID") then
         local lines = GearLines(itemID)
+        if lines and lines.feral and class ~= "DRUID" then return false end -- Feral Combat: a druid's
         if lines and NO_SPELLS[class] and lines.spell then return false end -- no spell gear for hunters, rogues, warriors
         if lines and NO_DEFENSE[class] and lines.defense then return false end -- no Defense for hunters, rogues
     end
