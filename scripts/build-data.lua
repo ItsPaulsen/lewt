@@ -1149,6 +1149,11 @@ local NOT_FROM = {
         -- Wild King (Valdrus Blackthorne) only (2026-12-15).
         ["Council of Thorns"] = { [278481] = true, [291869] = true }, -- Final Bloom Spaulders, Wild God's Blessing
     },
+    ["Onyxia's Lair"] = {
+        -- AtlasLoot 1.7.4 (2026-12-21 data) lists the Head of Onyxia's quest
+        -- rewards under her; the Head leads to them (Data/Tokens.lua).
+        ["Onyxia"] = { [18403] = true, [18404] = true, [18406] = true },
+    },
     ["The Barrow Deeps"] = {
         -- AtlasLoot 1.7.4 lists it under Sonya; Wowhead finds it in Del'lynar's
         -- Effects, his chest, only (2026-12-20).

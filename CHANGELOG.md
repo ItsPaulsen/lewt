@@ -1,3 +1,7 @@
+**Unreleased**
+- Sonya Darkhallow's loot: three more items, among them Talons of the Iron Raven.
+- Umbrinoth's loot: Skullforged Pauldrons and Drazhuul, Harvester of Empires.
+
 **0.15.7**
 - The Wild King drops the Gray Druid Moose Mount.
 - Del'lynar Songwood's loot: seven more items, among them Riftbite, Parallax and Paradox Band. Bracers of Elsewhere moved to him from Sonya Darkhallow.
