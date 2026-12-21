@@ -544,7 +544,6 @@ ns.INSTANCES = {
         raid = true,
         size = 20, -- players
         forever = true,
-        lootPartial = true, -- some of Forever's loot not known yet
         level = { 60, 60, 60 },
         bosses = {
             { name = "Bandalar", encounters = { 3337 }, display = 136071 },
@@ -559,7 +558,7 @@ ns.INSTANCES = {
             { name = "Tracker Stillwind", encounters = { 3343 }, display = 136167 },
             { name = "Council of Thorns", encounters = { 3347 }, diesAs = { "Elder Sendariel" }, display = 136168 },
             { name = "Nythus the Dreambound", encounters = { 3348 }, display = 137726 },
-            { name = "The Wild King", encounters = { 3349 }, diesAs = { "Valdrus Blackthorne" }, display = 136172 },
+            { name = "The Wild King", encounters = { 3349 }, diesAs = { "Valdrus Blackthorne" }, display = 136172, lootPartial = true },
         },
     },
     [249] = {
@@ -577,7 +576,6 @@ ns.INSTANCES = {
         raid = true,
         size = 10, -- players
         forever = true,
-        lootPartial = true, -- some of Forever's loot not known yet
         level = { 60, 60, 60 },
         bosses = {
             { name = "Chillhowl", encounters = { 3491 }, display = 141938 },
@@ -585,10 +583,10 @@ ns.INSTANCES = {
             { name = "Khalith the Dreadspinner", encounters = { 3489 }, display = 144154 },
             { name = "Well of Sorrow", encounters = { 3483 }, display = 144287 },
             { name = "Amethrax", encounters = { 3484 }, display = 144670 },
-            { name = "Del'lynar Songwood", encounters = { 3487 }, display = 142070 },
-            { name = "Ravus and Darlissa", encounters = { 3485 }, display = 105317 },
-            { name = "Sonya Darkhallow", encounters = { 3490 }, display = 142071 },
-            { name = "Umbrinoth", encounters = { 3488 }, display = 144614, optional = true, bonus = true },
+            { name = "Del'lynar Songwood", encounters = { 3487 }, display = 142070, lootPartial = true },
+            { name = "Ravus and Darlissa", encounters = { 3485 }, display = 105317, lootPartial = true },
+            { name = "Sonya Darkhallow", encounters = { 3490 }, display = 142071, lootPartial = true },
+            { name = "Umbrinoth", encounters = { 3488 }, display = 144614, optional = true, bonus = true, lootPartial = true },
         },
     },
 }

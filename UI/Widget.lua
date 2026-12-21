@@ -629,10 +629,11 @@ local function LayoutStrip()
         width = math.max(width, x + STRIP_ICON)
     end
     local instance = ns.InstanceData(p.run)
+    local boss = instance and instance.bosses and instance.bosses[p.index]
     if used == 0 then
-        local pending = ns.LootPending(ns.DataID(p.run), instance)
+        local pending = ns.LootPending(ns.DataID(p.run), instance, boss)
         NoteIcon(pending and L.LOOT_PENDING or L.NO_LOOT, pending and L.LOOT_PENDING_WHY or nil)
-    elseif instance and instance.lootPartial then
+    elseif boss and boss.lootPartial then
         x, y = 0, y + STRIP_ICON + STRIP_GAP + STRIP_PAD -- a group of its own, as in the loot window
         NoteIcon(L.LOOT_MORE, L.LOOT_MORE_WHY)
     end

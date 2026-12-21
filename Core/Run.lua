@@ -91,10 +91,10 @@ end
 -- Whether a boss with no loot listed has loot nobody knows yet, shown as
 -- "Loot unknown" rather than "No loot listed": an instance Forever remade
 -- (Onyxia's Lair before its loot came out), one whose loot is still filling
--- in (a new raid), or a Forever instance with no loot listed at all.
-function ns.LootPending(instanceID, instance)
+-- in (a new raid's boss), or a Forever instance with no loot listed at all.
+function ns.LootPending(instanceID, instance, boss)
     if not instance then return false end
-    if instance.lootPending or instance.lootPartial then return true end
+    if instance.lootPending or (boss and boss.lootPartial) then return true end
     if not instance.forever then return false end
     for index in ipairs(instance.bosses or {}) do
         if #(ns.GetLoot(instanceID, index) or {}) > 0 then return false end

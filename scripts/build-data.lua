@@ -978,9 +978,20 @@ local FOREVER_ITEM_MIN = 250000
 -- Raids whose loot lists are still filling in: AtlasLoot and Wowhead have
 -- only what's been seen so far, so Lewt says more is to come. Take each out
 -- once its lists look whole (AtlasLoot stops adding to them).
+-- Bosses whose loot may still grow: "May be more loot" after their items.
+-- Only those still getting new items; the rest, killed many times since the
+-- raids opened on 2026-12-09 with nothing new for days, are taken as complete
+-- (the user, 2026-12-21).
 local LOOT_PARTIAL = {
-    [2981] = true, -- Hyjal Summit, out 2026-12-09
-    [3052] = true, -- The Barrow Deeps, out 2026-12-09
+    [2981] = { -- Hyjal Summit
+        ["The Wild King"] = true, -- new items 12-18 and 12-20
+    },
+    [3052] = { -- The Barrow Deeps: the last four, open since 12-16, items still coming in 12-21
+        ["Del'lynar Songwood"] = true,
+        ["Ravus and Darlissa"] = true,
+        ["Sonya Darkhallow"] = true,
+        ["Umbrinoth"] = true,
+    },
 }
 for _, instance in pairs(instances) do
     if instance.lootPending then
@@ -1380,7 +1391,6 @@ for _, inst in ipairs(entries) do
     if inst.size then table.insert(out, ("        size = %d, -- players"):format(inst.size)) end
     if inst.forever then table.insert(out, "        forever = true,") end
     if inst.lootPending then table.insert(out, "        lootPending = true, -- Forever's loot not known yet") end
-    if LOOT_PARTIAL[inst.id] then table.insert(out, "        lootPartial = true, -- some of Forever's loot not known yet") end
     if inst.level then table.insert(out, ("        level = %s,"):format(List(inst.level))) end
     table.insert(out, "        bosses = {")
     for _, boss in ipairs(inst.bosses) do
@@ -1420,6 +1430,7 @@ for _, inst in ipairs(entries) do
         local kind = SUMMON_KIND[boss.name]
         if OPTIONAL[boss.name] or BONUS[boss.name] or boss.summon or kind then table.insert(fields, "optional = true") end
         if BONUS[boss.name] then table.insert(fields, "bonus = true") end
+        if LOOT_PARTIAL[inst.id] and LOOT_PARTIAL[inst.id][boss.name] then table.insert(fields, "lootPartial = true") end -- more loot may come
         if boss.summon or kind then table.insert(fields, "summon = true") end
         if kind then table.insert(fields, ("summonKind = %q"):format(kind)) end
         if ERRAND[boss.name] then table.insert(fields, "errand = true") end

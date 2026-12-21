@@ -2241,11 +2241,11 @@ local function Build()
             row:SetPoint("TOPLEFT", 0, -top)
             row:Show()
         end
-        local pending = selected ~= WISH and ns.LootPending(selected, instance)
+        local pending = selected ~= WISH and ns.LootPending(selected, instance, boss)
         if boss and #loot == 0 and pending then
             NoteRow(1, 0, L.LOOT_PENDING, L.LOOT_PENDING_WHY)
-        elseif boss and #loot > 0 and query == "" and selected ~= WISH and instance.lootPartial then
-            -- Some loot known, maybe more to come (a new raid): the same row after
+        elseif boss and #loot > 0 and query == "" and selected ~= WISH and boss.lootPartial then
+            -- Some loot known, maybe more to come (a new raid boss): the same row after
             -- the items, a group's space apart.
             y = y + GROUP_GAP
             NoteRow(#loot + 1, y, L.LOOT_MORE, L.LOOT_MORE_WHY)

@@ -1,3 +1,6 @@
+**Unreleased**
+- "May be more loot" now shows only on bosses whose loot is still turning up: The Wild King and the last four bosses of the Barrow Deeps. The rest of Hyjal Summit and the Barrow Deeps show their full list.
+
 **0.16.0**
 - The class filter hides feral gear (Feral Combat, attack power in Cat and Bear form) for every class but druids.
 - Back in a raid you're saved to, Lewt ticks off the bosses your raid already killed this lockout, even days later or after other instances in between. Their tooltip says "Killed earlier this lockout".
