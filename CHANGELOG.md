@@ -1,4 +1,4 @@
-**Unreleased**
+**0.16.2**
 - Umbrinoth's loot: six more items, among them Armplates of Dominion, Legion Commander Mantle and Drape of the Black March.
 - Sonya Darkhallow drops Quel'Shalla, the Perfect Darkness.
 - Nythus the Dreambound drops Bough of the World Tree.
