@@ -985,20 +985,9 @@ local FOREVER_ITEM_MIN = 250000
 -- only what's been seen so far, so Lewt says more is to come. Take each out
 -- once its lists look whole (AtlasLoot stops adding to them).
 -- Bosses whose loot may still grow: "May be more loot" after their items.
--- Only those still getting new items; the rest, killed many times since the
--- raids opened on 2026-12-09 with nothing new for days, are taken as complete
--- (the user, 2026-12-21).
-local LOOT_PARTIAL = {
-    [2981] = { -- Hyjal Summit
-        ["The Wild King"] = true, -- new items 12-18 and 12-20
-    },
-    [3052] = { -- The Barrow Deeps: the last four, open since 12-16, items still coming in 12-21
-        ["Del'lynar Songwood"] = true,
-        ["Ravus and Darlissa"] = true,
-        ["Sonya Darkhallow"] = true,
-        ["Umbrinoth"] = true,
-    },
-}
+-- None now: the new raids' lists are taken as complete, and late finds are
+-- added as they come (the user, 2026-12-22). Shaped { [instance] = { [boss] = true } }.
+local LOOT_PARTIAL = {}
 for _, instance in pairs(instances) do
     if instance.lootPending then
         for _, boss in ipairs(instance.bosses) do boss.loot = {} end

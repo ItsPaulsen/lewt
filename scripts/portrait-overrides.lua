@@ -87,6 +87,25 @@ return {
     },
     ["Stormwind Stockade"] = {
         ["Dextren Ward"] = { display = 2149, npc = 1663, source = "wowhead.com/forever/npc=1663" },
+        -- AtlasLoot gives these three Bruegal's look (2142); each has its own
+        -- (Wowhead, 2026-12-22).
+        ["Targorr the Dread"] = { display = 517, npc = 1696, force = true, source = "wowhead.com/forever/npc=1696" },
+        ["Hamhock"] = { display = 3250, npc = 1717, force = true, source = "wowhead.com/forever/npc=1717" },
+        ["Bazil Thredd"] = { display = 1621, npc = 1716, force = true, source = "wowhead.com/forever/npc=1716" },
+    },
+    -- AtlasLoot gives these Jergosh's look (11429); each has its own (Wowhead,
+    -- 2026-12-22).
+    ["Ragefire Chasm"] = {
+        ["Oggleflint"] = { display = 11611, npc = 11517, force = true, source = "wowhead.com/forever/npc=11517" },
+        ["Bazzalan"] = { display = 2007, npc = 11519, force = true, source = "wowhead.com/forever/npc=11519" },
+    },
+    -- AtlasLoot gives them Aku'mai's and Earthcaller Halmgar's looks (Wowhead,
+    -- 2026-12-22).
+    ["Blackfathom Deeps"] = {
+        ["Lorgus Jett"] = { display = 12822, npc = 12902, force = true, source = "wowhead.com/forever/npc=12902" },
+    },
+    ["Razorfen Kraul"] = {
+        ["Roogug"] = { display = 6110, npc = 6168, force = true, source = "wowhead.com/forever/npc=6168" },
     },
     ["Blackrock Depths"] = {
         ["Hurley Blackbreath"] = { display = 8658, npc = 9537, source = "wowhead.com/forever/npc=9537" },

@@ -1,4 +1,7 @@
 **Unreleased**
+- No more "May be more loot" rows in Hyjal Summit and the Barrow Deeps.
+- Mounts get their own group under the tier tokens and say "Mount", not "Set token". The Head of Onyxia and the like get their own group too, between the two.
+- Seven dungeon bosses that shared another boss's portrait now have their own: Oggleflint and Bazzalan in Ragefire Chasm, Targorr the Dread, Hamhock and Bazil Thredd in the Stockade, Lorgus Jett in Blackfathom Deeps and Roogug in Razorfen Kraul.
 - A starred set token is ticked off while it's in your bags and once you have the set piece it turned into. The Head of Onyxia works the same with its rewards.
 
 **0.16.2**

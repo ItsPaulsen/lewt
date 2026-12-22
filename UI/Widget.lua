@@ -573,7 +573,7 @@ local function LayoutStrip()
     end
     for g, list in pairs(byGroup) do ns.SortGroup(list, g, order) end -- as the loot window orders them
     local x, y, width, used = 0, LINE + STRIP_GAP, 0, 0
-    for g = 1, 6 do
+    for g = 1, 8 do
         local list = byGroup[g]
         if list then
             -- A new group: a new row, set apart by the strip's padding (as the

@@ -71,7 +71,7 @@ C_Item = {
     GetItemInfo = function(id)
         id = tonumber(tostring(id):match("(%d+)"))
         if not itemCache[id] then return nil end
-        local quality = id == 279031 and 4 or 3 -- a Corrupted Helm: epic
+        local quality = (id == 279031 or id == 280603 or id == 18422) and 4 or 3 -- a Corrupted Helm, the moose, the Head: epic
         return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h", quality, 20, 20, "Armor", "Cloth", 1, "", 134400, 1234
     end,
     GetItemNameByID = function(id) return itemCache[id] and ("Item " .. id) or nil end,
@@ -97,6 +97,8 @@ C_Item = {
             [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
             [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands
             [279040] = { "Miscellaneous", "Junk", "", 15, 0 },      -- Corrupted Boots of the Warden
+            [280603] = { "Miscellaneous", "Mount", "", 15, 5 },     -- Gray Druid Moose Mount
+            [18422] = { "Quest", "Quest", "", 12, 0 },              -- Head of Onyxia
             [280894] = { "Armor", "Mail", "INVTYPE_FEET", 4, 3 },    -- Wildstalker's Greaves (Tier 1, from 279040)
         }
         local k = known[id]
@@ -827,12 +829,13 @@ Check(ns.INSTANCES[3052].bosses[9].bonus and not ns.INSTANCES[3052].bosses[9].ra
 Check(ns.INSTANCES[3052].size == 10 and ns.INSTANCES[2981].size == 20 and ns.INSTANCES[249].size == 40, "Raids know their size, for the list's 10, 20, 40 order")
 Check(ns.LootPending(999999, { forever = true, bosses = { { name = "New" } } }), "A new raid with no loot yet shows it as unknown")
 Check(not ns.LootPending(230, ns.INSTANCES[230]), "A Classic dungeon boss with no loot shows none")
-Check(ns.INSTANCES[2981].bosses[13].lootPartial and ns.INSTANCES[3052].bosses[8].lootPartial, "Bosses still getting new loot say more may come")
-Check(not ns.INSTANCES[2981].bosses[1].lootPartial and not ns.INSTANCES[3052].bosses[1].lootPartial and not ns.INSTANCES[249].bosses[1].lootPartial, "Bosses killed often with nothing new don't")
+Check(not ns.INSTANCES[2981].bosses[13].lootPartial and not ns.INSTANCES[3052].bosses[8].lootPartial, "No boss says more loot may come")
 Check(ns.LootPending(999, { bosses = {} }, { lootPartial = true }) and not ns.LootPending(999, { bosses = {} }, {}), "A boss with no loot yet but more to come shows it as unknown")
+ns.INSTANCES[2981].bosses[13].lootPartial = true -- the row still works, for a raid to come
 ns.OpenBrowser(2981, 13)
 local okMore, errMore = pcall(ns.Browser.Search, "")
 Check(okMore, "The Wild King's loot with the more-to-come row: " .. tostring(errMore))
+ns.INSTANCES[2981].bosses[13].lootPartial = nil
 ns.OpenBrowser(2981, 1)
 local okDone, errDone = pcall(ns.Browser.Search, "")
 Check(okDone, "Bandalar's loot without it: " .. tostring(errDone))
@@ -881,10 +884,18 @@ end
 -- Items are described and grouped as AtlasLoot does (Core/Items.lua).
 Check(ns.ItemLine(13502) == "Staff", "a staff is just \"Staff\"")
 Check(ns.ItemLine(7724) == "Off Hand, Shield", "a shield is \"Off Hand, Shield\"")
-Check(ns.ItemGroup(11602) == 6 and ns.ItemGroup(13502) ~= 6, "keys go with the extras, weapons with the drops")
-Check(ns.ItemGroup(17966) == 6, "bags go with the extras")
+Check(ns.ItemGroup(11602) == 8 and ns.ItemGroup(13502) ~= 8, "keys go with the extras, weapons with the drops")
+Check(ns.ItemGroup(17966) == 8, "bags go with the extras")
 C_Item.RequestLoadItemDataByID(279031)
 Check(ns.ItemGroup(279031) == 4, "tier tokens get a group of their own, under the gear")
+do -- an epic mount isn't a token: its own group, under the tokens, and "Mount"
+    local journal = C_MountJournal
+    C_MountJournal = { GetMountFromItem = function(id) return id == 280603 and 1 or nil end }
+    C_Item.RequestLoadItemDataByID(280603); C_Item.RequestLoadItemDataByID(18422)
+    Check(ns.ItemGroup(280603) == 6 and ns.ItemLine(280603) == "Mount", "a mount sits under the tokens as \"Mount\": " .. ns.ItemLine(280603))
+    Check(ns.ItemGroup(18422) == 5, "the Head of Onyxia sits between the tokens and mounts")
+    C_MountJournal = journal
+end
 Check(ns.ItemLine(279031):find("Set token:", 1, true) and ns.ItemLine(279031):find("Druid, Hunter, Mage", 1, true),
     "a tier token's line says it's a set token, and for whom: " .. ns.ItemLine(279031))
 Check((ns.ItemSearchText(279031) or ""):find("druid", 1, true) ~= nil, "searching a class finds its tier tokens")
@@ -947,7 +958,7 @@ local gear = { 16939, 7724, 18813, 16921, 13502 }
 ns.SortGroup(gear, 1, { [16939] = 1, [7724] = 2, [18813] = 3, [16921] = 4, [13502] = 5 })
 Check(table.concat(gear, ",") == "13502,7724,18813,16921,16939", "gear sorts weapons, shields, rings, then cloth before leather: " .. table.concat(gear, ","))
 local extras = { 19258, 11602, 17966 }
-ns.SortGroup(extras, 6, { [19258] = 1, [11602] = 2, [17966] = 3 })
+ns.SortGroup(extras, 8, { [19258] = 1, [11602] = 2, [17966] = 3 })
 Check(table.concat(extras, ",") == "17966,19258,11602", "a bag leads the extras, the rest keep their order")
 local deck = ns.ItemMore(19258)
 Check(deck and deck[1] == 19257, "Ace of Warlords opens the Warlords Deck")

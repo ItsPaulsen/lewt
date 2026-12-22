@@ -2064,7 +2064,7 @@ local function Build()
             end
             return true
         end
-        local groups = { {}, {}, {}, {}, {}, {} } -- see ns.ItemGroup
+        local groups = { {}, {}, {}, {}, {}, {}, {}, {} } -- see ns.ItemGroup
         local order = {} -- item ID -> its place in AtlasLoot's list
         for position, itemID in ipairs(boss and Loot(selected, selectedBoss) or {}) do
             order[itemID] = position
@@ -2101,15 +2101,15 @@ local function Build()
         end
         -- A lone recipe isn't a group of its own: it joins the other extras,
         -- in AtlasLoot's order (Zigris: Plans: Annihilator by his footlocker).
-        if not from and #groups[5] == 1 then
-            table.insert(groups[6], groups[5][1])
-            table.sort(groups[6], function(a, b) return order[a] < order[b] end)
-            groups[5] = {}
+        if not from and #groups[7] == 1 then
+            table.insert(groups[8], groups[7][1])
+            table.sort(groups[8], function(a, b) return order[a] < order[b] end)
+            groups[7] = {}
         end
         -- Each group in Lewt's order: gear by slot, extras bags first
         -- (ns.SortGroup).
         if not from and not (boss and boss.madeFrom) then
-            for g = 1, 6 do ns.SortGroup(groups[g], g, order) end
+            for g = 1, 8 do ns.SortGroup(groups[g], g, order) end
         end
         -- In the wishlist, gear you have goes last, a group of its own (so
         -- half a row apart from the rest, when there is a rest).

@@ -56,9 +56,11 @@ end
 -- traded for a set piece. Returns the slot and the classes it's for, from
 -- the pieces it leads to (ns.TOKENS: "CLASS_DRUID", piece, ...); nil if it
 -- isn't one. A token with no pieces listed yet: true, no slot or classes.
+local IsMount -- below
 local function TokenFor(itemID)
     local _, _, _, classID = Instant(itemID)
     if classID ~= MISC or select(3, GetItemInfo(itemID)) ~= 4 then return nil end
+    if IsMount(itemID) then return nil end -- an epic mount isn't a token (Mossmane Groverunner)
     local more = ns.TOKENS and ns.TOKENS[itemID]
     if not more then return true end
     local slot, classes, nextIsPiece = nil, {}, false
@@ -297,7 +299,7 @@ end
 
 -- A mount: what the game's mount list says, or one of the PvP mounts.
 local pvpMounts
-local function IsMount(itemID)
+IsMount = function(itemID)
     if C_MountJournal and C_MountJournal.GetMountFromItem then
         local ok, mountID = pcall(C_MountJournal.GetMountFromItem, itemID)
         if ok and ns.Plain(mountID) then return true end
@@ -436,23 +438,25 @@ end)
 --   2 rare drops
 --   3 green and lower drops
 --   4 tier tokens: an epic miscellaneous item (Onyxia's Corrupted Helms),
---     traded for a set piece; and any epic that leads to gear (Head of
---     Onyxia, Pristine Hide of the Beast); under the gear, apart from the
---     extras
---   5 profession recipes (books go with the extras)
---   6 extras: bags, consumables, reagents, quest items, keys,
+--     traded for a set piece; under the gear, apart from the extras
+--   5 any other epic that leads to gear (Head of Onyxia, Pristine Hide of
+--     the Beast)
+--   6 mounts
+--   7 profession recipes (books go with the extras)
+--   8 extras: bags, consumables, reagents, quest items, keys,
 --     miscellaneous, and items that lead to more (book halves)
 -- Gear always stays with the drops.
 function ns.ItemGroup(itemID)
     local _, _, _, classID, subclassID = Instant(itemID)
     local gear = classID == WEAPON or classID == ARMOR
-    if classID == RECIPE and subclassID ~= 0 then return 5 end
+    if classID == RECIPE and subclassID ~= 0 then return 7 end
     if TokenFor(itemID) then return 4 end
-    if not gear and ns.TOKENS and ns.TOKENS[itemID] and select(3, GetItemInfo(itemID)) == 4 then return 4 end
+    if not gear and ns.TOKENS and ns.TOKENS[itemID] and select(3, GetItemInfo(itemID)) == 4 then return 5 end
+    if not gear and IsMount(itemID) then return 6 end
     if not gear and (classID == CONTAINER or classID == CONSUMABLE or classID == REAGENT or classID == TRADE_GOODS
         or classID == RECIPE or classID == QUEST or classID == KEY or classID == MISC
         or IsCraftingReagent(itemID) or (ns.TOKENS and ns.TOKENS[itemID])) then
-        return 6
+        return 8
     end
     local quality = select(3, GetItemInfo(itemID))
     if quality and quality <= 2 then return 3 end
@@ -476,7 +480,7 @@ local ARMOUR_SLOT = {
 }
 local function Rank(itemID, group)
     local _, _, equipLoc, classID, subclassID = Instant(itemID)
-    if group == 6 then return classID == CONTAINER and 1 or 2 end
+    if group == 8 then return classID == CONTAINER and 1 or 2 end
     if group > 3 then return 0 end
     if WEAPON_SLOT[equipLoc] then return WEAPON_SLOT[equipLoc] end
     if ARMOUR_SLOT[equipLoc] then
