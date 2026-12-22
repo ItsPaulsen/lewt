@@ -1,3 +1,8 @@
+**Unreleased**
+- Umbrinoth's loot: six more items, among them Armplates of Dominion, Legion Commander Mantle and Drape of the Black March.
+- Sonya Darkhallow drops Quel'Shalla, the Perfect Darkness.
+- Nythus the Dreambound drops Bough of the World Tree.
+
 **0.16.1**
 - "May be more loot" now shows only on bosses whose loot is still turning up: The Wild King and the last four bosses of the Barrow Deeps. The rest of Hyjal Summit and the Barrow Deeps show their full list.
 

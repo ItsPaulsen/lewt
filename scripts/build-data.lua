@@ -328,8 +328,13 @@ end
 
 -- Bosses AtlasLoot marks rare that are regular bosses (each with its own
 -- kill event).
--- Bosses AtlasLoot calls "(Bonus Boss)", filled in as its tables are read.
-local BONUS = {}
+-- Hidden, optional bosses: listed with a "Bonus boss" line, not as rares.
+-- Kept here, since AtlasLoot's name for them changes ("Umbrinoth (Bonus Boss)"
+-- in 1.7.2, plain "Umbrinoth" marked rare on 2026-12-22); any it still calls
+-- "(Bonus Boss)" are added as its tables are read.
+local BONUS = {
+    ["Umbrinoth"] = true, -- The Barrow Deeps
+}
 
 local NOT_RARE = {
     ["Pyromancer Loregrain"] = true, -- Blackrock Depths
@@ -505,13 +510,12 @@ for _, item in ipairs(entries) do
         -- source: for a boss folded into another (MERGE), its own name, kept
         -- per item so the loot window can show who drops what.
         local function AddBoss(bossEntry, name, loot, merged, source)
-            -- AtlasLoot 1.7.2's "Umbrinoth (Bonus Boss)": a hidden, optional
-            -- boss. Listed by his own name with a "Bonus boss" line, not as a
-            -- rare.
+            -- A bonus boss (BONUS): listed by his own name with a "Bonus
+            -- boss" line, not as a rare.
             local bonus
             name, bonus = name:gsub(" %(Bonus Boss%)$", "")
-            if bonus > 0 then
-                BONUS[name] = true
+            if bonus > 0 then BONUS[name] = true end
+            if BONUS[name] then
                 bossEntry = setmetatable({ specialType = false }, { __index = bossEntry })
             end
             local function Note(boss)
@@ -761,7 +765,8 @@ local EXTRA_LOOT = {
         -- (object=665113, object=651023), not the boss.
         ["Del'lynar Songwood"] = { 278943 }, -- Bracers of Elsewhere
         ["Sonya Darkhallow"] = { 278957, 278976, 278979, 278980 },
-        ["Umbrinoth"] = { 278926, 278951, 278970, 278973, 278986, 278990, 280573 },
+        ["Umbrinoth"] = { 278926, 278951, 278970, 278973, 278986, 278990, 280573,
+            278685, 278915 }, -- 2026-12-22: Armplates of Dominion, Pauldrons of Shattered Summits ("Dropped by" Umbrinoth)
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
