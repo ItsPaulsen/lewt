@@ -45,12 +45,34 @@ end
 
 -- Gear you have: equipped, in your bags or (once seen) your bank. Only
 -- gear: owning a key or a reagent doesn't mean you're done with it.
-function ns.HasItem(itemID)
-    if not itemID or not ns.IsGear(itemID) then return false end
+local function HasGear(itemID)
+    if not ns.IsGear(itemID) then return false end
     -- This client has them under C_Item; older ones as globals.
     local Equipped = (C_Item and C_Item.IsEquippedItem) or IsEquippedItem
     local Count = (C_Item and C_Item.GetItemCount) or GetItemCount
     if Equipped and Equipped(itemID) then return true end
+    return (Count and Count(itemID, true) or 0) > 0
+end
+
+-- What leads to gear (a Tier 1 token, the Head of Onyxia) counts as had
+-- while you hold it, and once you have any gear it leads to (it was turned
+-- in for it).
+function ns.HasItem(itemID)
+    if not itemID then return false end
+    if HasGear(itemID) then return true end
+    local leadsToGear = false
+    for _, piece in ipairs(ns.PiecesMadeFrom and ns.PiecesMadeFrom(itemID) or {}) do
+        if HasGear(piece) then return true end
+        leadsToGear = true
+    end
+    for _, entry in ipairs(ns.TOKENS and ns.TOKENS[itemID] or {}) do
+        if type(entry) == "number" and entry > 0 and ns.IsGear(entry) then
+            if HasGear(entry) then return true end
+            leadsToGear = true
+        end
+    end
+    if not leadsToGear then return false end
+    local Count = (C_Item and C_Item.GetItemCount) or GetItemCount
     return (Count and Count(itemID, true) or 0) > 0
 end
 

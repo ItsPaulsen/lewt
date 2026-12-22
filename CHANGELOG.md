@@ -1,3 +1,6 @@
+**Unreleased**
+- A starred set token is ticked off while it's in your bags and once you have the set piece it turned into. The Head of Onyxia works the same with its rewards.
+
 **0.16.2**
 - Umbrinoth's loot: six more items, among them Armplates of Dominion, Legion Commander Mantle and Drape of the Black March.
 - Sonya Darkhallow drops Quel'Shalla, the Perfect Darkness.

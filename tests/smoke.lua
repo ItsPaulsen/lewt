@@ -96,6 +96,8 @@ C_Item = {
             [278477] = { "Weapon", "Staves", "INVTYPE_2HWEAPON", 2, 10 }, -- Sorlandris: Feral Combat
             [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
             [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands
+            [279040] = { "Miscellaneous", "Junk", "", 15, 0 },      -- Corrupted Boots of the Warden
+            [280894] = { "Armor", "Mail", "INVTYPE_FEET", 4, 3 },    -- Wildstalker's Greaves (Tier 1, from 279040)
         }
         local k = known[id]
         if not k then return id end
@@ -1033,6 +1035,17 @@ do -- gear you have is done: no longer needed; owning a key isn't
     Check(not ns.HasItem(11602), "owning a key doesn't count as having it")
     ns.ToggleWish(13502)
     owned[13502], owned[11602] = nil, nil
+end
+do -- a starred token is done once you have the set piece it made
+    ns.ToggleWish(279040)
+    Check(not ns.HasItem(279040) and ns.IsNeededWish(279040), "a starred token counts while you don't have its piece")
+    owned[280894] = 1
+    Check(ns.HasItem(279040) and not ns.IsNeededWish(279040), "with Wildstalker's Greaves, the boots token is had")
+    owned[280894] = nil
+    owned[279040] = 1
+    Check(ns.HasItem(279040) and not ns.IsNeededWish(279040), "holding the token counts too")
+    owned[279040] = nil
+    ns.ToggleWish(279040)
 end
 do -- unstar: the wishlist empties
     local starred = ns.GetLoot(36, 1)[1]
