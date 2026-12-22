@@ -436,7 +436,9 @@ end)
 --   2 rare drops
 --   3 green and lower drops
 --   4 tier tokens: an epic miscellaneous item (Onyxia's Corrupted Helms),
---     traded for a set piece; under the gear, apart from the extras
+--     traded for a set piece; and any epic that leads to gear (Head of
+--     Onyxia, Pristine Hide of the Beast); under the gear, apart from the
+--     extras
 --   5 profession recipes (books go with the extras)
 --   6 extras: bags, consumables, reagents, quest items, keys,
 --     miscellaneous, and items that lead to more (book halves)
@@ -446,6 +448,7 @@ function ns.ItemGroup(itemID)
     local gear = classID == WEAPON or classID == ARMOR
     if classID == RECIPE and subclassID ~= 0 then return 5 end
     if TokenFor(itemID) then return 4 end
+    if not gear and ns.TOKENS and ns.TOKENS[itemID] and select(3, GetItemInfo(itemID)) == 4 then return 4 end
     if not gear and (classID == CONTAINER or classID == CONSUMABLE or classID == REAGENT or classID == TRADE_GOODS
         or classID == RECIPE or classID == QUEST or classID == KEY or classID == MISC
         or IsCraftingReagent(itemID) or (ns.TOKENS and ns.TOKENS[itemID])) then

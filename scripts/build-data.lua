@@ -736,22 +736,23 @@ local EXTRA_LOOT = {
     -- The Barrow Deeps, 2026-12-10: Wowhead's Barrow loot guide, each item's
     -- "Dropped by", and Amethrax's page. Each of the first bosses also drops
     -- its Corrupted Shard, a piece of the Brooch of the Wardens (Well of
-    -- Sorrow's too: its Corrupted Sorrowful Shard). Topped up that evening
+    -- Sorrow's too: its Corrupted Sorrowful Shard), left out (NOT_FROM). Topped up that evening
     -- from the boss pages; Chillhowl's skinned leather left out.
     -- Onyxia: AtlasLoot 1.6.6 left these out, but Wowhead saw each drop in
-    -- 56 Forever kills (2026-12-11; the backpack 37 times).
+    -- 56 Forever kills (2026-12-11). Her bag, sacks of gems, scale and sinew
+    -- left out (the user, 2026-12-22: gear and the Head only).
     [249] = {
-        ["Onyxia"] = { 17067, 17966, 15410, 18705, 17962, 17963, 17964, 17965, 17969,
+        ["Onyxia"] = { 17067,
             -- Head of Onyxia, Horde's and Alliance's (Core/Run.lua shows
             -- each faction its own): 84 each in 217 kills (2026-12-13).
             18422, 18423 },
     },
     [3052] = {
-        ["Chillhowl"] = { 278666, 18204, 278616, 278656, 277172, 278607, 278615 },
-        ["Khalith the Dreadspinner"] = { 279496, 277174, 278659, 278660, 278935 },
-        ["Amethrax"] = { 278614, 278658, 278662, 278919, 277179, 278663, 279494 },
-        ["Elder Tangleclaw"] = { 278947, 278961, 277175, 279497 },
-        ["Well of Sorrow"] = { 278931, 278661, 278927, 278933, 277178,
+        ["Chillhowl"] = { 278666, 18204, 278616, 278656, 278607, 278615 },
+        ["Khalith the Dreadspinner"] = { 279496, 278659, 278660, 278935 },
+        ["Amethrax"] = { 278614, 278658, 278662, 278919, 278663, 279494 },
+        ["Elder Tangleclaw"] = { 278947, 278961, 279497 },
+        ["Well of Sorrow"] = { 278931, 278661, 278927, 278933,
             278667, 279495 }, -- 2026-12-11: Sorrow's Reflection, Leggings of Overwhelming Power
         -- 2026-12-16: the Tier 1 glove tokens, each class group's (boss page).
         ["Ravus and Darlissa"] = { 279034, 279035, 279036,
@@ -1168,9 +1169,20 @@ local NOT_FROM = {
     ["Onyxia's Lair"] = {
         -- AtlasLoot 1.7.4 (2026-12-21 data) lists the Head of Onyxia's quest
         -- rewards under her; the Head leads to them (Data/Tokens.lua).
-        ["Onyxia"] = { [18403] = true, [18404] = true, [18406] = true },
+        -- Her bag, sacks of gems, scale and sinew: not listed (the user,
+        -- 2026-12-22: her gear and the Head only).
+        ["Onyxia"] = { [18403] = true, [18404] = true, [18406] = true,
+            [17966] = true, [15410] = true, [18705] = true, -- Onyxia Hide Backpack, Scale of Onyxia, Mature Black Dragon Sinew
+            [17962] = true, [17963] = true, [17964] = true, [17965] = true, [17969] = true }, -- the five Sacks of Gems
     },
     ["The Barrow Deeps"] = {
+        -- The first five bosses' Corrupted Shards, pieces of the Brooch of the
+        -- Wardens: not listed (the user, 2026-12-22).
+        ["Chillhowl"] = { [277172] = true },
+        ["Elder Tangleclaw"] = { [277175] = true },
+        ["Khalith the Dreadspinner"] = { [277174] = true },
+        ["Well of Sorrow"] = { [277178] = true },
+        ["Amethrax"] = { [277179] = true },
         -- AtlasLoot 1.7.4 lists it under Sonya; Wowhead finds it in Del'lynar's
         -- Effects, his chest, only (2026-12-20).
         ["Sonya Darkhallow"] = { [278943] = true }, -- Bracers of Elsewhere

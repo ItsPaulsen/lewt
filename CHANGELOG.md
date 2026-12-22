@@ -2,6 +2,9 @@
 - Umbrinoth's loot: six more items, among them Armplates of Dominion, Legion Commander Mantle and Drape of the Black March.
 - Sonya Darkhallow drops Quel'Shalla, the Perfect Darkness.
 - Nythus the Dreambound drops Bough of the World Tree.
+- Onyxia shows her gear and the Head of Onyxia only, the Head under the gear with her tier tokens. Her bag, sacks of gems, scale and sinew are gone.
+- The first five Barrow Deeps bosses no longer list their Corrupted Shards.
+- An epic item that leads to gear, like Pristine Hide of the Beast, sits under the gear with the tier tokens.
 
 **0.16.1**
 - "May be more loot" now shows only on bosses whose loot is still turning up: The Wild King and the last four bosses of the Barrow Deeps. The rest of Hyjal Summit and the Barrow Deeps show their full list.
