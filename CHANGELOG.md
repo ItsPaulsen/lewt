@@ -1,3 +1,6 @@
+**Unreleased**
+- Umbrinoth drops Destructive Bindings.
+
 **0.16.4**
 - Sonya Darkhallow drops Doomwarden Spaulders, and Umbrinoth drops Worldbreaker Belt.
 - Nythus the Dreambound drops Warplate of Burden and Chaps of Faded Reverie. The chaps were listed under Council of Thorns.
