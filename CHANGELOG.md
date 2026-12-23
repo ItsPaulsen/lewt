@@ -1,3 +1,8 @@
+**Unreleased**
+- Sonya Darkhallow drops Doomwarden Spaulders, and Umbrinoth drops Worldbreaker Belt.
+- Nythus the Dreambound drops Warplate of Burden and Chaps of Faded Reverie. The chaps were listed under Council of Thorns.
+- Legplates of Predatory Instinct moved from Tracker Stillwind to Council of Thorns.
+
 **0.16.3**
 - No more "May be more loot" rows in Hyjal Summit and the Barrow Deeps.
 - Mounts get their own group under the tier tokens and say "Mount", not "Set token". The Head of Onyxia and the like get their own group too, between the two.

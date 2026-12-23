@@ -711,7 +711,9 @@ local EXTRA_LOOT = {
             278221, 278300, 278301, 278307, 278310, 278311, 278524, 278538, 279487 },
         ["Tracker Stillwind"] = { 278412, 278390, 16665, 278389, 278410,
             278393 }, -- 2026-12-16: Primeval Beast Girdle
-        ["Nythus the Dreambound"] = { 278394, 278405, 278429, 278464, 278473, 278475 },
+        -- His loot is in a chest, the Dreambound Cache (object=673725).
+        ["Nythus the Dreambound"] = { 278394, 278405, 278429, 278464, 278473, 278475,
+            278408 }, -- 2026-12-23: Chaps of Faded Reverie, 29 in 266 chests
         ["The Wild King"] = { 278477, 280213, 278427, 278481, 279482, 280207, 291869,
             -- 2026-12-16, after 12 kills: Temerabor, Wild God's Favor, King's
             -- Covenant, Bracers of the Unmade King, Ritualforged Breastplate
@@ -1153,7 +1155,8 @@ local NOT_FROM = {
     ["Hyjal Summit"] = {
         -- AtlasLoot 1.7.0 moved them here; Wowhead saw both drop from The
         -- Wild King (Valdrus Blackthorne) only (2026-12-15).
-        ["Council of Thorns"] = { [278481] = true, [291869] = true }, -- Final Bloom Spaulders, Wild God's Blessing
+        ["Council of Thorns"] = { [278481] = true, [291869] = true, [278408] = true }, -- Final Bloom Spaulders, Wild God's Blessing
+        -- And Chaps of Faded Reverie: Nythus's chest only (2026-12-23).
     },
     ["Onyxia's Lair"] = {
         -- AtlasLoot 1.7.4 (2026-12-21 data) lists the Head of Onyxia's quest
