@@ -1,4 +1,4 @@
-**Unreleased**
+**0.16.4**
 - Sonya Darkhallow drops Doomwarden Spaulders, and Umbrinoth drops Worldbreaker Belt.
 - Nythus the Dreambound drops Warplate of Burden and Chaps of Faded Reverie. The chaps were listed under Council of Thorns.
 - Legplates of Predatory Instinct moved from Tracker Stillwind to Council of Thorns.
