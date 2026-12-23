@@ -1,4 +1,5 @@
 **Unreleased**
+- Trash loot for Hyjal Summit and the Barrow Deeps: a Trash entry under the last boss.
 - Umbrinoth drops Destructive Bindings.
 
 **0.16.4**

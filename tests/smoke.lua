@@ -821,9 +821,15 @@ ns.Browser.Search("")
 Check(ns.INSTANCES[409] == nil, "Molten Core isn't listed until it's out on Forever")
 Check(ns.INSTANCES[249] ~= nil, "Onyxia's Lair is listed")
 Check(not ns.INSTANCES[249].lootPending and #ns.GetLoot(249, 1) > 0, "Onyxia's remade loot is listed")
-Check(ns.INSTANCES[2981] ~= nil and #ns.INSTANCES[2981].bosses == 13, "Hyjal Summit is listed with its 13 bosses")
+Check(ns.INSTANCES[2981] ~= nil and #ns.INSTANCES[2981].bosses == 14, "Hyjal Summit is listed with its 13 bosses and its trash")
 Check(ns.INSTANCES[2981].bosses[1].name == "Bandalar" and ns.INSTANCES[2981].bosses[13].name == "The Wild King", "Hyjal Summit runs from Bandalar to The Wild King")
-Check(ns.INSTANCES[3052] ~= nil and #ns.INSTANCES[3052].bosses == 9, "The Barrow Deeps is listed with its 8 bosses and Umbrinoth")
+Check(ns.INSTANCES[3052] ~= nil and #ns.INSTANCES[3052].bosses == 10, "The Barrow Deeps is listed with its 8 bosses, Umbrinoth and its trash")
+for _, id in ipairs({ 2981, 3052 }) do
+    local bosses = ns.INSTANCES[id].bosses
+    local trash = bosses[#bosses]
+    Check(trash.trash and #ns.GetLoot(id, #bosses) > 0, "a raid's trash comes last, with its loot")
+    Check(not ns.IsNeeded(trash) and not ns.IsShown(trash), "trash doesn't hold a clear open or show in the widget")
+end
 Check(ns.INSTANCES[3052].bosses[9].optional and not ns.IsNeeded(ns.INSTANCES[3052].bosses[9]), "Umbrinoth doesn't hold a clear open")
 Check(ns.INSTANCES[3052].bosses[9].bonus and not ns.INSTANCES[3052].bosses[9].rare, "Umbrinoth is a bonus boss, not a rare")
 Check(ns.INSTANCES[3052].size == 10 and ns.INSTANCES[2981].size == 20 and ns.INSTANCES[249].size == 40, "Raids know their size, for the list's 10, 20, 40 order")

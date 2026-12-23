@@ -1583,11 +1583,14 @@ local function Build()
             heading:SetText(instance.name .. " " .. chevron .. " |cffffffff" .. current.name .. "|r")
         end
 
-        -- Summoned Tier 0.5 bosses (Theldren, Sothos and Jarien) last, half a
-        -- row apart, as the loot's groups are.
+        -- Summoned Tier 0.5 bosses (Theldren, Sothos and Jarien) and a raid's
+        -- trash last, half a row apart, as the loot's groups are. The
+        -- wishlist is one plain list.
         local bosses, summons = {}, {}
         for _, index in ipairs(shown) do
-            table.insert(instance.bosses[index].summon and summons or bosses, index)
+            local boss = instance.bosses[index]
+            local apart = boss.summon or (boss.trash and selected ~= WISH)
+            table.insert(apart and summons or bosses, index)
         end
         local firstSummon = #bosses > 0 and #summons > 0 and #bosses + 1 or nil
         for _, index in ipairs(summons) do table.insert(bosses, index) end

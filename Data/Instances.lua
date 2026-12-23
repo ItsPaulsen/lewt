@@ -559,6 +559,7 @@ ns.INSTANCES = {
             { name = "Council of Thorns", encounters = { 3347 }, diesAs = { "Elder Sendariel" }, display = 136168 },
             { name = "Nythus the Dreambound", encounters = { 3348 }, display = 137726 },
             { name = "The Wild King", encounters = { 3349 }, diesAs = { "Valdrus Blackthorne" }, display = 136172 },
+            { name = "Trash", optional = true, trash = true },
         },
     },
     [249] = {
@@ -587,6 +588,7 @@ ns.INSTANCES = {
             { name = "Ravus and Darlissa", encounters = { 3485 }, display = 105317 },
             { name = "Sonya Darkhallow", encounters = { 3490 }, display = 142071 },
             { name = "Umbrinoth", encounters = { 3488 }, display = 144614, optional = true, bonus = true },
+            { name = "Trash", optional = true, trash = true },
         },
     },
 }

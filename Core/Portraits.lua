@@ -87,6 +87,9 @@ local function Round(host, texture)
 end
 ns.Round = Round
 
+-- A raid's trash: a skull, for the mobs between the bosses.
+local TRASH_ICON = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01"
+
 -- A round avatar filling `host` (a frame sized to it). Returns a table with
 -- .art (the portrait texture), .initial (the letter, without a portrait) and
 -- :Draw(instanceID, boss).
@@ -119,11 +122,12 @@ function ns.CreateAvatar(host)
             return
         end
         -- ...or an icon (a texture, or an item's), round like a portrait.
-        if boss.texture or boss.icon then
+        local texture = boss.texture or (boss.trash and TRASH_ICON)
+        if texture or boss.icon then
             self.art:SetVertexColor(1, 1, 1, 1)
             -- (This client has the icon lookup under C_Item only.)
             local Icon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
-            self.art:SetTexture(boss.texture or (Icon and boss.icon and Icon(boss.icon)) or ns.QUESTION_ICON)
+            self.art:SetTexture(texture or (Icon and boss.icon and Icon(boss.icon)) or ns.QUESTION_ICON)
             self.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             self.initial:Hide()
             return

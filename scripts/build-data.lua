@@ -421,6 +421,11 @@ local function IsBoss(entry)
     return not key:find("trash") and not key:find("lootwillbeupdated") and not key:find("unconfirmed")
 end
 
+-- Left out of a raid's trash loot: not gear or a recipe.
+local NOT_TRASH_LOOT = {
+    [275985] = true, -- Unsullied Owl Statuette: a quest item, for a little reputation
+}
+
 -- Several AtlasLoot entries can be one game instance: Scarlet Monastery's
 -- wings, Lower and Upper Blackrock Spire, Dire Maul's wings, and Forever
 -- dungeons listed twice. They merge into one instance. Entries with an
@@ -557,6 +562,16 @@ for _, item in ipairs(entries) do
                 })
                 Note(instance.bosses[#instance.bosses])
                 InWing(instance.bosses[#instance.bosses])
+            end
+        end
+
+        -- A raid's trash list: written as an entry of its own, after the bosses.
+        for _, listEntry in ipairs(instance.raid and entry.items or {}) do
+            if type(listEntry) == "table" and type(listEntry.name) == "string" and Key(listEntry.name) == "trash" then
+                instance.trash = instance.trash or {}
+                for _, itemID in ipairs(ItemIDs(listEntry)) do
+                    if not NOT_TRASH_LOOT[itemID] then table.insert(instance.trash, itemID) end
+                end
             end
         end
 
@@ -1391,6 +1406,14 @@ for _, inst in ipairs(entries) do
     end
 end
 
+-- A raid's trash, last: what the mobs between its bosses drop. Not a fight:
+-- optional, so it never shows in the widget or holds a clear open.
+for _, inst in ipairs(entries) do
+    if inst.trash and #inst.trash > 0 then
+        table.insert(inst.bosses, { name = "Trash", trash = true, encounters = {}, loot = inst.trash })
+    end
+end
+
 local out = { HEADER:format(build, atlasLootVersion), "local _, ns = ...", "", "ns.INSTANCES = {" }
 for _, inst in ipairs(entries) do
     table.insert(out, ("    [%d] = {"):format(inst.id))
@@ -1438,7 +1461,8 @@ for _, inst in ipairs(entries) do
         if boss.display then table.insert(fields, "display = " .. boss.display) end
         if boss.rare then table.insert(fields, "rare = true") end
         local kind = SUMMON_KIND[boss.name]
-        if OPTIONAL[boss.name] or BONUS[boss.name] or boss.summon or kind then table.insert(fields, "optional = true") end
+        if OPTIONAL[boss.name] or BONUS[boss.name] or boss.summon or boss.trash or kind then table.insert(fields, "optional = true") end
+        if boss.trash then table.insert(fields, "trash = true") end
         if BONUS[boss.name] then table.insert(fields, "bonus = true") end
         if LOOT_PARTIAL[inst.id] and LOOT_PARTIAL[inst.id][boss.name] then table.insert(fields, "lootPartial = true") end -- more loot may come
         if boss.summon or kind then table.insert(fields, "summon = true") end

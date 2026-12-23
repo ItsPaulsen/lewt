@@ -445,8 +445,10 @@ function ns.IsTracked(boss)
     return boss.encounters ~= nil and #boss.encounters > 0
 end
 
--- Entries that aren't one creature you kill: a chest, a group of minibosses.
+-- Entries that aren't one creature you kill: a chest, a group of minibosses,
+-- a raid's trash.
 local NOT_A_FIGHT = {
+    ["Trash"] = true,
     ["Knot Thimblejack's Cache"] = true,
     ["Gordok Tribute Chest"] = true,
     ["Balcony Minibosses"] = true,
