@@ -785,7 +785,8 @@ local EXTRA_LOOT = {
         ["Sonya Darkhallow"] = { 278957, 278976, 278979, 278980 },
         ["Umbrinoth"] = { 278926, 278951, 278970, 278973, 278986, 278990, 280573,
             278685, 278915, -- 2026-12-22: Armplates of Dominion, Pauldrons of Shattered Summits ("Dropped by" Umbrinoth)
-            278948 }, -- 2026-12-23: Destructive Bindings, a gear guide lists it under Umbrinoth
+            278948, -- 2026-12-23: Destructive Bindings, a gear guide lists it under Umbrinoth
+            278987 }, -- 2026-12-25: Doomwarden Spaulders, moved here from Sonya by the same guide (AtlasLoot has Sonya)
     },
     [3039] = { -- Krol'dok Stronghold, wowhead.com/forever/zone=16842
         ["Overlord Mugg"] = { 275010 }, -- Strongly Scented Hood
@@ -1193,7 +1194,7 @@ local NOT_FROM = {
         ["Amethrax"] = { [277179] = true },
         -- AtlasLoot 1.7.4 lists it under Sonya; Wowhead finds it in Del'lynar's
         -- Effects, his chest, only (2026-12-20).
-        ["Sonya Darkhallow"] = { [278943] = true }, -- Bracers of Elsewhere
+        ["Sonya Darkhallow"] = { [278943] = true, [278987] = true }, -- Bracers of Elsewhere, Doomwarden Spaulders
     },
 }
 for _, instance in pairs(instances) do
