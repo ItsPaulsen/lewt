@@ -1,4 +1,4 @@
-**Unreleased**
+**0.17.1**
 - Doomwarden Spaulders moved from Sonya Darkhallow to Umbrinoth.
 
 **0.17.0**
