@@ -110,6 +110,7 @@ local shownLoot = {}
 -- Items each faction has its own copy of: the other faction's is left out.
 local FACTION_ITEMS = {
     [18422] = "Horde", [18423] = "Alliance", -- Head of Onyxia
+    [270866] = "Horde", [270865] = "Alliance", -- Titan Relic (Excavation Site): starts each side's own quest
 }
 local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
 function ns.GetLoot(instanceID, bossIndex)

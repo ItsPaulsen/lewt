@@ -1,4 +1,14 @@
 **Unreleased**
+- The class filter hides Strength, Agility, attack power and Defense gear for priests, mages and warlocks: rings, necks, trinkets, cloaks and weapons too.
+- The class filter hides items marked for other classes ("Classes: Paladin"), like class books and the belts for 100 Reals.
+- With the class filter on, Undermine Reals leaves out the prices and kinds with nothing for your class.
+- Items a click opens, like the Head of Onyxia, start with a green label that says what they lead to: "Quest: Neck, Finger, Trinket".
+- Companion pets, like the Siamese Cat Carrier in the Deadmines, say "Pet".
+- Loose items the game calls "Other", like Scroll of the Saber in Shadowfang Keep, say "Miscellaneous".
+- Quest items the game files under something else say "Quest", like the Divino-matic Rod in Zul'Farrak.
+- Relic Guardian lists only your faction's Titan Relic.
+- The Great Fras Siabi is gone from Stratholme: Living, since he drops nothing.
+- The first five Barrow Deeps bosses list their Corrupted Shards again.
 - Umbrinoth drops Hood of Fractured Halls and Dreadbound Sabatons.
 
 **0.17.1**

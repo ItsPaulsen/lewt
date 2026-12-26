@@ -72,7 +72,8 @@ C_Item = {
         id = tonumber(tostring(id):match("(%d+)"))
         if not itemCache[id] then return nil end
         local quality = (id == 279031 or id == 280603 or id == 18422) and 4 or 3 -- a Corrupted Helm, the moose, the Head: epic
-        return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h", quality, 20, 20, "Armor", "Cloth", 1, "", 134400, 1234
+        return "Item " .. id, "|Hitem:" .. id .. "|h[Item " .. id .. "]|h", quality, 20, 20, "Armor", "Cloth", 1, "", 134400, 1234,
+            nil, nil, id == 8548 and 4 or 1 -- how it binds: 4 is a quest item
     end,
     GetItemNameByID = function(id) return itemCache[id] and ("Item " .. id) or nil end,
     GetItemIconByID = function() return 134400 end,
@@ -92,12 +93,24 @@ C_Item = {
             [16939] = { "Armor", "Leather", "INVTYPE_HEAD", 4, 2 },
             [90001] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a plain mace
             [90002] = { "Weapon", "One-Handed Maces", "INVTYPE_WEAPON", 2, 4 }, -- a healer's mace
+            [277490] = { "Consumable", "Other", "", 0, 8 }, -- Scroll of the Saber
+            [8548] = { "Consumable", "Other", "", 0, 8 }, -- Divino-matic Rod
+            [8490] = { "Miscellaneous", "Companion Pets", "", 15, 2 }, -- Cat Carrier (Siamese)
             [90003] = { "Armor", "Leather", "INVTYPE_CHEST", 4, 2 }, -- healing leather, stats only
+            [90011] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },
+            [90012] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },
+            [90013] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },
+            [90014] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },
+            [90015] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },
+            [90016] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },
             [278477] = { "Weapon", "Staves", "INVTYPE_2HWEAPON", 2, 10 }, -- Sorlandris: Feral Combat
             [280455] = { "Armor", "Cloth", "INVTYPE_HEAD", 4, 1 },   -- Manaflare Crown (Tier 1, from 279031)
             [280451] = { "Armor", "Cloth", "INVTYPE_HAND", 4, 1 },   -- Manaflare hands
             [279040] = { "Miscellaneous", "Junk", "", 15, 0 },      -- Corrupted Boots of the Warden
             [280603] = { "Miscellaneous", "Mount", "", 15, 5 },     -- Gray Druid Moose Mount
+            [18404] = { "Armor", "Miscellaneous", "INVTYPE_NECK", 4, 0 },    -- Onyxia Tooth Pendant
+            [18403] = { "Armor", "Miscellaneous", "INVTYPE_FINGER", 4, 0 },  -- Dragonslayer's Signet
+            [18406] = { "Armor", "Miscellaneous", "INVTYPE_TRINKET", 4, 0 }, -- Onyxia Blood Talisman
             [18422] = { "Quest", "Quest", "", 12, 0 },              -- Head of Onyxia
             [280894] = { "Armor", "Mail", "INVTYPE_FEET", 4, 3 },    -- Wildstalker's Greaves (Tier 1, from 279040)
         }
@@ -902,12 +915,32 @@ do -- an epic mount isn't a token: its own group, under the tokens, and "Mount"
     Check(ns.ItemGroup(18422) == 5, "the Head of Onyxia sits between the tokens and mounts")
     C_MountJournal = journal
 end
+do -- two Titan Relics, one a side's
+    local relics, mine = 0, UnitFactionGroup("player") == "Horde" and 270866 or 270865
+    for _, id in ipairs(ns.GetLoot(2998, 3)) do
+        if id == 270865 or id == 270866 then relics = relics + (id == mine and 1 or 100) end
+    end
+    Check(relics == 1, "only your faction's Titan Relic shows")
+end
+C_Item.RequestLoadItemDataByID(277490)
+Check(ns.ItemLine(277490) == "Miscellaneous", "a consumable the game calls Other is Miscellaneous: " .. ns.ItemLine(277490))
+do -- what a click opens starts green, with the slots of the gear it leads to
+    local was = { INVTYPE_NECK, INVTYPE_FINGER, INVTYPE_TRINKET }
+    INVTYPE_NECK, INVTYPE_FINGER, INVTYPE_TRINKET = "Neck", "Finger", "Trinket"
+    C_Item.RequestLoadItemDataByID(18422)
+    Check(ns.ItemLine(18422) == "|cff00ff00Quest:|r Neck, Finger, Trinket", "the Head's line says it opens, and for what: " .. ns.ItemLine(18422))
+    INVTYPE_NECK, INVTYPE_FINGER, INVTYPE_TRINKET = was[1], was[2], was[3]
+end
+C_Item.RequestLoadItemDataByID(8548)
+Check(ns.ItemLine(8548) == "Quest", "a quest item filed as a consumable is still Quest: " .. ns.ItemLine(8548))
+C_Item.RequestLoadItemDataByID(8490)
+Check(ns.ItemLine(8490) == "Pet", "a companion pet says so: " .. ns.ItemLine(8490))
 Check(ns.ItemLine(279031):find("Set token:", 1, true) and ns.ItemLine(279031):find("Druid, Hunter, Mage", 1, true),
     "a tier token's line says it's a set token, and for whom: " .. ns.ItemLine(279031))
 Check((ns.ItemSearchText(279031) or ""):find("druid", 1, true) ~= nil, "searching a class finds its tier tokens")
 Check(ns.FilterHides("HUNTER") == "Hides cloth, plate, shields, spell gear, Defense gear, feral gear and weapons you can't use",
     "the filter's hint says what it hides: " .. tostring(ns.FilterHides("HUNTER")))
-Check(ns.FilterHides("MAGE") == "Hides leather, mail, plate, shields, feral gear and weapons you can't use",
+Check(ns.FilterHides("MAGE") == "Hides leather, mail, plate, shields, physical gear, Defense gear, feral gear and weapons you can't use",
     "a mage's hint: " .. tostring(ns.FilterHides("MAGE")))
 -- Usable by a class: what it can wear or wield, less cloth for non-casters.
 Check(ns.UsableBy(16921, "MAGE") and not ns.UsableBy(16939, "MAGE"), "a mage can use cloth, not leather")
@@ -946,13 +979,54 @@ do -- Sorlandris: "Increased Feral Combat +1" makes a staff a druid's
         "the filter's tooltip says it hides feral gear, not for druids")
     C_TooltipInfo.GetItemByID = get
 end
+do -- "Classes: Paladin": only a paladin's (the 15 Reals book)
+    local get = C_TooltipInfo.GetItemByID
+    C_TooltipInfo.GetItemByID = function(id)
+        if id == 4164 then return { lines = { { leftText = "Item 4164" }, { leftText = "Classes: Paladin" } } } end
+        if id == 90021 then return { lines = { { leftText = "Classes: |cffffffffPriest|r, |cff3fc7ebMage|r, Warlock" } } } end -- Magician's Cord
+        return get(id)
+    end
+    C_Item.RequestLoadItemDataByID(4164)
+    C_Item.RequestLoadItemDataByID(90021)
+    Check(ns.UsableBy(90021, "PRIEST") and ns.UsableBy(90021, "WARLOCK") and not ns.UsableBy(90021, "ROGUE"), "an item for several classes is each one's")
+    Check(ns.UsableBy(4164, "PALADIN") and not ns.UsableBy(4164, "WARRIOR"), "a class book is only its class's")
+    C_TooltipInfo.GetItemByID = get
+end
+do -- Rings and the like, by their stats: Band of Fallen Ambition isn't a priest's
+    local get = C_TooltipInfo.GetItemByID
+    local LINES = {
+        [90011] = { "+16 Strength", "+14 Agility", "Equip: Improves your chance to hit by 1.6%." },
+        [90012] = { "Equip: Improves your chance to hit by 1.2%.", "Equip: Chance on harmful spellcast to deal 123 to 185 Nature or Arcane damage." }, -- Prism of Duality
+        [90013] = { "+6 Intellect", "Equip: Increases damage and healing done by magical spells and effects by up to 27." },
+        [90014] = { "+10 Stamina", "Equip: Increased Defense +10." },
+        [90015] = { "+9 Intellect", "Equip: +38 Attack Power." }, -- Loop of Lingering Echoes
+    }
+    C_TooltipInfo.GetItemByID = function(id)
+        if not LINES[id] then return get(id) end
+        local lines = {}
+        for i, text in ipairs(LINES[id]) do lines[i] = { leftText = text } end
+        return { lines = lines }
+    end
+    for id in pairs(LINES) do C_Item.RequestLoadItemDataByID(id) end
+    for _, class in ipairs({ "PRIEST", "MAGE", "WARLOCK" }) do
+        Check(not ns.UsableBy(90011, class) and not ns.UsableBy(90015, class), "a Strength or attack power ring isn't a " .. class .. "'s")
+        Check(ns.UsableBy(90012, class) and ns.UsableBy(90013, class), "a hit or spell ring stays for a " .. class)
+        Check(not ns.UsableBy(90014, class), "a Defense ring isn't a " .. class .. "'s")
+    end
+    Check(ns.UsableBy(90011, "WARRIOR") and ns.UsableBy(90011, "DRUID") and ns.UsableBy(90015, "HUNTER"),
+        "and stays for those who fight")
+    C_TooltipInfo.GetItemByID = get
+end
 -- Another language: no English lines, but the game's stats name the bonus.
 C_TooltipInfo = nil
 C_Item.GetItemStats = function(link)
+    if link == "item:90016" then return { ITEM_MOD_STRENGTH_SHORT = 16, ITEM_MOD_HIT_RATING_SHORT = 1 } end
     if link == "item:90003" then return { ITEM_MOD_SPELL_HEALING_DONE_SHORT = 40 } end
     return {}
 end
 C_Item.RequestLoadItemDataByID(90003)
+C_Item.RequestLoadItemDataByID(90016)
+Check(not ns.UsableBy(90016, "PRIEST") and ns.UsableBy(90016, "WARRIOR"), "so is physical gear")
 Check(not ns.UsableBy(90003, "ROGUE"), "spell gear is known by its stats, in any language")
 C_Item.GetItemStats = nil
 C_TooltipInfo = nil
@@ -1095,6 +1169,23 @@ do -- the PvP category lists the classes, then back to the dungeons
     ns.charDB.usableOnly = nil
     local okReals, errReals = pcall(ns.Browser.SwitchCategory, "reals")
     Check(okReals and #ns.Browser.Listed() >= 4, "the Reals category lists the prices: " .. tostring(errReals))
+    do -- the class filter: a price with nothing for you isn't listed
+        local entry = ns.Entry(ns.RealsOrder()[1])
+        local was = ns.UsableBy
+        local not_mine = {}
+        for _, kind in ipairs(entry.bosses) do for _, id in ipairs(kind.loot) do not_mine[id] = true end end
+        ns.UsableBy = function(id, class) return not not_mine[id] and was(id, class) end
+        local all = #ns.Browser.Listed()
+        ns.charDB.usableOnly = true
+local left = {}
+        for _, id in ipairs(ns.Browser.Listed()) do left[id] = true end
+        Check(not left[ns.RealsOrder()[1]] and next(left) ~= nil, "the class filter on: a price with nothing for your class is left out")
+        local ok, err = pcall(ns.Browser.Toggle, ns.RealsOrder()[2])
+        Check(ok, "the prices draw filtered: " .. tostring(err))
+        ns.charDB.usableOnly = nil
+        ns.UsableBy = was
+        Check(#ns.Browser.Listed() == all, "and back with the filter off")
+    end
     local dearest = ns.Entry(ns.RealsOrder()[1])
     Check(dearest and dearest.name == "125 Reals" and #dearest.bosses > 0, "the dearest price first, its items by kind")
     ns.Browser.SwitchCategory("dungeons")

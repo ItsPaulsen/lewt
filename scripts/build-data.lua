@@ -620,7 +620,6 @@ end
 local EXTRA_BOSSES = {
     [209] = { { name = "Sandarr Dunereaver", npc = 10080, rare = true } }, -- Zul'Farrak: a rare on the dunes outside
     [33] = { { name = "Arugal's Voidwalker", npc = 4627 } }, -- Shadowfang Keep: Arugal's elite voidwalkers
-    [329] = { { name = "The Great Fras Siabi", npc = 11058 } }, -- Stratholme: summoned for Smokey's Special Compound
     [2999] = { { name = "Lordaeron Captain", rare = true } }, -- Ruins of Lordaeron: a rare
     [429] = { -- Dire Maul
         -- Summoned in the pentagram near Immol'thar (warlock epic mount quest).
@@ -753,7 +752,7 @@ local EXTRA_LOOT = {
     -- The Barrow Deeps, 2026-12-10: Wowhead's Barrow loot guide, each item's
     -- "Dropped by", and Amethrax's page. Each of the first bosses also drops
     -- its Corrupted Shard, a piece of the Brooch of the Wardens (Well of
-    -- Sorrow's too: its Corrupted Sorrowful Shard), left out (NOT_FROM). Topped up that evening
+    -- Sorrow's too: its Corrupted Sorrowful Shard; out 2026-12-22, back 2026-12-26). Topped up that evening
     -- from the boss pages; Chillhowl's skinned leather left out.
     -- Onyxia: AtlasLoot 1.6.6 left these out, but Wowhead saw each drop in
     -- 56 Forever kills (2026-12-11). Her bag, sacks of gems, scale and sinew
@@ -765,11 +764,11 @@ local EXTRA_LOOT = {
             18422, 18423 },
     },
     [3052] = {
-        ["Chillhowl"] = { 278666, 18204, 278616, 278656, 278607, 278615 },
-        ["Khalith the Dreadspinner"] = { 279496, 278659, 278660, 278935 },
-        ["Amethrax"] = { 278614, 278658, 278662, 278919, 278663, 279494 },
-        ["Elder Tangleclaw"] = { 278947, 278961, 279497 },
-        ["Well of Sorrow"] = { 278931, 278661, 278927, 278933,
+        ["Chillhowl"] = { 277172, 278666, 18204, 278616, 278656, 278607, 278615 },
+        ["Khalith the Dreadspinner"] = { 277174, 279496, 278659, 278660, 278935 },
+        ["Amethrax"] = { 277179, 278614, 278658, 278662, 278919, 278663, 279494 },
+        ["Elder Tangleclaw"] = { 277175, 278947, 278961, 279497 },
+        ["Well of Sorrow"] = { 277178, 278931, 278661, 278927, 278933,
             278667, 279495 }, -- 2026-12-11: Sorrow's Reflection, Leggings of Overwhelming Power
         -- 2026-12-16: the Tier 1 glove tokens, each class group's (boss page).
         ["Ravus and Darlissa"] = { 279034, 279035, 279036,
@@ -883,7 +882,6 @@ local OPTIONAL = {
 -- is in Locales, SUMMON_<KIND>).
 local SUMMON_KIND = {
     ["Death Knight Darkreaver"] = "paladin", -- Scholomance: the paladin's epic mount quest
-    ["The Great Fras Siabi"] = "quest",       -- Stratholme: summoned for a quest
     ["Lord Hel'nurath"] = "warlock",         -- Dire Maul: the warlock's epic mount quest
 }
 
@@ -1185,13 +1183,6 @@ local NOT_FROM = {
             [17962] = true, [17963] = true, [17964] = true, [17965] = true, [17969] = true }, -- the five Sacks of Gems
     },
     ["The Barrow Deeps"] = {
-        -- The first five bosses' Corrupted Shards, pieces of the Brooch of the
-        -- Wardens: not listed (the user, 2026-12-22).
-        ["Chillhowl"] = { [277172] = true },
-        ["Elder Tangleclaw"] = { [277175] = true },
-        ["Khalith the Dreadspinner"] = { [277174] = true },
-        ["Well of Sorrow"] = { [277178] = true },
-        ["Amethrax"] = { [277179] = true },
         -- AtlasLoot 1.7.4 lists it under Sonya; Wowhead finds it in Del'lynar's
         -- Effects, his chest, only (2026-12-20).
         ["Sonya Darkhallow"] = { [278943] = true, [278987] = true }, -- Bracers of Elsewhere, Doomwarden Spaulders
@@ -1281,7 +1272,7 @@ local MANUAL_WINGS = {
         -- Cannon Master Willey.
         { name = "Stratholme: Living", bosses = { "Skul", "Stratholme Courier",
             "Hearthsinger Forresten", "The Unforgiven", "Timmy the Cruel", "Malor the Zealous",
-            "Postmaster Malown", "The Great Fras Siabi", "Ezra Grimm", "Crimson Hammersmith", "Cannon Master Willey",
+            "Postmaster Malown", "Ezra Grimm", "Crimson Hammersmith", "Cannon Master Willey",
             "Archivist Galford", "Balnazzar", "Sothos and Jarien" } },
         { name = "Stratholme: Undead", bosses = { "Stonespine", "Nerub'enkan",
             "Black Guard Swordsmith", "Baroness Anastari", "Maleki the Pallid",

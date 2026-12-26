@@ -1,10 +1,11 @@
 -- Tarnished Undermine Reals in the loot window: what Forever's Real vendor
 -- sells, by price (the dearest first), each price's items split by kind:
--- trinkets, cloaks, rings, belts by armour type, relics by kind. Nothing is
--- filtered out: one short list, alts included. Built once, the first time
--- asked for.
+-- trinkets, cloaks, rings, belts by armour type, relics by kind. Built once,
+-- the first time asked for. The class filter hides the prices and kinds with
+-- nothing for your class (UI/Browser.lua).
 local _, ns = ...
 local L = ns.L
+local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 
 local ARMOR = { [1] = "REAL_CLOTH", [2] = "REAL_LEATHER", [3] = "REAL_MAIL", [4] = "REAL_PLATE" }
 local RELIC = { [7] = "REAL_LIBRAMS", [8] = "REAL_IDOLS", [9] = "REAL_TOTEMS" }
@@ -65,7 +66,7 @@ local function Build()
             end
         end
         local id = "real:" .. price
-        entries[id] = { name = L.REAL_PRICE:format(price), pvp = true, bosses = kinds }
+        entries[id] = { name = L.REAL_PRICE:format(price), pvp = true, reals = true, bosses = kinds }
         table.insert(order, id)
     end
 end
@@ -74,6 +75,26 @@ end
 function ns.RealsOrder()
     if not order then Build() end
     return order
+end
+
+-- Whether any of these items is one the class would use (ns.UsableBy). Items
+-- the game hasn't sent are asked for, and count until they're here.
+function ns.AnyUsable(items, class)
+    local any = false
+    for _, itemID in ipairs(items or {}) do
+        if not GetItemInfo(itemID) and C_Item and C_Item.RequestLoadItemDataByID then
+            C_Item.RequestLoadItemDataByID(itemID)
+        end
+        any = any or ns.UsableBy(itemID, class)
+    end
+    return any
+end
+
+-- Whether a price has anything the class would use.
+function ns.RealPriceUsable(entry, class)
+    local any = false
+    for _, kind in ipairs(entry.bosses) do any = ns.AnyUsable(kind.loot, class) or any end
+    return any
 end
 
 function ns.RealEntry(id)

@@ -355,7 +355,6 @@ ns.INSTANCES = {
             { name = "Timmy the Cruel", encounters = { 474 }, display = 571 },
             { name = "Malor the Zealous", encounters = { 476 }, display = 10458, optional = true },
             { name = "Postmaster Malown", encounters = { 2798 }, display = 10669, optional = true },
-            { name = "The Great Fras Siabi", display = 10475, optional = true, summon = true, summonKind = "quest" },
             { name = "Ezra Grimm", encounters = { 2797 }, display = 10475, optional = true },
             { name = "Crimson Hammersmith", encounters = { 2796 }, display = 10637, optional = true, errand = true },
             { name = "Cannon Master Willey", encounters = { 475 }, display = 10674 },

@@ -10,6 +10,7 @@ local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfo
 -- Class IDs (the game's item classes).
 local CONSUMABLE, WEAPON, ARMOR, REAGENT, TRADE_GOODS = 0, 2, 4, 5, 7
 local CONTAINER, RECIPE, QUEST, KEY, MISC = 1, 9, 12, 13, 15
+local PET = 2 -- Miscellaneous's companion pets
 
 local function Instant(itemID)
     if not GetItemInfoInstant then return end
@@ -58,8 +59,8 @@ end
 -- isn't one. A token with no pieces listed yet: true, no slot or classes.
 local IsMount -- below
 local function TokenFor(itemID)
-    local _, _, _, classID = Instant(itemID)
-    if classID ~= MISC or select(3, GetItemInfo(itemID)) ~= 4 then return nil end
+    local _, _, _, classID, subclassID = Instant(itemID)
+    if classID ~= MISC or subclassID == PET or select(3, GetItemInfo(itemID)) ~= 4 then return nil end
     if IsMount(itemID) then return nil end -- an epic mount isn't a token (Mossmane Groverunner)
     local more = ns.TOKENS and ns.TOKENS[itemID]
     if not more then return true end
@@ -134,11 +135,15 @@ end
 -- What an item's equip lines are for: spell damage, healing, spell hit or
 -- crit ("Increases damage and healing done by magical spells and
 -- effects", "Improves your chance to hit with spells"); Defense
--- ("Increased Defense +7"); or a druid's forms ("Increased Feral Combat"). Read from the game's item stats (any
--- language) and its tooltip text (English) once it has the item; nil
--- until then.
+-- ("Increased Defense +7"); a druid's forms ("Increased Feral Combat"); or
+-- physical (Strength, Agility, Attack Power, dodge, parry, block). Hit and
+-- crit say nothing: casters' items have the same "chance to hit" line. Read
+-- from the game's item stats (any language) and its tooltip text (English)
+-- once it has the item; nil until then.
 local NO_SPELLS = { HUNTER = true, ROGUE = true, WARRIOR = true } -- never pick spell gear
-local NO_DEFENSE = { HUNTER = true, ROGUE = true } -- nor tanking gear
+local NO_DEFENSE = { HUNTER = true, ROGUE = true, PRIEST = true, MAGE = true, WARLOCK = true } -- nor tanking gear
+-- Never pick physical gear: hidden unless it has spell lines too.
+local NO_PHYSICAL = { PRIEST = true, MAGE = true, WARLOCK = true }
 -- Shamans fight with two-handers: a one-hander is a caster's or a healer's,
 -- so one without spell lines isn't theirs (the user's call, 2026-12-11).
 local SPELL_ONE_HANDERS = { SHAMAN = true }
@@ -149,7 +154,9 @@ local LINES = {
     -- Druid gear: "Increased Feral Combat +1", "+120 Attack Power in Cat,
     -- Bear, and Dire Bear forms only".
     feral = { "feral combat", "in cat, bear" },
+    physical = { "attack power", "dodged or parried", "dodge an attack", "parry an attack", "block value", "block attacks" },
 }
+local PHYSICAL_STATS = { "STRENGTH", "AGILITY", "ATTACK_POWER", "DODGE", "PARRY", "BLOCK" }
 local gearLines = {}
 local function GearLines(itemID)
     if gearLines[itemID] then return gearLines[itemID] end
@@ -160,8 +167,11 @@ local function GearLines(itemID)
     local Stats = (C_Item and C_Item.GetItemStats) or GetItemStats
     local okStats, stats = pcall(Stats or error, "item:" .. itemID)
     if okStats and type(stats) == "table" then
-        for stat in pairs(stats) do
+        for stat, value in pairs(stats) do
             local key = tostring(stat)
+            for _, name in ipairs(PHYSICAL_STATS) do
+                if key:find(name, 1, true) and (tonumber(value) or 0) > 0 then found.physical = true end
+            end
             if key:find("SPELL", 1, true) or key:find("HEALING", 1, true) or key:find("_DAMAGE_DONE", 1, true) then
                 found.spell = true
             end
@@ -182,6 +192,7 @@ local function GearLines(itemID)
         local text = ns.Plain(line.leftText)
         text = type(text) == "string" and text:lower()
         if text then
+            if text:find("^%+%d+ strength") or text:find("^%+%d+ agility") then found.physical = true end
             for kind, phrases in pairs(LINES) do
                 for _, phrase in ipairs(phrases) do
                     if text:find(phrase, 1, true) then found[kind] = true end
@@ -191,6 +202,37 @@ local function GearLines(itemID)
     end
     gearLines[itemID] = found
     return found
+end
+
+-- The classes an item says it's for ("Classes: Paladin", in the game's
+-- language): a set of names, false for none, nil until the game has sent it.
+local classLines = {}
+local function ClassLine(itemID)
+    if classLines[itemID] ~= nil then return classLines[itemID] end
+    if not GetItemInfo(itemID) then return nil end
+    local Get = C_TooltipInfo and C_TooltipInfo.GetItemByID
+    local ok, data = pcall(Get or error, itemID)
+    if not ok or not data or not data.lines or #data.lines == 0 then return nil end
+    local start = (ITEM_CLASSES_ALLOWED or "Classes: %s"):match("^(.-)%%s") or "Classes: "
+    local found = false
+    for _, line in ipairs(data.lines) do
+        local text = ns.Plain(line.leftText)
+        if type(text) == "string" and start ~= "" and text:sub(1, #start) == start then
+            found = {}
+            for name in text:sub(#start + 1):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gmatch("[^,]+") do
+                found[strtrim(name)] = true
+            end
+        end
+    end
+    classLines[itemID] = found
+    return found
+end
+local function ForClass(itemID, class)
+    local names = ClassLine(itemID)
+    if not names then return true end
+    local male, female = LOCALIZED_CLASS_NAMES_MALE, LOCALIZED_CLASS_NAMES_FEMALE
+    local known = male and male[class] or (class:sub(1, 1) .. class:sub(2):lower())
+    return names[known] == true or (female and female[class] and names[female[class]] == true) or false
 end
 
 -- What the class filter hides for a class, for its tooltip: "Hides cloth,
@@ -204,6 +246,7 @@ function ns.FilterHides(class)
         if not wear[subclass] then table.insert(parts, L.ARMOUR_NAMES[subclass]) end
     end
     if NO_SPELLS[class] then table.insert(parts, L.SPELL_GEAR) end
+    if NO_PHYSICAL[class] then table.insert(parts, L.PHYSICAL_GEAR) end
     if NO_DEFENSE[class] then table.insert(parts, L.DEFENSE_GEAR) end
     if class ~= "DRUID" then table.insert(parts, L.FERAL_GEAR) end
     if SPELL_ONE_HANDERS[class] then table.insert(parts, L.PHYSICAL_ONE_HANDERS) end
@@ -212,10 +255,12 @@ function ns.FilterHides(class)
     return L.HIDES:format(#parts > 0 and (table.concat(parts, ", ") .. " " .. L.AND .. " " .. last) or last)
 end
 
--- Whether a class ("HUNTER") would use an item: its armour type, its kind of
+-- Whether a class ("HUNTER") would use an item: the classes it says it's
+-- for, its armour type, its kind of
 -- weapon, a tier token's or set piece's class, spell gear (not for
--- hunters, rogues, warriors), Defense (not for hunters, rogues), feral gear
--- (druids only), one-handers without spell lines (not for shamans). Everything that isn't gear
+-- hunters, rogues, warriors), physical gear (not for priests, mages,
+-- warlocks), Defense (not for those, hunters, rogues), feral gear (druids
+-- only), one-handers without spell lines (not for shamans). Everything that isn't gear
 -- (bags, recipes, reagents) and what any class wears (cloaks, rings,
 -- necks, trinkets, off-hand items) is usable. Unknown until the game sends
 -- the item: then usable, so nothing vanishes while it loads.
@@ -229,11 +274,13 @@ function ns.UsableBy(itemID, class)
     end
     local only = PieceClass(itemID)
     if only then return only == class end
+    if not ForClass(itemID, class) then return false end -- "Classes: Paladin" (a class book)
     if (classID == ARMOR or classID == WEAPON) and (NO_SPELLS[class] or NO_DEFENSE[class] or class ~= "DRUID") then
         local lines = GearLines(itemID)
         if lines and lines.feral and class ~= "DRUID" then return false end -- Feral Combat: a druid's
         if lines and NO_SPELLS[class] and lines.spell then return false end -- no spell gear for hunters, rogues, warriors
-        if lines and NO_DEFENSE[class] and lines.defense then return false end -- no Defense for hunters, rogues
+        if lines and NO_DEFENSE[class] and lines.defense then return false end -- no Defense for hunters, rogues, casters
+        if lines and NO_PHYSICAL[class] and lines.physical and not lines.spell then return false end -- nor physical gear for casters
     end
     if classID == WEAPON and SPELL_ONE_HANDERS[class] and ONE_HAND[equipLoc] then
         local lines = GearLines(itemID)
@@ -273,6 +320,7 @@ end
 
 -- Items the game files oddly, named by hand.
 local LABEL = {
+    [17008] = L.QUEST, -- Small Scroll: starts a quest
     [18269] = L.FOOD_DRINK, -- Gordok Green Grog
     [18284] = L.FOOD_DRINK, -- Kreeg's Stout Beatdown
     [19318] = L.FOOD_DRINK, -- Bottled Alterac Spring Water (Alterac Valley)
@@ -281,14 +329,10 @@ local LABEL = {
     [19060] = L.FOOD_DRINK, -- Warsong Gulch Enriched Ration
     [19061] = L.FOOD_DRINK, -- Warsong Gulch Iron Ration
     [19062] = L.FOOD_DRINK, -- Warsong Gulch Field Ration
-    [19045] = L.OTHER, -- Stormpike Battle Standard (Alterac Valley)
-    [19046] = L.OTHER, -- Frostwolf Battle Standard
-    [18606] = L.OTHER, -- Alliance Battle Standard (a rank reward)
-    [18607] = L.OTHER, -- Horde Battle Standard
-    -- Use items the game flags as crafting reagents: shown as what they are.
-    [13508] = L.MISC, -- Eye of Arachnida
-    [13509] = L.MISC, -- Clutch of Foresight
-    [13514] = L.MISC, -- Wail of the Banshee
+    [19045] = L.MISC, -- Stormpike Battle Standard (Alterac Valley)
+    [19046] = L.MISC, -- Frostwolf Battle Standard
+    [18606] = L.MISC, -- Alliance Battle Standard (a rank reward)
+    [18607] = L.MISC, -- Horde Battle Standard
 }
 
 -- Gear: weapons and armour (what you equip, so what you can "have").
@@ -343,13 +387,19 @@ local function Line(itemID)
     -- Recipes: the profession that learns them ("Tailoring"). Keys: "Key".
     if classID == RECIPE and subType then return subType end
     if classID == KEY then return itemType or subType or "" end
+    -- A quest item, whatever class the game files it under (Divino-matic Rod
+    -- is a consumable): its bind type says so (GetItemInfo's 14th value).
+    if classID == QUEST or (not gear and select(14, GetItemInfo(itemID)) == 4) then return L.QUEST end
     if IsToy(itemID) then return L.TOY end -- Piccolo of the Flaming Fire
     if IsMount(itemID) then return L.MOUNT end -- Reins of the Black War Tiger (the game files it as junk)
+    if classID == MISC and subclassID == PET then return L.PET end -- Cat Carrier (Siamese)
     if classID == CONSUMABLE then
         local kind = ConsumableKind(itemID, subclassID) -- Bottle of Alterac Spring Water: Food & Drink
         if kind then return kind end
+        -- The game's "Other": Scroll of the Saber, Eye of Arachnida (some
+        -- flagged as crafting reagents too).
+        if subclassID == 8 then return L.MISC end
     end
-    if classID == QUEST then return L.QUEST end
     -- Anything used in crafting that isn't gear is a reagent, whatever the
     -- game files it under (Undeath Engine is "Miscellaneous"); so are Trade Goods, the old Reagent class and
     -- Miscellaneous's own Reagent kind (subclass 1).
@@ -357,8 +407,8 @@ local function Line(itemID)
         or (classID == MISC and subclassID == 1)) then
         return L.REAGENT
     end
-    -- Miscellaneous: "Miscellaneous", but pets and mounts (2, 5) keep their name.
-    if classID == MISC and subclassID ~= 2 and subclassID ~= 5 then return L.MISC end
+    -- Miscellaneous: "Miscellaneous", but mounts (5) keep their name.
+    if classID == MISC and subclassID ~= 5 then return L.MISC end
     -- Weapons: "Staff", "Bow" (two hands or ranged go without saying),
     -- "Two-Hand Sword", "One-Hand, Axe".
     if classID == WEAPON and subclassID and L.WEAPONS[subclassID] then
@@ -384,17 +434,43 @@ function ns.IsBoE(itemID)
     return select(14, GetItemInfo(itemID)) == 2
 end
 
--- An item's sub-line; a set piece's starts "Set item:" in green, a tier
--- token's "Set token:", a BoE's ends "· BoE".
+-- The slots of the gear an item leads to, in its order: "Neck, Finger,
+-- Trinket" (Head of Onyxia); nil for none, or more than fit the line.
+local MAX_SLOTS = 3
+local function LeadsToSlots(itemID)
+    local slots, seen = {}, {}
+    for _, entry in ipairs(ns.TOKENS[itemID]) do
+        if type(entry) == "number" and entry ~= 0 and entry ~= itemID and ns.IsGear(entry) then
+            local equipLoc = select(3, Instant(entry))
+            local slot = equipLoc and equipLoc ~= "" and _G[equipLoc]
+            if slot and not seen[slot] then
+                seen[slot] = true
+                table.insert(slots, slot)
+            end
+        end
+    end
+    return #slots > 0 and #slots <= MAX_SLOTS and table.concat(slots, ", ") or nil
+end
+
+local function Green(text) return "|cff00ff00" .. text .. "|r" end
+
+-- An item's sub-line. Green at its start means a click opens it: a set
+-- piece's "Set item:", a tier token's "Set token:", and any other item that
+-- leads to more by what it is ("Quest: Neck, Finger, Trinket"). A BoE's
+-- ends "· BoE".
 function ns.ItemLine(itemID)
     -- A tier token: "Set token:" in green, then its slot and classes.
     if TokenFor(itemID) then
         local text = TokenLine(itemID)
-        return "|cff00ff00" .. L.SET_TOKEN .. "|r" .. (text ~= "" and (" " .. text) or "")
+        return Green(L.SET_TOKEN) .. (text ~= "" and (" " .. text) or "")
     end
     local text = Line(itemID)
+    if ns.TOKENS and ns.TOKENS[itemID] and not ns.ItemSet(itemID) and text ~= "" then
+        local slots = not ns.IsGear(itemID) and LeadsToSlots(itemID)
+        text = slots and (Green(text .. ":") .. " " .. slots) or Green(text)
+    end
     if ns.IsBoE(itemID) then text = text ~= "" and (text .. " · " .. L.BOE) or L.BOE end
-    if ns.ItemSet(itemID) then return "|cff00ff00" .. L.SET_ITEM .. "|r " .. text end
+    if ns.ItemSet(itemID) then return Green(L.SET_ITEM) .. " " .. text end
     return text
 end
 

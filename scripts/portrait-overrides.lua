@@ -133,7 +133,6 @@ return {
         ["Izha'Rel and Tor'Rel"] = { display = 143039, npc = 261811, source = "wowhead.com/forever/npc=261811" }, -- Tor'Rel
     },
     ["Stratholme"] = {
-        ["The Great Fras Siabi"] = { display = 10475, npc = 11058, source = "wowhead.com/forever/npc=11058" },
         ["Sothos and Jarien"] = { display = 16003, npc = 16102, source = "wowhead.com/forever/npc=16102" }, -- Sothos
         -- The demon he becomes, not Grand Crusader Dathrohan, the human he starts as.
         ["Balnazzar"] = { display = 10691, npc = 10813, force = true, source = "wowhead.com/forever/npc=10813" },

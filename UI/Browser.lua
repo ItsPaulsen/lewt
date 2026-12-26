@@ -1069,6 +1069,8 @@ local function Build()
         -- The class filter on: Sets and PvP list your class only (another's
         -- sets would all be "Nothing for", its PvP only what yours has).
         if instance.class and instance.class ~= myClass and frame.usable.On() then return false end
+        -- ... and a Reals price with nothing for your class goes.
+        if instance.reals and frame.usable.On() and not ns.RealPriceUsable(instance, myClassFile) then return false end
         if query == "" then
             if instance.pvp then return true end
             -- Without a search, the list keeps to your level unless "All
@@ -1563,9 +1565,13 @@ local function Build()
         local nameX = compact and ROW_INSET or ROW_INSET + PORTRAIT + GAP
         local rowH = BossRowHeight()
 
+        -- The class filter on: a kind of Reals item with nothing for your
+        -- class (a warrior's Librams) isn't listed.
+        local filterKinds = instance.reals and frame.usable.On()
         local shown = {}
         for index, boss in ipairs(instance.bosses) do
-            if wholeInstance or BossMatches(selected, index, boss) then
+            if (wholeInstance or BossMatches(selected, index, boss))
+                and (not filterKinds or ns.AnyUsable(boss.loot, myClassFile)) then
                 table.insert(shown, index)
                 if index == chosenBoss then selectedBoss = index end
             end
