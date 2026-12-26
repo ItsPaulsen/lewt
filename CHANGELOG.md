@@ -1,3 +1,6 @@
+**Unreleased**
+- Umbrinoth drops Hood of Fractured Halls and Dreadbound Sabatons.
+
 **0.17.1**
 - Doomwarden Spaulders moved from Sonya Darkhallow to Umbrinoth.
 
