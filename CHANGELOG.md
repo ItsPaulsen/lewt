@@ -1,4 +1,4 @@
-**Unreleased**
+**0.18.0**
 - The wishlist groups its bosses under their dungeon or raid.
 - The boss list's highlight runs to the column's left edge, like the dungeon list's.
 - The class filter hides Strength, Agility, attack power and Defense gear for priests, mages and warlocks: rings, necks, trinkets, cloaks and weapons too.
