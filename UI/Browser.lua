@@ -103,7 +103,13 @@ local function Build()
     local COMPACT_TEXT_X = ROW_INSET
     local compactW = SIDEBAR_W
     local function SideWidth() return ns.db.compact and compactW or SIDEBAR_W end
-    local function BossWidth() return (ns.db.compact and COMPACT_BOSS_W or BOSS_W) + math.floor(wideBy / 2) end
+    -- The bosses' rows start where the sidebar ends, or in the wishlist (no
+    -- sidebar) at the window's edge, so a selected row's bar sits on that edge
+    -- as the sidebar's does. The space that was beside them is the rows' now;
+    -- their content starts SIDE_TEXT_X in, as the sidebar's.
+    local function BossWidth()
+        return (ns.db.compact and COMPACT_BOSS_W or BOSS_W) + math.floor(wideBy / 2) + (wideBy > 0 and PAD or PAD / 2)
+    end
     local function BossRowHeight() return ns.db.compact and ROW_H or BOSS_ROW_H end
     local function ItemWidth() return (ns.db.compact and COMPACT_ITEM_W or ITEM_W) + wideBy - math.floor(wideBy / 2) end
     local function Height() return ns.db.compact and COMPACT_H or H end
@@ -232,7 +238,7 @@ local function Build()
 
     -- Header (over columns 2 and 3): instance name, its level range by the close.
     local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    heading:SetPoint("TOPLEFT", BOSS_X + ROW_INSET, -PAD)
+    heading:SetPoint("TOPLEFT", SIDEBAR_W + SIDE_TEXT_X, -PAD) -- placed in Layout
     heading:SetHeight(CONTROL_H)
     heading:SetJustifyH("LEFT")
     heading:SetWordWrap(false)
@@ -493,6 +499,10 @@ local function Build()
         function fades.Apply()
             local px = ns.Pixel(frame)
             local solid, fadeH = ns.Snap(FADE_SOLID, px), ns.Snap(FADE_H, px)
+            -- At the window's edge (the wishlist's bosses): inside its border.
+            local left = scroll == bossScroll and wideBy > 0 and px or 0
+            head:SetPoint("TOPLEFT", scroll, "TOPLEFT", left, 0)
+            foot:SetPoint("BOTTOMLEFT", scroll, "BOTTOMLEFT", left, 0)
             head:SetHeight(solid + fadeH)
             foot:SetHeight(solid + fadeH)
             headSolid:ClearAllPoints()
@@ -901,7 +911,7 @@ local function Build()
 
     -- The wishlist (the ★ by the window's controls), as an entry of its
     -- own: its bosses are those with a starred item, from every category
-    -- (each under its dungeon's or class's name), its loot only the starred
+    -- (grouped under its dungeon's or class's name), its loot only the starred
     -- items. Rebuilt on every render; nil while nothing is starred.
     local WISH = "wishlist"
     local wish
@@ -915,7 +925,7 @@ local function Build()
         for _, id in ipairs(ns.RealsOrder()) do table.insert(order, id) end
         local bosses = {}
         local mine = select(2, UnitClass("player"))
-        -- Under each boss, where it's from: the dungeon, the Reals' price,
+        -- Over each group, where it's from: the dungeon, the Reals' price,
         -- "PvP" ("PvP · Mage" for another class's) or "Sets" (the same).
         local function From(entry)
             if not entry.class then return entry.name end
@@ -926,7 +936,7 @@ local function Build()
             table.insert(bosses, setmetatable({
                 dataID = found.dataID, index = found.index, items = found.items,
                 dungeon = From(ns.Entry(found.dataID)),
-                summon = false, rare = false, -- one plain list here
+                rare = false, -- (its spawning isn't what matters here)
             }, { __index = found.boss }))
         end
         wish = #bosses > 0 and { name = L.WISHLIST, bosses = bosses } or nil
@@ -1480,7 +1490,7 @@ local function Build()
         -- Round avatar with a 1px ring; a letter tile until there's a portrait.
         row.portrait = CreateFrame("Frame", nil, row)
         row.portrait:SetSize(PORTRAIT, PORTRAIT)
-        row.portrait:SetPoint("LEFT", ROW_INSET, 0)
+        row.portrait:SetPoint("LEFT", SIDE_TEXT_X, 0)
         row.avatar = ns.CreateAvatar(row.portrait)
         -- A boss with starred loot you don't have yet: the widget's star, on
         -- the portrait's corner; in compact rows (no portraits), at the end.
@@ -1520,7 +1530,8 @@ local function Build()
         return row
     end
 
-    -- Headers over a class's sets in Sets ("Tier 1", "Tier 0.5"): the
+    -- Headers over a class's sets in Sets ("Tier 1", "Tier 0.5") and over
+    -- each dungeon's bosses in the wishlist: the
     -- sidebar's section headers, accent and a row tall, their text where
     -- the rows' content starts (the portraits' edge).
     local bossHeaders = {}
@@ -1562,7 +1573,7 @@ local function Build()
         -- instance's name shows them all.
         local wholeInstance = query == "" or NameMatches(instance)
         local compact = ns.db.compact
-        local nameX = compact and ROW_INSET or ROW_INSET + PORTRAIT + GAP
+        local nameX = compact and SIDE_TEXT_X or SIDE_TEXT_X + PORTRAIT + GAP
         local rowH = BossRowHeight()
 
         -- The class filter on: a kind of Reals item with nothing for your
@@ -1590,12 +1601,12 @@ local function Build()
         end
 
         -- Summoned Tier 0.5 bosses (Theldren, Sothos and Jarien) and a raid's
-        -- trash last, half a row apart, as the loot's groups are. The
-        -- wishlist is one plain list.
+        -- trash last, half a row apart, as the loot's groups are. In
+        -- the wishlist they stay with their dungeon.
         local bosses, summons = {}, {}
         for _, index in ipairs(shown) do
             local boss = instance.bosses[index]
-            local apart = boss.summon or (boss.trash and selected ~= WISH)
+            local apart = (boss.summon or boss.trash) and selected ~= WISH
             table.insert(apart and summons or bosses, index)
         end
         local firstSummon = #bosses > 0 and #summons > 0 and #bosses + 1 or nil
@@ -1603,21 +1614,29 @@ local function Build()
         shown = bosses
 
         local y, selectedY = 0, nil
-        local headerIndex, tier = 0, nil
+        local headerIndex, group = 0, nil
         for i, index in ipairs(shown) do
             if i == firstSummon then y = y + GROUP_GAP end
             local boss, row = instance.bosses[index], BossRow(i)
             -- Sets: a header where a tier starts, the sidebar's gap before
-            -- the next one.
-            if instance.sets and boss.tier ~= tier then
-                if tier then y = y + GAP end
-                tier = boss.tier
+            -- the next one. The wishlist: the same, where a dungeon starts
+            -- (compact: its short name, as in the sidebar).
+            local under
+            if selected == WISH then
+                local entry = ns.Entry(boss.dataID)
+                under = compact and not entry.class and ShortName(boss.dataID, entry) or boss.dungeon
+            elseif instance.sets then
+                under = boss.tier
+            end
+            if under ~= group then
+                if group then y = y + GAP end
+                group = under
                 headerIndex = headerIndex + 1
                 local header = BossHeader(headerIndex)
                 ns.StyleText(header, "title", style, colors)
-                header:SetText(tier)
+                header:SetText(group)
                 header:ClearAllPoints()
-                header:SetPoint("TOPLEFT", ROW_INSET, -y)
+                header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
                 header:SetPoint("RIGHT", -ROW_INSET, 0)
                 header:Show()
                 y = y + ROW_H
@@ -1636,15 +1655,13 @@ local function Build()
             -- A summon's name sits over a muted "Tier 0.5 summon" line, the
             -- pair centred on the portrait, as an item's name over its slot.
             -- Compact rows are one line.
-            local sub = (boss.summon or boss.bonus or boss.dungeon or boss.sub) and not compact
+            local sub = (boss.summon or boss.bonus or boss.sub) and not compact
             row.sub:SetShown(sub and true or false)
             if sub then
                 ns.StyleText(row.sub, "label", style, colors, style.fontSize - 1)
-                -- In the wishlist, the boss's dungeon. Otherwise "Bonus boss",
-                -- "Tier 0.5 summon", or its own kind ("Paladin mount quest").
-                if boss.dungeon then
-                    row.sub:SetText(boss.dungeon)
-                elseif boss.sub then
+                -- "Bonus boss", "Tier 0.5 summon", or its own kind ("Paladin
+                -- mount quest").
+                if boss.sub then
                     row.sub:SetText(boss.sub) -- a PvP set: "Rare set", "Epic set"
                 elseif boss.bonus then
                     row.sub:SetText(L.BONUS_BOSS) -- Umbrinoth: hidden, not needed for a clear
@@ -2384,12 +2401,12 @@ local function Build()
         local sideW = SideWidth()
         -- The wishlist gathers every category, so no list of one category
         -- fits beside it: the sidebar goes (its category box, list and "All
-        -- levels"), the bosses move to the window's left inset, and the
+        -- levels"), the bosses move to the window's left edge, and the
         -- room is shared half and half by the bosses and the loot. The window
         -- keeps its size; the ★ (or a search) brings the sidebar back.
         local inWish = chosen == WISH
         wideBy = inWish and (sideW + PAD / 2 - PAD) or 0
-        local bossX = inWish and PAD or sideW + PAD / 2 -- the sidebar ends halfway across the gap
+        local bossX = inWish and 0 or sideW -- flush: see BossWidth
         local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
         frame:SetSize(itemX + ItemWidth() + PAD, Height())
@@ -2459,9 +2476,9 @@ local function Build()
         itemFades.Apply()
 
         heading:ClearAllPoints()
-        heading:SetPoint("TOPLEFT", bossX + ROW_INSET, -PAD)
+        heading:SetPoint("TOPLEFT", bossX + SIDE_TEXT_X, -PAD) -- over the portraits
         heading:SetPoint("RIGHT", wishButton, "LEFT", -GAP, 0)
-        for _, area in ipairs({ { bossScroll, bossList, bossX, BossWidth() }, { itemScroll, itemList, itemX, ItemWidth() } }) do
+        for _, area in ipairs({ { bossScroll, bossList, ns.Snap(bossX, px), BossWidth() }, { itemScroll, itemList, itemX, ItemWidth() } }) do
             area[1]:ClearAllPoints()
             area[1]:SetPoint("TOPLEFT", area[3], -BODY_TOP)
             area[1]:SetPoint("BOTTOMLEFT", area[3], bottom)
@@ -2472,7 +2489,7 @@ local function Build()
         local MID_Y = ns.Snap((Height() - BODY_TOP + bottom) / 2, px) -- halfway, from the bottom
         -- The note for nothing to show: over the bosses' and loot's space.
         emptyText:ClearAllPoints()
-        emptyText:SetPoint("TOPLEFT", frame, "TOPLEFT", bossX, -BODY_TOP)
+        emptyText:SetPoint("TOPLEFT", frame, "TOPLEFT", bossX + PAD, -BODY_TOP)
         emptyText:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", itemX + ItemWidth(), bottom)
         dividerTop:ClearAllPoints()
         dividerTop:SetPoint("TOP", frame, "TOPLEFT", x, -BODY_TOP)

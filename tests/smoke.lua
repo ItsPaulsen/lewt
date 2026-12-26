@@ -1138,6 +1138,19 @@ do -- a starred token is done once you have the set piece it made
     owned[279040] = nil
     ns.ToggleWish(279040)
 end
+do -- the wishlist, grouped by dungeon: a raid's boss and trash, PvP and Reals too, full and compact
+    local ids = { ns.GetLoot(2981, 1)[1], ns.GetLoot(2981, #ns.INSTANCES[2981].bosses)[1],
+        ns.GetLoot("pvp:MAGE", 1)[1], ns.GetLoot(ns.RealsOrder()[1], 1)[1] }
+    for _, id in ipairs(ids) do ns.ToggleWish(id) end
+    local was = ns.db.compact
+    for _, compact in ipairs({ false, true }) do
+        ns.db.compact = compact
+        local ok, err = pcall(ns.OpenWishlist)
+        Check(ok, "the grouped wishlist draws" .. (compact and ", compact: " or ": ") .. tostring(err))
+    end
+    ns.db.compact = was
+    for _, id in ipairs(ids) do ns.ToggleWish(id) end
+end
 do -- unstar: the wishlist empties
     local starred = ns.GetLoot(36, 1)[1]
     ns.ToggleWish(starred)

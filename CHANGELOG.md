@@ -1,4 +1,6 @@
 **Unreleased**
+- The wishlist groups its bosses under their dungeon or raid.
+- The boss list's highlight runs to the column's left edge, like the dungeon list's.
 - The class filter hides Strength, Agility, attack power and Defense gear for priests, mages and warlocks: rings, necks, trinkets, cloaks and weapons too.
 - The class filter hides items marked for other classes ("Classes: Paladin"), like class books and the belts for 100 Reals.
 - With the class filter on, Undermine Reals leaves out the prices and kinds with nothing for your class.
