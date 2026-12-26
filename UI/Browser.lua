@@ -76,6 +76,7 @@ local function Build()
     local SIDE_INNER_W = SIDEBAR_W - 2 * PAD
     local SIDE_TEXT_X = PAD + ROW_INSET
     -- (Row text ends SIDE_TEXT_X in from the right too.)
+    local BOSS_TEXT_X = 12 -- the bosses' content, title and headers: a little tighter, beside a portrait
     local wideBy = 0 -- the sidebar's room, shared by bosses and loot while the wishlist hides it (Layout)
     local WHEEL_STEP = 48
     -- EllesmereUI's input surface: dark and recessed (search field, close box).
@@ -83,8 +84,7 @@ local function Build()
     -- Every bordered control (search field, close box, checkboxes) shares
     -- one border: white at 10% at rest, lifting to 20% on hover or focus.
     local BORDER_REST, BORDER_HOVER = ns.BORDER_REST, ns.BORDER_HOVER
-    local BOSS_X = PAD + LIST_W + PAD
-    local ITEM_X = BOSS_X + BOSS_W + PAD
+    local ITEM_X = PAD + LIST_W + PAD + BOSS_W + PAD
     local ITEM_W = W - ITEM_X - PAD
     -- Compact: bosses without avatars in plain rows, and both columns
     -- narrower; long names end in "...".
@@ -106,7 +106,7 @@ local function Build()
     -- The bosses' rows start where the sidebar ends, or in the wishlist (no
     -- sidebar) at the window's edge, so a selected row's bar sits on that edge
     -- as the sidebar's does. The space that was beside them is the rows' now;
-    -- their content starts SIDE_TEXT_X in, as the sidebar's.
+    -- their content starts BOSS_TEXT_X in.
     local function BossWidth()
         return (ns.db.compact and COMPACT_BOSS_W or BOSS_W) + math.floor(wideBy / 2) + (wideBy > 0 and PAD or PAD / 2)
     end
@@ -238,7 +238,7 @@ local function Build()
 
     -- Header (over columns 2 and 3): instance name, its level range by the close.
     local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    heading:SetPoint("TOPLEFT", SIDEBAR_W + SIDE_TEXT_X, -PAD) -- placed in Layout
+    heading:SetPoint("TOPLEFT", SIDEBAR_W + BOSS_TEXT_X, -PAD) -- placed in Layout
     heading:SetHeight(CONTROL_H)
     heading:SetJustifyH("LEFT")
     heading:SetWordWrap(false)
@@ -331,7 +331,7 @@ local function Build()
     local LINE_Y = PAD + CONTROL_H + PAD -- the bar's controls: as much space over them as under
     local FADE_H = 8
     local listScroll, list = CreateScrollArea(0, SIDEBAR_W, LINE_Y + 1)
-    local bossScroll, bossList = CreateScrollArea(BOSS_X, BOSS_W, PAD)
+    local bossScroll, bossList = CreateScrollArea(SIDEBAR_W, BOSS_W, PAD) -- placed in Layout
     local itemScroll, itemList = CreateScrollArea(ITEM_X, ITEM_W, PAD)
 
     -- The loot's scroll bar, as EllesmereUI's: a thin rounded thumb in the
@@ -1490,7 +1490,7 @@ local function Build()
         -- Round avatar with a 1px ring; a letter tile until there's a portrait.
         row.portrait = CreateFrame("Frame", nil, row)
         row.portrait:SetSize(PORTRAIT, PORTRAIT)
-        row.portrait:SetPoint("LEFT", SIDE_TEXT_X, 0)
+        row.portrait:SetPoint("LEFT", BOSS_TEXT_X, 0)
         row.avatar = ns.CreateAvatar(row.portrait)
         -- A boss with starred loot you don't have yet: the widget's star, on
         -- the portrait's corner; in compact rows (no portraits), at the end.
@@ -1573,7 +1573,7 @@ local function Build()
         -- instance's name shows them all.
         local wholeInstance = query == "" or NameMatches(instance)
         local compact = ns.db.compact
-        local nameX = compact and SIDE_TEXT_X or SIDE_TEXT_X + PORTRAIT + GAP
+        local nameX = compact and BOSS_TEXT_X or BOSS_TEXT_X + PORTRAIT + GAP
         local rowH = BossRowHeight()
 
         -- The class filter on: a kind of Reals item with nothing for your
@@ -1636,7 +1636,7 @@ local function Build()
                 ns.StyleText(header, "title", style, colors)
                 header:SetText(group)
                 header:ClearAllPoints()
-                header:SetPoint("TOPLEFT", SIDE_TEXT_X, -y)
+                header:SetPoint("TOPLEFT", BOSS_TEXT_X, -y)
                 header:SetPoint("RIGHT", -ROW_INSET, 0)
                 header:Show()
                 y = y + ROW_H
@@ -2406,7 +2406,7 @@ local function Build()
         -- keeps its size; the ★ (or a search) brings the sidebar back.
         local inWish = chosen == WISH
         wideBy = inWish and (sideW + PAD / 2 - PAD) or 0
-        local bossX = inWish and 0 or sideW -- flush: see BossWidth
+        local bossX = inWish and 0 or sideW -- flush: see BossWidth (Snap never gives 0, so 0 skips it below)
         local itemX = bossX + BossWidth() + PAD
         local px = ns.Pixel(frame)
         frame:SetSize(itemX + ItemWidth() + PAD, Height())
@@ -2476,9 +2476,9 @@ local function Build()
         itemFades.Apply()
 
         heading:ClearAllPoints()
-        heading:SetPoint("TOPLEFT", bossX + SIDE_TEXT_X, -PAD) -- over the portraits
+        heading:SetPoint("TOPLEFT", bossX + BOSS_TEXT_X, -PAD) -- over the portraits
         heading:SetPoint("RIGHT", wishButton, "LEFT", -GAP, 0)
-        for _, area in ipairs({ { bossScroll, bossList, ns.Snap(bossX, px), BossWidth() }, { itemScroll, itemList, itemX, ItemWidth() } }) do
+        for _, area in ipairs({ { bossScroll, bossList, inWish and 0 or ns.Snap(bossX, px), BossWidth() }, { itemScroll, itemList, itemX, ItemWidth() } }) do
             area[1]:ClearAllPoints()
             area[1]:SetPoint("TOPLEFT", area[3], -BODY_TOP)
             area[1]:SetPoint("BOTTOMLEFT", area[3], bottom)

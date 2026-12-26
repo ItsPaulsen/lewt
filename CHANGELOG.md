@@ -1,3 +1,6 @@
+**0.18.1**
+- The boss list sits a little closer to its left edge, and the wishlist's highlight reaches the window's edge.
+
 **0.18.0**
 - The wishlist groups its bosses under their dungeon or raid.
 - The boss list's highlight runs to the column's left edge, like the dungeon list's.
