@@ -34,5 +34,12 @@ Core\Sample.lua
 UI\Style.lua
 UI\Widget.lua
 UI\Real.lua
-UI\Browser.lua
+UI\Browser\Window.lua
+UI\Browser\Columns.lua
+UI\Browser\Settings.lua
+UI\Browser\Search.lua
+UI\Browser\List.lua
+UI\Browser\Bosses.lua
+UI\Browser\Items.lua
+UI\Browser\Main.lua
 Core\Slash.lua

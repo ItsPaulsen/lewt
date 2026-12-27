@@ -3,7 +3,7 @@
 -- accent. There's one look, always the same.
 --
 -- The look only decides colours, fonts and chrome. Sizes and spacing stay in
--- Widget.lua and Browser.lua.
+-- Widget.lua and Browser/.
 local addonName, ns = ...
 
 -- Expressway (EllesmereUI's open-licence build of it, see Media/Fonts). It has

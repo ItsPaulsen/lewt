@@ -2,7 +2,7 @@
 -- sells, by price (the dearest first), each price's items split by kind:
 -- trinkets, cloaks, rings, belts by armour type, relics by kind. Built once,
 -- the first time asked for. The class filter hides the prices and kinds with
--- nothing for your class (UI/Browser.lua).
+-- nothing for your class (UI/Browser/).
 local _, ns = ...
 local L = ns.L
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo

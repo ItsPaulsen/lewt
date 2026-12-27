@@ -74,7 +74,7 @@ lua tests/smoke.lua && luacheck .
 | `Core/Slash.lua` | `/lewt` and the AddOns button |
 | `UI/Style.lua` | The look: colours, panels, borders, shared values |
 | `UI/Widget.lua` | The widget |
-| `UI/Browser.lua` | The loot window, built on first open |
+| `UI/Browser/` | The loot window, built on first open: a file per part (window, columns, settings, search, list, bosses, items), put together in `Main.lua` |
 | `Data/` | Instances, loot and item links. Generated |
 | `Media/` | Images and the Expressway font |
 | `scripts/` | The data job, and the image makers |
