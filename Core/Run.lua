@@ -447,8 +447,10 @@ function ns.IsTracked(boss)
 end
 
 -- Entries that aren't one creature you kill: a chest, a group of minibosses,
--- a raid's trash.
+-- a raid's trash. And the horse in Shadowfang Keep's stables: no boss, so its
+-- loot is in the browser only.
 local NOT_A_FIGHT = {
+    ["Fel Steed / Shadow Charger"] = true,
     ["Trash"] = true,
     ["Knot Thimblejack's Cache"] = true,
     ["Gordok Tribute Chest"] = true,
@@ -462,7 +464,7 @@ function ns.IsShown(boss)
     return ns.IsTracked(boss) or not NOT_A_FIGHT[boss.name]
 end
 
--- The names a death can come under: "Fel Steed / Shadow Charger" and
+-- The names a death can come under: "A / B" and
 -- "Izha'Rel and Tor'Rel" are either; a fight named for no creature dies as
 -- the one the data names (Time-Lost Battalion: Vaelorian).
 local function DeathNames(boss)

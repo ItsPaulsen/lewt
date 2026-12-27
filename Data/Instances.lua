@@ -388,7 +388,7 @@ ns.INSTANCES = {
             { name = "Witch Doctor Zum'rah", encounters = { 597 }, display = 6434 },
             { name = "Nekrum Gutchewer", encounters = { 598 }, display = 6690 },
             { name = "Shadowpriest Sezz'ziz", encounters = { 599 }, display = 6441 },
-            { name = "Sergeant Bly", display = 6433 },
+            { name = "Sergeant Bly", display = 6433, optional = true },
             { name = "Hydromancer Velratha", encounters = { 593 }, display = 6685 },
             { name = "Gahz'rilla", encounters = { 594 }, display = 7271, optional = true },
             { name = "Zerillis", display = 9293, rare = true },

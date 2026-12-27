@@ -1,3 +1,7 @@
+**Unreleased**
+- The widget no longer shows the horse in Shadowfang Keep, since it isn't a real boss. Its loot is still in the browser.
+- Sergeant Bly in Zul'Farrak shows in the widget only once you've killed him, since fighting him is optional.
+
 **0.18.1**
 - The boss list sits a little closer to its left edge, and the wishlist's highlight reaches the window's edge.
 

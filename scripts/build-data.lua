@@ -733,7 +733,7 @@ local EXTRA_LOOT = {
             -- Covenant, Bracers of the Unmade King, Ritualforged Breastplate
             278478, 278487, 278495, 280208, 280210,
             280212, -- 2026-12-18: Band of Fallen Ambition, on his boss page
-            280603 }, -- 2026-12-20: Gray Druid Moose Mount, "Dropped by" Valdrus Blackthorne
+            280603 }, -- 2026-12-20: Gray Druid Moose Mount (Mossmane Groverunner since 12-22), "Dropped by" Valdrus Blackthorne
         -- Council of Thorns: Elder Sendariel, Lady Starsong (250083) and Mave
         -- Whisperwind (250085); 2026-12-12 their pages placed four of
         -- AtlasLoot 1.6.7's unplaced drops on them, and one on Anara.
@@ -856,11 +856,13 @@ end
 -- versions of the game the client shares its data with.
 -- Bosses a run can end without, as DungeonJournal decides: summoned with an
 -- item or at an object, spawned by a quest, or optional side fights. They
--- stay in the widget and the loot list; they just don't hold a run open.
+-- stay in the loot list, show in the widget once killed, and don't hold a run
+-- open.
 local OPTIONAL = {
     ["Baron Aquanis"] = true,            -- Blackfathom Deeps: summoned at the Fathom Stone
     ["Plaguemaw the Rotting"] = true,    -- Razorfen Downs: comes with a quest
     ["Gahz'rilla"] = true,               -- Zul'Farrak: summoned with the Mallet of Zul'Farrak
+    ["Sergeant Bly"] = true,             -- Zul'Farrak: an ally you free; a fight only if you choose it
     ["Avatar of Hakkar"] = true,         -- Sunken Temple: needs the Filled Egg of Hakkar
     ["Princess Moira Bronzebeard"] = true, -- Blackrock Depths
     ["Secret Safe"] = true,              -- Blackrock Depths: needs the Shadowforge key

@@ -244,6 +244,12 @@ do -- a boss with no kill event is ticked off by its death line
     Fire("CHAT_MSG_COMBAT_HOSTILE_DEATH", "Sneed's Shredder dies.")
     Check(shredder and run.kills[ns.KillKey(36, shredder)] ~= nil, "\"Sneed's Shredder dies.\" ticks him off")
     Check(ns.IsShown(ns.INSTANCES[36].bosses[shredder]), "so the widget shows him")
+    for _, boss in ipairs(ns.INSTANCES[209].bosses) do
+        if boss.name == "Sergeant Bly" then Check(boss.optional, "Sergeant Bly is an optional fight") end
+    end
+    local horse = ns.INSTANCES[33].bosses[2]
+    Check(horse.name:find("Fel Steed") and not ns.IsShown(horse) and #ns.GetLoot(33, 2) > 0,
+        "the horse in Shadowfang Keep isn't in the widget, its loot stays in the browser")
 end
 Fire("ENCOUNTER_END", 2741, "Rhahk'Zor", 1, 5, 0)
 Fire("ENCOUNTER_END", 99999, "Mystery Boss", 1, 5, 1)
