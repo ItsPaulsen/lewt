@@ -1,4 +1,4 @@
-**Unreleased**
+**0.18.3**
 - Linken's Boots of Iron is in The Drowned City: any of its nine bosses can drop it.
 - A rare lights up in the widget more reliably: Lewt looks again when its name comes late, and after a fight.
 
