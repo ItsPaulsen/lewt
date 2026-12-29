@@ -916,12 +916,14 @@ local function SignWing(run, name)
     end
 end
 
-local function Spot(unit)
+-- again: a second look at a mob seen earlier. It never moves you from a wing
+-- already known (you may have walked on since).
+local function Spot(unit, again)
     local run = ns.CurrentRun()
     if not run or not Plain(UnitExists(unit)) or Plain(UnitIsPlayer(unit)) then return end
     local name = Plain(UnitName(unit))
     if not name then return end
-    if ns.WINGS[run.instanceID] then SignWing(run, name) end
+    if ns.WINGS[run.instanceID] and not (again and run.wing) then SignWing(run, name) end
     local data = ns.InstanceData(run)
     if not data then return end
     if Plain(UnitIsDead(unit)) then
@@ -944,13 +946,47 @@ local function Spot(unit)
 end
 ns.On("PLAYER_TARGET_CHANGED", function() Spot("target") end)
 ns.On("UPDATE_MOUSEOVER_UNIT", function() Spot("mouseover") end)
-ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Spot(Plain(unit) or "") end)
+-- One look isn't always enough: a mob the game first meets this session is
+-- "Unknown" until its name arrives, names can be withheld in a fight, and
+-- the wing may not be known yet. So the nameplates up are looked at again
+-- when a name arrives, when a fight ends and when the run's wing settles.
+local plates = {} -- [unit] = true, the nameplates up now
+ns.On("NAME_PLATE_UNIT_ADDED", function(unit)
+    unit = Plain(unit)
+    if not unit then return end
+    plates[unit] = true
+    Spot(unit)
+end)
+ns.On("UNIT_NAME_UPDATE", function(unit)
+    unit = Plain(unit)
+    if unit and (plates[unit] or unit == "target") then Spot(unit) end
+end)
+local looking = false -- a sighting can settle the wing, which looks again
+local function LookAgain()
+    if looking then return end
+    looking = true
+    for unit in pairs(plates) do
+        if not Plain(UnitIsDead(unit)) then Spot(unit, true) end
+    end
+    looking = false
+end
+ns.On("PLAYER_REGEN_ENABLED", LookAgain)
+local lookedRun, lookedID
+ns.Listen("RUN_UPDATED", function()
+    local run = ns.CurrentRun()
+    local dataID = ns.DataID(run)
+    if run == lookedRun and dataID == lookedID then return end
+    lookedRun, lookedID = run, dataID
+    if dataID then LookAgain() end
+end)
 -- A death you see, for bosses with no kill event (Goraluk): at 60 no death
 -- line comes, so catch the corpse as it falls. A mob's nameplate goes as it
 -- dies, and your target's health hits zero.
 ns.On("NAME_PLATE_UNIT_REMOVED", function(unit)
     unit = Plain(unit)
-    if unit and Plain(UnitIsDead(unit)) then Spot(unit) end
+    if not unit then return end
+    plates[unit] = nil
+    if Plain(UnitIsDead(unit)) then Spot(unit) end
 end)
 ns.On("UNIT_HEALTH", function(unit)
     if Plain(unit) == "target" and Plain(UnitIsDead("target")) then Spot("target") end

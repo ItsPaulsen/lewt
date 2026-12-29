@@ -66,6 +66,7 @@ end
 ns.On("PLAYER_TARGET_CHANGED", function() Learn("target") end)
 ns.On("UPDATE_MOUSEOVER_UNIT", function() Learn("mouseover") end)
 ns.On("NAME_PLATE_UNIT_ADDED", function(unit) Learn(Plain(unit) or "") end)
+ns.On("UNIT_NAME_UPDATE", function(unit) Learn(Plain(unit) or "") end) -- its name came late
 
 -- Drawing -----------------------------------------------------------------------
 

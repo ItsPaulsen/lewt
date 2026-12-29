@@ -431,6 +431,56 @@ do -- the same sighting spots the rare, once
     Check(spottedRun.spotted and spottedRun.spotted[key] ~= nil, "a rare seen on a nameplate is spotted")
 end
 matriarch.display = savedDisplay
+Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+units.nameplate1 = nil
+do -- a rare whose name can't be read as its nameplate comes up (Stratholme)
+    local function Rare()
+        local run, id = ns.CurrentRun(), 329001
+        for index, boss in ipairs(ns.INSTANCES[id].bosses) do
+            if boss.name == "Hearthsinger Forresten" then
+                return run.spotted ~= nil and run.spotted[ns.KillKey(id, index)] ~= nil
+            end
+        end
+    end
+    local function Enter(wing)
+        ns.charDB.run = nil
+        instance.inside, instance.id, instance.name = true, 329, "Stratholme"
+        Fire("PLAYER_ENTERING_WORLD")
+        ns.CurrentRun().wing = wing
+        ns.Fire("RUN_UPDATED")
+    end
+    Enter(329001)
+    units.nameplate3 = "Unknown"
+    Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+    Check(not Rare(), "a mob with no name yet spots nothing")
+    units.nameplate3 = "Hearthsinger Forresten"
+    Fire("UNIT_NAME_UPDATE", "nameplate3")
+    Check(Rare(), "a rare is spotted when its name arrives late")
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate3")
+
+    Enter(329001)
+    local open = issecretvalue
+    issecretvalue = function(v) return v == "Hearthsinger Forresten" end
+    Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+    Check(not Rare(), "a withheld name spots nothing")
+    issecretvalue = open
+    Fire("PLAYER_REGEN_ENABLED")
+    Check(Rare(), "a rare whose name was withheld is spotted after the fight")
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate3")
+
+    Enter(nil)
+    Fire("NAME_PLATE_UNIT_ADDED", "nameplate3")
+    Check(not Rare(), "no wing yet: nothing to spot in")
+    units.nameplate4 = "Crimson Guardsman"
+    Fire("NAME_PLATE_UNIT_ADDED", "nameplate4")
+    Check(Rare(), "a rare seen before the wing was known is spotted once it is")
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate3")
+    Fire("NAME_PLATE_UNIT_REMOVED", "nameplate4")
+    units.nameplate3, units.nameplate4 = nil, nil
+    ns.charDB.run = nil
+    instance.id, instance.name = 2974, "Blackmaw Hold"
+    Fire("PLAYER_ENTERING_WORLD")
+end
 units.nameplate2 = "Some Trash Mob"
 Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
 instance.id, instance.name = 36, "Deadmines"
