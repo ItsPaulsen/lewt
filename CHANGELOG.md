@@ -1,4 +1,4 @@
-**Unreleased**
+**0.18.4**
 - Umbrinoth always shows in the widget in the Barrow Deeps, not only once killed. A clear still doesn't need him.
 
 **0.18.3**
