@@ -798,15 +798,16 @@ local EXTRA_LOOT = {
         ["Tidemistress Ca'zass"] = { 273883 }, -- her head (quest)
     },
     [2970] = { -- The Drowned City, wowhead.com/forever/zone=16550
-        ["Zul'Alai"] = { 274598, 274599, 274600 },
-        ["Var'Taka"] = { 274601, 274602, 274613 },
-        ["Captain Dreadrise"] = { 274603, 274604, 274605 },
-        ["Deathless Guardians"] = { 274606, 274607, 274614 }, -- Deathless Marrow's
-        ["Primeval Elemental"] = { 274611, 274612, 274615 },
-        ["Min'loth the Serpent"] = { 274608, 274609, 274610 },
-        ["Gill"] = { 286646, 286649 },
-        ['"Pyromancer" Braxton'] = { 286650, 286651 },
-        ["Umbra"] = { 286658, 286662 },
+        -- 271718, Linken's Boots of Iron: about 1% from every boss (2026-12-29).
+        ["Zul'Alai"] = { 274598, 274599, 274600, 271718 },
+        ["Var'Taka"] = { 274601, 274602, 274613, 271718 },
+        ["Captain Dreadrise"] = { 274603, 274604, 274605, 271718 },
+        ["Deathless Guardians"] = { 274606, 274607, 274614, 271718 }, -- Deathless Marrow's
+        ["Primeval Elemental"] = { 274611, 274612, 274615, 271718 },
+        ["Min'loth the Serpent"] = { 274608, 274609, 274610, 271718 },
+        ["Gill"] = { 286646, 286649, 271718 },
+        ['"Pyromancer" Braxton'] = { 286650, 286651, 271718 },
+        ["Umbra"] = { 286658, 286662, 271718 },
     },
 }
 
@@ -1136,8 +1137,17 @@ for id, byBoss in pairs(EXTRA_LOOT) do
     for _, boss in ipairs(instance and instance.bosses or {}) do
         local seen = {}
         for _, itemID in ipairs(boss.loot) do seen[itemID] = true end
+        -- A folded boss whose loot is all one member's (Deathless Marrow's):
+        -- what's added is that member's too, not a second group.
+        local only, several
+        for _, itemID in ipairs(boss.sources and boss.loot or {}) do
+            local from = boss.sources[itemID] and next(boss.sources[itemID]) or boss.name
+            if only and only ~= from then several = true end
+            only = from
+        end
         for _, itemID in ipairs(byBoss[boss.name] or {}) do
             if not seen[itemID] then
+                if only and not several then boss.sources[itemID] = { [only] = true } end
                 table.insert(boss.loot, itemID)
                 seen[itemID] = true
             end
