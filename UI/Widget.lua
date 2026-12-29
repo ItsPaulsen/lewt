@@ -406,9 +406,10 @@ local function Entries(run)
             -- Not shown: the other faction's bosses (friendly to you), and
             -- side errands (Tier 0.5 summons, the plans summons). Optional
             -- fights (the Secret Safe, Princess Moira) are often skipped:
-            -- they show once killed.
+            -- they show once killed. A raid's bonus boss (Umbrinoth) always
+            -- shows: a clear doesn't need him, but a raid may go for him.
             local errand = boss.summon or boss.errand
-            if ns.ForMyFaction(boss) and not errand and (not boss.optional or entry.kill) then
+            if ns.ForMyFaction(boss) and not errand and (not boss.optional or boss.bonus or entry.kill) then
                 if boss.rare then
                     table.insert(rares, entry)
                 elseif ns.IsShown(boss) then
@@ -422,6 +423,7 @@ local function Entries(run)
     end
     return list, rares
 end
+ns.WidgetEntries = Entries -- for the smoke test
 
 local colors -- the active style's colours, set in ApplyStyle()
 

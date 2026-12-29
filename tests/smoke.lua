@@ -669,6 +669,9 @@ instance.inside, instance.id, instance.name = true, 3052, "The Barrow Deeps"
 Fire("PLAYER_ENTERING_WORLD")
 do
     local run = ns.CurrentRun()
+    local shown = ns.WidgetEntries(run)
+    Check(#shown == 9 and shown[9].boss.name == "Umbrinoth" and not shown[9].kill,
+        "the widget shows Umbrinoth last, before he's killed, and no trash")
     Fire("ENCOUNTER_END", 3491, "Chillhowl", 1, 16, 1)
     Check(run.kills[ns.KillKey(3052, 1)] ~= nil and #run.extra == 0, "Barrow's kill events tick their bosses")
     Fire("ENCOUNTER_END", 93509, "Someone Else", 1, 16, 1)
